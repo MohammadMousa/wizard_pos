@@ -9,6 +9,9 @@ class AuthSession {
   final int? terminalId; // the POS terminal this session is signed in on
   final int? storeId; // the terminal's branch
   final int? organizationId;
+  final String? storeName;
+  final Map<String, dynamic>? storeDisplayName;
+  final String? currency;
   final Map<String, String>? properties; // system properties map
   final Set<String> permissions; // resolved permission names
 
@@ -21,6 +24,9 @@ class AuthSession {
     this.terminalId,
     this.storeId,
     this.organizationId,
+    this.storeName,
+    this.storeDisplayName,
+    this.currency,
     this.properties,
     this.permissions = const {},
   });
@@ -48,6 +54,11 @@ class AuthSession {
       terminalId: intOf('terminalId'),
       storeId: intOf('storeId'),
       organizationId: intOf('organizationId'),
+      storeName: json['storeName'] as String?,
+      storeDisplayName: json['storeDisplayName'] is Map
+          ? Map<String, dynamic>.from(json['storeDisplayName'] as Map)
+          : null,
+      currency: json['currency'] as String?,
       properties: properties,
       permissions: permissions,
     );

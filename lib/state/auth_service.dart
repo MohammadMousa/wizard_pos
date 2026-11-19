@@ -61,6 +61,14 @@ class AuthService extends ChangeNotifier {
       storeConfigService.setStoreId(session.storeId!, persist: false);
     }
 
+    // The login reply already names the branch and its currency.
+    if (session.storeId != null && session.currency != null) {
+      storeConfigService.applySessionStore(session.storeId!,
+          name: session.storeName,
+          displayName: session.storeDisplayName,
+          currency: session.currency);
+    }
+
     final appNameJson = session.properties?['appName'];
     if (appNameJson != null) {
       try {

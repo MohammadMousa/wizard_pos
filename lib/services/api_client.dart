@@ -330,20 +330,19 @@ class ApiClient {
     throw UnknownApiException(resp.statusCode, msg);
   }
 
-  // GET /api/admin/invoices?number= — find an invoice by (part of) its number.
-  // Needs the permission to see the branch's orders; a cashier without it is
-  // refused with 403 and should scan the receipt code instead.
+  // GET /api/pos/orders/lookup?invoice= — find the order to return by the
+  // invoice number (or order id). Branch-limited; 404 means no such order.
   Future<List<InvoiceHit>> searchInvoices(String token, String number) async {
     final resp = await _send(() => _http.get(
-        _uri('/api/admin/invoices')
-            .replace(queryParameters: {'number': number, 'size': '10'}),
+        _uri('/api/pos/orders/lookup')
+            .replace(queryParameters: {'invoice': number}),
         headers: _headers(token: token)));
     if (resp.statusCode == 200) {
-      final body = jsonDecode(resp.body) as Map<String, dynamic>;
-      return ((body['items'] as List?) ?? const [])
-          .map((e) => InvoiceHit.fromJson(e as Map<String, dynamic>))
-          .toList();
+      return [
+        InvoiceHit.fromJson(jsonDecode(resp.body) as Map<String, dynamic>)
+      ];
     }
+    if (resp.statusCode == 404) return const [];
     final msg = _extractMessage(resp);
     if (resp.statusCode == 401) throw UnauthorizedException(401, msg);
     throw UnknownApiException(resp.statusCode, msg);

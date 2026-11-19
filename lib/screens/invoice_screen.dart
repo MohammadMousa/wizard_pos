@@ -109,8 +109,7 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
 
   Future<void> _loadMethods() async {
     try {
-      // No POS mode exists for payment methods on the backend yet.
-      const mode = 'NORMAL';
+      const mode = 'POS';
       final storeId = authService.sessionStoreId ?? storeConfigService.storeId;
       final all = await context
           .read<ApiClient>()

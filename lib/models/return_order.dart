@@ -111,7 +111,7 @@ class ReturnResult {
       );
 }
 
-/// An invoice found by number (GET /api/admin/invoices?number=).
+/// An order found by invoice number (GET /api/pos/orders/lookup).
 class InvoiceHit {
   final String orderId;
   final String invoiceNumber;
@@ -119,6 +119,7 @@ class InvoiceHit {
   final String? currency;
   final double refunded;
   final String? issuedAt;
+  final bool returnable;
 
   const InvoiceHit({
     required this.orderId,
@@ -127,6 +128,7 @@ class InvoiceHit {
     this.currency,
     required this.refunded,
     this.issuedAt,
+    this.returnable = true,
   });
 
   factory InvoiceHit.fromJson(Map<String, dynamic> j) => InvoiceHit(
@@ -135,6 +137,7 @@ class InvoiceHit {
         total: (j['total'] as num?)?.toDouble() ?? 0,
         currency: j['currency'] as String?,
         refunded: (j['refunded'] as num?)?.toDouble() ?? 0,
-        issuedAt: j['issuedAt'] as String?,
+        issuedAt: (j['issuedAt'] ?? j['createdAt']) as String?,
+        returnable: j['returnable'] as bool? ?? true,
       );
 }
