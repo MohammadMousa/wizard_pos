@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import '../config/app_config.dart';
 import '../models/account_user.dart';
 import '../models/auth_session.dart';
+import '../models/shift.dart';
 import '../models/cart_item.dart';
 import '../models/category.dart';
 import '../models/order.dart';
@@ -217,6 +218,66 @@ class ApiClient {
     final msg = _extractMessage(resp);
     if (resp.statusCode == 401) throw UnauthorizedException(401, msg);
     throw UnknownApiException(resp.statusCode, msg);
+  }
+
+  // ---- Cashier shifts (the drawer of this terminal) ---------------------
+
+  Never _shiftFailure(http.Response resp) {
+    final msg = _extractMessage(resp);
+    if (resp.statusCode == 401) throw UnauthorizedException(401, msg);
+    throw UnknownApiException(resp.statusCode, msg);
+  }
+
+  // GET /api/pos/shifts/current — { open, shift?, mine? }
+  Future<ShiftStatus> shiftCurrent(String token) async {
+    final resp = await _send(() => _http.get(_uri('/api/pos/shifts/current'),
+        headers: _headers(token: token)));
+    if (resp.statusCode == 200) {
+      return ShiftStatus.fromJson(jsonDecode(resp.body) as Map<String, dynamic>);
+    }
+    _shiftFailure(resp);
+  }
+
+  // POST /api/pos/shifts/open — [clientRef] makes a retry safe (same shift back)
+  Future<Shift> shiftOpen(String token,
+      {required double openingFloat, required String clientRef}) async {
+    final resp = await _send(() => _http.post(_uri('/api/pos/shifts/open'),
+        headers: _headers(token: token),
+        body: jsonEncode({'openingFloat': openingFloat, 'clientRef': clientRef})));
+    if (resp.statusCode == 200 || resp.statusCode == 201) {
+      return Shift.fromJson(jsonDecode(resp.body) as Map<String, dynamic>);
+    }
+    _shiftFailure(resp);
+  }
+
+  // POST /api/pos/shifts/current/movements — type PAID_IN | PAID_OUT
+  Future<Shift> shiftMovement(String token,
+      {required String type, required double amount, required String reason}) async {
+    final resp = await _send(() => _http.post(
+        _uri('/api/pos/shifts/current/movements'),
+        headers: _headers(token: token),
+        body: jsonEncode({'type': type, 'amount': amount, 'reason': reason})));
+    if (resp.statusCode == 200) {
+      return Shift.fromJson(jsonDecode(resp.body) as Map<String, dynamic>);
+    }
+    _shiftFailure(resp);
+  }
+
+  // POST /api/pos/shifts/current/close — returns the closed shift with its
+  // expected cash, counted cash and the difference.
+  Future<Shift> shiftClose(String token,
+      {required double countedCash, String? note}) async {
+    final resp = await _send(() => _http.post(
+        _uri('/api/pos/shifts/current/close'),
+        headers: _headers(token: token),
+        body: jsonEncode({
+          'countedCash': countedCash,
+          if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+        })));
+    if (resp.statusCode == 200) {
+      return Shift.fromJson(jsonDecode(resp.body) as Map<String, dynamic>);
+    }
+    _shiftFailure(resp);
   }
 
   // GET /api/config — public, no auth. Returns system_properties as key→value map.

@@ -1837,6 +1837,210 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Give the customer {amount}'**
   String cashChangeDueBody(String amount);
+
+  /// No description provided for @shiftTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift'**
+  String get shiftTitle;
+
+  /// No description provided for @shiftNoPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'You do not have permission to work the cash drawer.'**
+  String get shiftNoPermission;
+
+  /// No description provided for @shiftNoneOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'No shift is open on this terminal'**
+  String get shiftNoneOpen;
+
+  /// No description provided for @shiftOpenButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Open shift'**
+  String get shiftOpenButton;
+
+  /// No description provided for @shiftOpeningFloat.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening cash in the drawer'**
+  String get shiftOpeningFloat;
+
+  /// No description provided for @shiftOpenedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Opened by {name}'**
+  String shiftOpenedBy(String name);
+
+  /// No description provided for @shiftOtherCashier.
+  ///
+  /// In en, this message translates to:
+  /// **'This shift belongs to {name}. Ask a manager to close it.'**
+  String shiftOtherCashier(String name);
+
+  /// No description provided for @shiftCashSales.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash sales'**
+  String get shiftCashSales;
+
+  /// No description provided for @shiftRefunds.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash refunds'**
+  String get shiftRefunds;
+
+  /// No description provided for @shiftPaidIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash put in'**
+  String get shiftPaidIn;
+
+  /// No description provided for @shiftPaidOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash taken out'**
+  String get shiftPaidOut;
+
+  /// No description provided for @shiftExpected.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected in the drawer'**
+  String get shiftExpected;
+
+  /// No description provided for @shiftCashIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Put cash in'**
+  String get shiftCashIn;
+
+  /// No description provided for @shiftCashOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Take cash out'**
+  String get shiftCashOut;
+
+  /// No description provided for @shiftAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get shiftAmount;
+
+  /// No description provided for @shiftReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get shiftReason;
+
+  /// No description provided for @shiftCloseButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Close shift'**
+  String get shiftCloseButton;
+
+  /// No description provided for @shiftCountedCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash counted in the drawer'**
+  String get shiftCountedCash;
+
+  /// No description provided for @shiftNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (optional)'**
+  String get shiftNote;
+
+  /// No description provided for @shiftClosedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift closed'**
+  String get shiftClosedTitle;
+
+  /// No description provided for @shiftCounted.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted'**
+  String get shiftCounted;
+
+  /// No description provided for @shiftDifference.
+  ///
+  /// In en, this message translates to:
+  /// **'Difference'**
+  String get shiftDifference;
+
+  /// No description provided for @shiftShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Short by {amount}'**
+  String shiftShort(String amount);
+
+  /// No description provided for @shiftOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Over by {amount}'**
+  String shiftOver(String amount);
+
+  /// No description provided for @shiftMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Matches exactly'**
+  String get shiftMatch;
+
+  /// No description provided for @shiftBannerNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No shift is open'**
+  String get shiftBannerNone;
+
+  /// No description provided for @shiftStillOpenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your shift is still open'**
+  String get shiftStillOpenTitle;
+
+  /// No description provided for @shiftStillOpenBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out without closing it?'**
+  String get shiftStillOpenBody;
+
+  /// No description provided for @shiftSignOutAnyway.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get shiftSignOutAnyway;
+
+  /// No description provided for @shiftInvalidAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an amount'**
+  String get shiftInvalidAmount;
+
+  /// No description provided for @shiftReasonRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a reason'**
+  String get shiftReasonRequired;
+
+  /// No description provided for @shiftMovementsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash in and out'**
+  String get shiftMovementsTitle;
+
+  /// No description provided for @shiftDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get shiftDone;
+
+  /// No description provided for @shiftNeededToSell.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a shift to sell'**
+  String get shiftNeededToSell;
 }
 
 class _AppLocalizationsDelegate

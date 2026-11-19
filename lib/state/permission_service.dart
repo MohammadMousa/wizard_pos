@@ -12,15 +12,11 @@ class PermissionService extends ChangeNotifier {
 
   bool can(String permission) => _permissions.contains(permission);
 
-  /// TEMPORARY: while true, every user (guest included) can open Settings and
-  /// see the floating dev tools / footer, in every mode. The permission check
-  /// below is kept — set this to false to restore it.
-  static const bool devAccessWithoutPermission = true;
-
-  bool get canOpenDevTools => devAccessWithoutPermission || canEditAnything;
-
-  bool get canEditAnything =>
-      _permissions.any({'EDIT_PRODUCTS', 'MANAGE_CATEGORIES', 'MANAGE_STORES'}.contains);
+  /// Settings (terminal number, server address) after sign-in is for staff who
+  /// manage devices or branches — not for every cashier. Before sign-in the
+  /// router leaves Settings open, because that is where a new terminal is set up.
+  bool get canOpenDevTools =>
+      _permissions.any({'MANAGE_DEVICES', 'MANAGE_STORES'}.contains);
 
   void update(Set<String> permissions) {
     _permissions = permissions;

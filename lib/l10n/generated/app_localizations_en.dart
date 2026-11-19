@@ -932,4 +932,115 @@ class AppLocalizationsEn extends AppLocalizations {
   String cashChangeDueBody(String amount) {
     return 'Give the customer $amount';
   }
+
+  @override
+  String get shiftTitle => 'Shift';
+
+  @override
+  String get shiftNoPermission =>
+      'You do not have permission to work the cash drawer.';
+
+  @override
+  String get shiftNoneOpen => 'No shift is open on this terminal';
+
+  @override
+  String get shiftOpenButton => 'Open shift';
+
+  @override
+  String get shiftOpeningFloat => 'Opening cash in the drawer';
+
+  @override
+  String shiftOpenedBy(String name) {
+    return 'Opened by $name';
+  }
+
+  @override
+  String shiftOtherCashier(String name) {
+    return 'This shift belongs to $name. Ask a manager to close it.';
+  }
+
+  @override
+  String get shiftCashSales => 'Cash sales';
+
+  @override
+  String get shiftRefunds => 'Cash refunds';
+
+  @override
+  String get shiftPaidIn => 'Cash put in';
+
+  @override
+  String get shiftPaidOut => 'Cash taken out';
+
+  @override
+  String get shiftExpected => 'Expected in the drawer';
+
+  @override
+  String get shiftCashIn => 'Put cash in';
+
+  @override
+  String get shiftCashOut => 'Take cash out';
+
+  @override
+  String get shiftAmount => 'Amount';
+
+  @override
+  String get shiftReason => 'Reason';
+
+  @override
+  String get shiftCloseButton => 'Close shift';
+
+  @override
+  String get shiftCountedCash => 'Cash counted in the drawer';
+
+  @override
+  String get shiftNote => 'Note (optional)';
+
+  @override
+  String get shiftClosedTitle => 'Shift closed';
+
+  @override
+  String get shiftCounted => 'Counted';
+
+  @override
+  String get shiftDifference => 'Difference';
+
+  @override
+  String shiftShort(String amount) {
+    return 'Short by $amount';
+  }
+
+  @override
+  String shiftOver(String amount) {
+    return 'Over by $amount';
+  }
+
+  @override
+  String get shiftMatch => 'Matches exactly';
+
+  @override
+  String get shiftBannerNone => 'No shift is open';
+
+  @override
+  String get shiftStillOpenTitle => 'Your shift is still open';
+
+  @override
+  String get shiftStillOpenBody => 'Sign out without closing it?';
+
+  @override
+  String get shiftSignOutAnyway => 'Sign out';
+
+  @override
+  String get shiftInvalidAmount => 'Enter an amount';
+
+  @override
+  String get shiftReasonRequired => 'Enter a reason';
+
+  @override
+  String get shiftMovementsTitle => 'Cash in and out';
+
+  @override
+  String get shiftDone => 'Done';
+
+  @override
+  String get shiftNeededToSell => 'Open a shift to sell';
 }

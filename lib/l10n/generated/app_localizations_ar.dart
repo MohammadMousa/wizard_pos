@@ -929,4 +929,114 @@ class AppLocalizationsAr extends AppLocalizations {
   String cashChangeDueBody(String amount) {
     return 'أعطِ العميل $amount';
   }
+
+  @override
+  String get shiftTitle => 'الوردية';
+
+  @override
+  String get shiftNoPermission => 'ليست لديك صلاحية التعامل مع درج النقد.';
+
+  @override
+  String get shiftNoneOpen => 'لا توجد وردية مفتوحة على هذا الجهاز';
+
+  @override
+  String get shiftOpenButton => 'فتح وردية';
+
+  @override
+  String get shiftOpeningFloat => 'النقد الافتتاحي في الدرج';
+
+  @override
+  String shiftOpenedBy(String name) {
+    return 'فتحها $name';
+  }
+
+  @override
+  String shiftOtherCashier(String name) {
+    return 'هذه الوردية تخص $name. اطلب من المدير إغلاقها.';
+  }
+
+  @override
+  String get shiftCashSales => 'المبيعات النقدية';
+
+  @override
+  String get shiftRefunds => 'المرتجعات النقدية';
+
+  @override
+  String get shiftPaidIn => 'نقد مُدخَل';
+
+  @override
+  String get shiftPaidOut => 'نقد مسحوب';
+
+  @override
+  String get shiftExpected => 'المتوقع في الدرج';
+
+  @override
+  String get shiftCashIn => 'إدخال نقد';
+
+  @override
+  String get shiftCashOut => 'سحب نقد';
+
+  @override
+  String get shiftAmount => 'المبلغ';
+
+  @override
+  String get shiftReason => 'السبب';
+
+  @override
+  String get shiftCloseButton => 'إغلاق الوردية';
+
+  @override
+  String get shiftCountedCash => 'النقد المعدود في الدرج';
+
+  @override
+  String get shiftNote => 'ملاحظة (اختياري)';
+
+  @override
+  String get shiftClosedTitle => 'تم إغلاق الوردية';
+
+  @override
+  String get shiftCounted => 'المعدود';
+
+  @override
+  String get shiftDifference => 'الفرق';
+
+  @override
+  String shiftShort(String amount) {
+    return 'عجز بقيمة $amount';
+  }
+
+  @override
+  String shiftOver(String amount) {
+    return 'زيادة بقيمة $amount';
+  }
+
+  @override
+  String get shiftMatch => 'مطابق تمامًا';
+
+  @override
+  String get shiftBannerNone => 'لا توجد وردية مفتوحة';
+
+  @override
+  String get shiftStillOpenTitle => 'ورديتك ما زالت مفتوحة';
+
+  @override
+  String get shiftStillOpenBody => 'تسجيل الخروج دون إغلاقها؟';
+
+  @override
+  String get shiftSignOutAnyway => 'تسجيل الخروج';
+
+  @override
+  String get shiftInvalidAmount => 'أدخل مبلغًا';
+
+  @override
+  String get shiftReasonRequired => 'أدخل السبب';
+
+  @override
+  String get shiftMovementsTitle => 'إدخال وسحب النقد';
+
+  @override
+  String get shiftDone => 'تم';
+
+  @override
+  String get shiftNeededToSell => 'افتح وردية لتبدأ البيع';
 }

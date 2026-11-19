@@ -9,7 +9,11 @@ import 'package:wizard_pos/router/app_router.dart';
 import 'package:wizard_pos/screens/cart_screen.dart';
 import 'package:wizard_pos/services/api_client.dart';
 import 'package:wizard_pos/services/local_prefs.dart';
+import 'package:wizard_pos/models/shift.dart';
+import 'package:wizard_pos/state/auth_service.dart';
 import 'package:wizard_pos/state/order_flow_controller.dart';
+import 'package:wizard_pos/state/permission_service.dart';
+import 'package:wizard_pos/state/shift_service.dart';
 import 'package:wizard_pos/state/store_config_service.dart';
 
 Future<OrderFlowController> _pump(WidgetTester tester, Size size) async {
@@ -27,6 +31,7 @@ Future<OrderFlowController> _pump(WidgetTester tester, Size size) async {
       Provider<ApiClient>.value(value: api),
       ChangeNotifierProvider<OrderFlowController>.value(value: flow),
       ChangeNotifierProvider.value(value: storeConfigService),
+      ChangeNotifierProvider.value(value: shiftService),
     ],
     child: MaterialApp(
       localizationsDelegates: const [
@@ -86,5 +91,53 @@ void main() {
     final cola = tester.getTopLeft(find.text('Cola'));
     final pay = tester.getTopLeft(find.text('Pay'));
     expect(pay.dy, greaterThan(cola.dy));
+  });
+
+  testWidgets('no open shift: a banner offers to open one', (tester) async {
+    permissionService.update({'CASH_DRAWER'});
+    shiftService.setStatusForTest(const ShiftStatus(open: false));
+    await _pump(tester, const Size(500, 900));
+    expect(find.text('No shift is open'), findsOneWidget);
+    expect(find.text('Open shift'), findsOneWidget);
+    permissionService.update({});
+    shiftService.clear();
+    await tester.pump(const Duration(seconds: 30));
+  });
+
+  testWidgets('a cashier without the drawer permission sees no shift banner',
+      (tester) async {
+    permissionService.update({});
+    shiftService.setStatusForTest(const ShiftStatus(open: false));
+    await _pump(tester, const Size(500, 900));
+    expect(find.text('No shift is open'), findsNothing);
+    shiftService.clear();
+  });
+
+  testWidgets('signing out with your own shift open asks first',
+      (tester) async {
+    permissionService.update({'CASH_DRAWER'});
+    authService.token = 'T';
+    shiftService.setStatusForTest(ShiftStatus.fromJson({
+      'open': true,
+      'mine': true,
+      'shift': {
+        'id': 1,
+        'status': 'OPEN',
+        'cashierId': 5,
+        'openingFloat': 0,
+        'expectedCash': 0,
+      },
+    }));
+    await _pump(tester, const Size(500, 900));
+    await tester.tap(find.byIcon(Icons.logout));
+    await tester.pumpAndSettle();
+    expect(find.text('Your shift is still open'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('Your shift is still open'), findsNothing);
+    permissionService.update({});
+    shiftService.clear();
+    authService.token = null;
+    await tester.pump(const Duration(seconds: 30));
   });
 }

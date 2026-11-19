@@ -390,5 +390,67 @@
         "type": "String"
       }
     }
+  },
+  "shiftTitle": "الوردية",
+  "shiftNoPermission": "ليست لديك صلاحية التعامل مع درج النقد.",
+  "shiftNoneOpen": "لا توجد وردية مفتوحة على هذا الجهاز",
+  "shiftOpenButton": "فتح وردية",
+  "shiftOpeningFloat": "النقد الافتتاحي في الدرج",
+  "shiftOpenedBy": "فتحها {name}",
+  "shiftOtherCashier": "هذه الوردية تخص {name}. اطلب من المدير إغلاقها.",
+  "shiftCashSales": "المبيعات النقدية",
+  "shiftRefunds": "المرتجعات النقدية",
+  "shiftPaidIn": "نقد مُدخَل",
+  "shiftPaidOut": "نقد مسحوب",
+  "shiftExpected": "المتوقع في الدرج",
+  "shiftCashIn": "إدخال نقد",
+  "shiftCashOut": "سحب نقد",
+  "shiftAmount": "المبلغ",
+  "shiftReason": "السبب",
+  "shiftCloseButton": "إغلاق الوردية",
+  "shiftCountedCash": "النقد المعدود في الدرج",
+  "shiftNote": "ملاحظة (اختياري)",
+  "shiftClosedTitle": "تم إغلاق الوردية",
+  "shiftCounted": "المعدود",
+  "shiftDifference": "الفرق",
+  "shiftShort": "عجز بقيمة {amount}",
+  "shiftOver": "زيادة بقيمة {amount}",
+  "shiftMatch": "مطابق تمامًا",
+  "shiftBannerNone": "لا توجد وردية مفتوحة",
+  "shiftStillOpenTitle": "ورديتك ما زالت مفتوحة",
+  "shiftStillOpenBody": "تسجيل الخروج دون إغلاقها؟",
+  "shiftSignOutAnyway": "تسجيل الخروج",
+  "shiftInvalidAmount": "أدخل مبلغًا",
+  "shiftReasonRequired": "أدخل السبب",
+  "shiftMovementsTitle": "إدخال وسحب النقد",
+  "shiftDone": "تم",
+  "shiftNeededToSell": "افتح وردية لتبدأ البيع",
+  "@shiftOpenedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@shiftOtherCashier": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@shiftShort": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "@shiftOver": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
   }
 }

@@ -11,6 +11,7 @@ import '../services/api_client.dart';
 import '../services/api_exceptions.dart';
 import '../state/auth_service.dart';
 import '../state/permission_service.dart';
+import '../state/shift_service.dart';
 import '../state/locale_service.dart';
 import '../state/order_flow_controller.dart';
 import '../state/store_config_service.dart';
@@ -38,6 +39,11 @@ class _CartScreenState extends State<CartScreen> {
     super.initState();
     _flow = context.read<OrderFlowController>();
     _flow.addListener(_onFlowChanged);
+    // Is a shift open on this terminal? (Only asked of cashiers who may work
+    // the drawer.) Quietly ignored if the server cannot be reached.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) shiftService.refresh(context.read<ApiClient>());
+    });
   }
 
   void _onFlowChanged() {
@@ -79,11 +85,11 @@ class _CartScreenState extends State<CartScreen> {
 
   bool _creatingOrder = false;
 
-  void _snack(String text) {
+  void _snack(String text, {SnackBarAction? action}) {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(text)));
+      ..showSnackBar(SnackBar(content: Text(text), action: action));
   }
 
   String _couponMessage(String code) {
@@ -253,9 +259,30 @@ class _CartScreenState extends State<CartScreen> {
   /// Signs the cashier out and returns to the sign-in screen. The cart is
   /// emptied: it belongs to the cashier who built it.
   Future<void> _signOut() async {
+    final l10n = AppLocalizations.of(context)!;
+    // A shift left open is easy to forget: ask before signing out.
+    if (shiftService.isOpen && shiftService.isMine) {
+      final go = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(l10n.shiftStillOpenTitle),
+          content: Text(l10n.shiftStillOpenBody),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.of(ctx).pop(false),
+                child: Text(l10n.commonCancel)),
+            FilledButton(
+                onPressed: () => Navigator.of(ctx).pop(true),
+                child: Text(l10n.shiftSignOutAnyway)),
+          ],
+        ),
+      );
+      if (go != true || !mounted) return;
+    }
     final nav = Navigator.of(context);
     final api = context.read<ApiClient>();
     context.read<OrderFlowController>().reset();
+    shiftService.clear();
     await authService.logout(api);
     nav.pushNamedAndRemoveUntil(Routes.home, (r) => false);
   }
@@ -274,7 +301,17 @@ class _CartScreenState extends State<CartScreen> {
       await flow.removeCoupon();
       _snack(_couponMessage(e.code));
     } on ApiException catch (e) {
-      _snack(e.message);
+      // The company can require an open shift before any sale; the backend
+      // says so in words, so offer the way out right in the message.
+      final needsShift = e.statusCode == 409 &&
+          e.message.toLowerCase().contains('shift') &&
+          shiftService.allowed;
+      _snack(e.message,
+          action: needsShift
+              ? SnackBarAction(
+                  label: AppLocalizations.of(context)!.shiftOpenButton,
+                  onPressed: () => Navigator.of(context).pushNamed(Routes.shift))
+              : null);
     } catch (_) {
       _snack(AppLocalizations.of(context)!.couponErrGeneric);
     } finally {
@@ -285,6 +322,7 @@ class _CartScreenState extends State<CartScreen> {
   @override
   Widget build(BuildContext context) {
     final flow = context.watch<OrderFlowController>();
+    context.watch<ShiftService>(); // rebuild when the shift opens or closes
     final quote = flow.quote;
     final l10n = AppLocalizations.of(context)!;
     final currency = context.watch<StoreConfigService>().storeCurrency ??
@@ -302,6 +340,12 @@ class _CartScreenState extends State<CartScreen> {
           ],
         ),
         actions: [
+          if (shiftService.allowed)
+            IconButton(
+              icon: const Icon(Icons.account_balance_wallet_outlined),
+              tooltip: l10n.shiftTitle,
+              onPressed: () => Navigator.of(context).pushNamed(Routes.shift),
+            ),
           IconButton(
             icon: const Icon(Icons.keyboard_outlined),
             tooltip: l10n.saleEnterBarcode,
@@ -340,6 +384,24 @@ class _CartScreenState extends State<CartScreen> {
           // A laptop or all-in-one terminal: items on the left, totals and
           // the Pay button always visible on the right.
           final wide = constraints.maxWidth >= 900;
+          final Widget shiftBanner = (shiftService.allowed &&
+                  shiftService.loaded &&
+                  !shiftService.isOpen)
+              ? Material(
+                  color: Colors.orange.shade100,
+                  child: ListTile(
+                    dense: true,
+                    leading: Icon(Icons.info_outline,
+                        color: Colors.orange.shade900),
+                    title: Text(l10n.shiftBannerNone),
+                    trailing: TextButton(
+                      onPressed: () =>
+                          Navigator.of(context).pushNamed(Routes.shift),
+                      child: Text(l10n.shiftOpenButton),
+                    ),
+                  ),
+                )
+              : const SizedBox.shrink();
           final Widget errorBanner = flow.lastError != null
               ? Container(
                   width: double.infinity,
@@ -465,7 +527,7 @@ class _CartScreenState extends State<CartScreen> {
                 ? Row(
                     children: [
                       Expanded(
-                        child: Column(children: [errorBanner, listArea]),
+                        child: Column(children: [shiftBanner, errorBanner, listArea]),
                       ),
                       SizedBox(
                         width: 460,
@@ -474,7 +536,7 @@ class _CartScreenState extends State<CartScreen> {
                       ),
                     ],
                   )
-                : Column(children: [errorBanner, listArea, summary]),
+                : Column(children: [shiftBanner, errorBanner, listArea, summary]),
           );
         },
       ),

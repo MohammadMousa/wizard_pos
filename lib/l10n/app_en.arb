@@ -404,5 +404,67 @@
         "type": "String"
       }
     }
+  },
+  "shiftTitle": "Shift",
+  "shiftNoPermission": "You do not have permission to work the cash drawer.",
+  "shiftNoneOpen": "No shift is open on this terminal",
+  "shiftOpenButton": "Open shift",
+  "shiftOpeningFloat": "Opening cash in the drawer",
+  "shiftOpenedBy": "Opened by {name}",
+  "shiftOtherCashier": "This shift belongs to {name}. Ask a manager to close it.",
+  "shiftCashSales": "Cash sales",
+  "shiftRefunds": "Cash refunds",
+  "shiftPaidIn": "Cash put in",
+  "shiftPaidOut": "Cash taken out",
+  "shiftExpected": "Expected in the drawer",
+  "shiftCashIn": "Put cash in",
+  "shiftCashOut": "Take cash out",
+  "shiftAmount": "Amount",
+  "shiftReason": "Reason",
+  "shiftCloseButton": "Close shift",
+  "shiftCountedCash": "Cash counted in the drawer",
+  "shiftNote": "Note (optional)",
+  "shiftClosedTitle": "Shift closed",
+  "shiftCounted": "Counted",
+  "shiftDifference": "Difference",
+  "shiftShort": "Short by {amount}",
+  "shiftOver": "Over by {amount}",
+  "shiftMatch": "Matches exactly",
+  "shiftBannerNone": "No shift is open",
+  "shiftStillOpenTitle": "Your shift is still open",
+  "shiftStillOpenBody": "Sign out without closing it?",
+  "shiftSignOutAnyway": "Sign out",
+  "shiftInvalidAmount": "Enter an amount",
+  "shiftReasonRequired": "Enter a reason",
+  "shiftMovementsTitle": "Cash in and out",
+  "shiftDone": "Done",
+  "shiftNeededToSell": "Open a shift to sell",
+  "@shiftOpenedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@shiftOtherCashier": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@shiftShort": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "@shiftOver": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
   }
 }

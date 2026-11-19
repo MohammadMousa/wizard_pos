@@ -5,6 +5,7 @@ import '../screens/invoice_screen.dart';
 import '../screens/login_screen.dart';
 import '../screens/search_screen.dart';
 import '../screens/settings_screen.dart';
+import '../screens/shift_screen.dart';
 import '../screens/success_screen.dart';
 import '../state/auth_service.dart';
 import '../state/permission_service.dart';
@@ -67,6 +68,7 @@ class Routes {
   static const invoice = '/invoice';
   static const success = '/success';
   static const settings = '/settings';
+  static const shift = '/shift';
   static const search = '/search';
 
   /// Routes where a hardware barcode scan is accepted into the cart.
@@ -108,6 +110,9 @@ Route<dynamic> onGenerateRoute(RouteSettings settings) {
         break;
       case Routes.settings:
         page = const SettingsScreen();
+        break;
+      case Routes.shift:
+        page = const ShiftScreen();
         break;
       case Routes.search:
         page = const SearchScreen();

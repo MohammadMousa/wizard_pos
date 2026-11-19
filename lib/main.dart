@@ -18,6 +18,7 @@ import 'state/auth_service.dart';
 import 'state/locale_service.dart';
 import 'state/order_flow_controller.dart';
 import 'state/permission_service.dart';
+import 'state/shift_service.dart';
 import 'state/startup_connection.dart';
 import 'widgets/connection_gate_overlay.dart';
 import 'state/store_config_service.dart';
@@ -129,6 +130,7 @@ class WizardPosApp extends StatelessWidget {
         ChangeNotifierProvider.value(value: localeService),
         ChangeNotifierProvider.value(value: authService),
         ChangeNotifierProvider.value(value: permissionService),
+        ChangeNotifierProvider.value(value: shiftService),
       ],
       // Builder, not MaterialApp directly — MaterialApp needs a context
       // BELOW MultiProvider's providers to `watch` LocaleService for the
