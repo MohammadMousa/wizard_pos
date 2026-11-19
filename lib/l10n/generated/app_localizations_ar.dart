@@ -1039,4 +1039,52 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get shiftNeededToSell => 'افتح وردية لتبدأ البيع';
+
+  @override
+  String get payLeaveTitle => 'مغادرة الدفع؟';
+
+  @override
+  String get payLeaveBody =>
+      'لم يتم دفع هذه العملية بعد. الرجوع يلغي الطلب غير المدفوع ويعيد الأصناف إلى السلة.';
+
+  @override
+  String get payLeaveStay => 'البقاء';
+
+  @override
+  String get payLeaveBack => 'العودة إلى السلة';
+
+  @override
+  String get payLeaveFailed =>
+      'تعذّر إلغاء الطلب. تحقق من الاتصال وحاول مرة أخرى.';
+
+  @override
+  String get payLeaveAlreadyPaid =>
+      'تم دفع هذا الطلب للتو، لذا لا يمكن إلغاؤه.';
+
+  @override
+  String get payUnknownTitle => 'لم يتم تأكيد الدفع';
+
+  @override
+  String get payUnknownBody =>
+      'انقطع الاتصال، فلم نتمكن من معرفة ما إذا تمت عملية الدفع. تحقق مرة أخرى قبل استلام المال مجددًا.';
+
+  @override
+  String get payCheckAgain => 'تحقق مرة أخرى';
+
+  @override
+  String get payChecking => 'جارٍ التحقق من الدفع…';
+
+  @override
+  String get payConfirmedLate => 'تمت عملية الدفع.';
+
+  @override
+  String paidWith(String method) {
+    return 'تم الدفع بواسطة $method';
+  }
+
+  @override
+  String get paidChangeGiven => 'الباقي المُسلَّم';
+
+  @override
+  String get invoiceView => 'عرض الفاتورة';
 }

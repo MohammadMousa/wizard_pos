@@ -1043,4 +1043,52 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shiftNeededToSell => 'Open a shift to sell';
+
+  @override
+  String get payLeaveTitle => 'Leave payment?';
+
+  @override
+  String get payLeaveBody =>
+      'This sale is not paid yet. Going back cancels the unpaid order and puts the items back in the cart.';
+
+  @override
+  String get payLeaveStay => 'Stay';
+
+  @override
+  String get payLeaveBack => 'Back to cart';
+
+  @override
+  String get payLeaveFailed =>
+      'Could not cancel the order. Check the connection and try again.';
+
+  @override
+  String get payLeaveAlreadyPaid =>
+      'This order has just been paid, so it cannot be cancelled.';
+
+  @override
+  String get payUnknownTitle => 'Payment not confirmed';
+
+  @override
+  String get payUnknownBody =>
+      'The connection dropped, so we could not tell whether the payment went through. Check again before taking money again.';
+
+  @override
+  String get payCheckAgain => 'Check again';
+
+  @override
+  String get payChecking => 'Checking the payment…';
+
+  @override
+  String get payConfirmedLate => 'The payment went through.';
+
+  @override
+  String paidWith(String method) {
+    return 'Paid with $method';
+  }
+
+  @override
+  String get paidChangeGiven => 'Change given';
+
+  @override
+  String get invoiceView => 'View invoice';
 }

@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
-import 'package:qr_flutter/qr_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../l10n/generated/app_localizations.dart';
@@ -45,6 +44,7 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
 
   List<PaymentMethod> _methods = [];
   bool _declined = false;
+  double? _changeGiven; // cash: what was handed back, shown on the paid screen
   String? _declineDetail;
   bool _launchingSession = false;
   String? _sessionError;
@@ -78,8 +78,7 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
       _error = null;
     });
     try {
-      final order =
-          await context.read<ApiClient>().getOrder(widget.orderId);
+      final order = await context.read<ApiClient>().getOrder(widget.orderId);
       if (!mounted) return;
       _order = order;
       if (order.status == 'PAID') {
@@ -111,8 +110,7 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
     try {
       // No POS mode exists for payment methods on the backend yet.
       const mode = 'NORMAL';
-      final storeId =
-          authService.sessionStoreId ?? storeConfigService.storeId;
+      final storeId = authService.sessionStoreId ?? storeConfigService.storeId;
       final all = await context
           .read<ApiClient>()
           .getPaymentMethods(mode: mode, storeId: storeId);
@@ -127,7 +125,8 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
 
   void _onPaid(WahaOrder order) {
     _order = order;
-    TraceLog.log('Invoice: order ${order.orderId} PAID via ${order.paymentMethod ?? "unknown"}');
+    TraceLog.log(
+        'Invoice: order ${order.orderId} PAID via ${order.paymentMethod ?? "unknown"}');
     // Every payment path funnels through here — the single choke point to
     // keep OrderFlowController.order in sync, which KioskIdleGuard reads to
     // suspend its own timer once paid. pay()/refreshOrder() already do this
@@ -142,6 +141,142 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
     if (mounted) {
       goHome(Navigator.of(context));
     }
+  }
+
+  // ── Unknown outcome ─────────────────────────────────────────────────────────
+  //
+  // If the connection drops while a payment is being sent, the server may
+  // still have taken it. Never let the cashier retry blind (that could take
+  // the money twice): ask the server what happened to the order first.
+
+  /// True when the order is now known to be paid.
+  Future<bool> _checkIfPaid() async {
+    final api = context.read<ApiClient>();
+    for (var i = 0; i < 3; i++) {
+      try {
+        final fresh = await api.getOrder(widget.orderId);
+        if (!mounted) return false;
+        if (fresh.status == 'PAID') {
+          _onPaid(fresh);
+          return true;
+        }
+        return false; // the server answered: not paid
+      } on OrderNotFoundException {
+        return false;
+      } catch (_) {
+        await Future.delayed(const Duration(seconds: 2));
+      }
+    }
+    throw const NetworkException('unreachable');
+  }
+
+  /// After a payment call died without an answer: find out, and say plainly
+  /// when that is not possible.
+  Future<void> _resolveUnknownOutcome() async {
+    final l10n = AppLocalizations.of(context)!;
+    while (mounted) {
+      setState(() => _phase = _Phase.paying);
+      bool? paid;
+      try {
+        paid = await _checkIfPaid();
+      } catch (_) {
+        paid = null; // could not tell
+      }
+      if (!mounted) return;
+      if (paid == true) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l10n.payConfirmedLate)));
+        return;
+      }
+      if (paid == false) {
+        setState(() => _phase = _Phase.loaded);
+        return;
+      }
+      // Could not reach the server to ask.
+      setState(() => _phase = _Phase.loaded);
+      final again = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (ctx) => AlertDialog(
+          title: Text(l10n.payUnknownTitle),
+          content: Text(l10n.payUnknownBody),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.of(ctx).pop(false),
+                child: Text(l10n.commonOk)),
+            FilledButton(
+                onPressed: () => Navigator.of(ctx).pop(true),
+                child: Text(l10n.payCheckAgain)),
+          ],
+        ),
+      );
+      if (again != true) return;
+    }
+  }
+
+  // ── Leaving the screen ──────────────────────────────────────────────────────
+
+  Future<void> _onBack() async {
+    switch (_phase) {
+      case _Phase.paid:
+      case _Phase.cancelled:
+        _resetAndGoHome();
+      case _Phase.loaded:
+        await _confirmLeave();
+      case _Phase.loading:
+        if (mounted) Navigator.of(context).pop();
+      case _Phase.paying:
+      case _Phase.waiting:
+        break; // a payment is in flight — not now
+    }
+  }
+
+  Future<void> _confirmLeave() async {
+    final l10n = AppLocalizations.of(context)!;
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.payLeaveTitle),
+        content: Text(l10n.payLeaveBody),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: Text(l10n.payLeaveStay)),
+          FilledButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: Text(l10n.payLeaveBack)),
+        ],
+      ),
+    );
+    if (go != true || !mounted) return;
+    final flow = context.read<OrderFlowController>();
+    final nav = Navigator.of(context);
+    try {
+      await flow.reopenCart();
+      nav.pop();
+    } on OrderAlreadyPaidException {
+      // Paid in the meantime (e.g. a customer finished a link payment).
+      if (!mounted) return;
+      await _showMessage(l10n.payLeaveAlreadyPaid);
+      await _loadOrder();
+    } catch (_) {
+      if (mounted) await _showMessage(l10n.payLeaveFailed);
+    }
+  }
+
+  Future<void> _showMessage(String text) {
+    final l10n = AppLocalizations.of(context)!;
+    return showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        content: Text(text),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: Text(l10n.commonOk))
+        ],
+      ),
+    );
   }
 
   // ── Simulated payment ────────────────────────────────────────────────────────
@@ -172,8 +307,13 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
           _declineDetail = result.detail;
         });
       }
-    } catch (_) {
+    } on OrderAlreadyPaidException {
+      if (mounted) await _loadOrder();
+    } on ApiException {
       if (mounted) setState(() => _phase = _Phase.loaded);
+    } catch (_) {
+      // No answer came back: the payment may or may not have gone through.
+      if (mounted) await _resolveUnknownOutcome();
     } finally {
       flow.setPaymentInProgress(false);
     }
@@ -195,6 +335,7 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
       final result = await flow.payCash(tendered);
       if (!mounted) return;
       if (result.paid) {
+        _changeGiven = result.changeDue;
         _onPaid(result.order);
         final change = result.changeDue ?? 0;
         if (change > 0) {
@@ -205,7 +346,8 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
               title: Text(l10n.cashChangeDueTitle),
               content: Text(
                 l10n.cashChangeDueBody(formatMoney(change, order.currency)),
-                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+                style:
+                    const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
               ),
               actions: [
                 FilledButton(
@@ -222,6 +364,10 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
           _declineDetail = result.detail;
         });
       }
+    } on OrderAlreadyPaidException {
+      // The server already has this order paid (e.g. an earlier attempt got
+      // through): show it as paid instead of an error.
+      if (mounted) await _loadOrder();
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() => _phase = _Phase.loaded);
@@ -237,7 +383,8 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
         ),
       );
     } catch (_) {
-      if (mounted) setState(() => _phase = _Phase.loaded);
+      // No answer came back: the cash may already be recorded.
+      if (mounted) await _resolveUnknownOutcome();
     }
   }
 
@@ -262,8 +409,7 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
       // Standard browser redirect flow (REDIRECT provider — Stripe,
       // MyFatoorah, or any other hosted-checkout aggregator the backend has
       // configured; this just opens whatever redirectUrl it returns).
-      final launched = await launchUrl(
-          Uri.parse(session.redirectUrl),
+      final launched = await launchUrl(Uri.parse(session.redirectUrl),
           mode: LaunchMode.externalApplication);
       if (!launched) throw Exception('launch failed');
       if (!mounted) return;
@@ -360,8 +506,7 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
                 Navigator.of(ctx).pop();
                 final waUrl = Uri.parse(
                     'https://wa.me/?text=${Uri.encodeComponent(url)}');
-                await launchUrl(waUrl,
-                    mode: LaunchMode.externalApplication);
+                await launchUrl(waUrl, mode: LaunchMode.externalApplication);
               },
             ),
             const SizedBox(height: 8),
@@ -373,8 +518,7 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
                 Navigator.of(ctx).pop();
                 final tgUrl = Uri.parse(
                     'https://t.me/share/url?url=${Uri.encodeComponent(url)}');
-                await launchUrl(tgUrl,
-                    mode: LaunchMode.externalApplication);
+                await launchUrl(tgUrl, mode: LaunchMode.externalApplication);
               },
             ),
             const SizedBox(height: 8),
@@ -480,8 +624,8 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
                 style: FilledButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 16),
                 ),
-                child: Text(l10n.payConfirm,
-                    style: const TextStyle(fontSize: 16)),
+                child:
+                    Text(l10n.payConfirm, style: const TextStyle(fontSize: 16)),
               ),
             ),
             const SizedBox(height: 8),
@@ -514,38 +658,27 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
 
-    // Block back in kiosk/shopping — these are self-service modes with no
-    // meaningful "previous screen" to return to. Normal mode always allows back.
-    const bool blockBack = false;
-
     return PopScope(
-      canPop: !blockBack,
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _onBack();
+      },
       child: Scaffold(
         appBar: AppBar(
           title: Text(l10n.invoiceTitle),
-          leading: blockBack ? null : const BackButton(),
+          leading: BackButton(onPressed: _onBack),
           automaticallyImplyLeading: false,
-          actions: blockBack
-              ? [
-                  TextButton(
-                    onPressed: _resetAndGoHome,
-                    child: Text(l10n.invoiceNewOrder),
-                  ),
-                  const SizedBox(width: 8),
-                ]
-              : null,
         ),
         body: switch (_phase) {
-        _Phase.loading => _error != null
-            ? _buildError(l10n)
-            : const Center(child: CircularProgressIndicator()),
-        _Phase.loaded => _buildInvoice(l10n),
-        _Phase.paying =>
-          const Center(child: CircularProgressIndicator()),
-        _Phase.waiting => _buildWaiting(l10n),
-        _Phase.paid => _buildPaid(l10n),
-        _Phase.cancelled => _buildCancelled(l10n),
-      },
+          _Phase.loading => _error != null
+              ? _buildError(l10n)
+              : const Center(child: CircularProgressIndicator()),
+          _Phase.loaded => _buildInvoice(l10n),
+          _Phase.paying => const Center(child: CircularProgressIndicator()),
+          _Phase.waiting => _buildWaiting(l10n),
+          _Phase.paid => _buildPaid(l10n),
+          _Phase.cancelled => _buildCancelled(l10n),
+        },
       ),
     );
   }
@@ -625,8 +758,6 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
     final scheme = Theme.of(context).colorScheme;
     final lang = localeService.locale.languageCode;
     final currency = storeConfigService.storeCurrency ?? order.currency;
-    const isNormal = true;
-    const isKiosk = false;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
@@ -661,8 +792,7 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
             const SizedBox(height: 12),
           ],
           if (_sessionError != null) ...[
-            Text(_sessionError!,
-                style: const TextStyle(color: Colors.red)),
+            Text(_sessionError!, style: const TextStyle(color: Colors.red)),
             const SizedBox(height: 12),
           ],
 
@@ -720,15 +850,12 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
           // Collapsible items
           _CollapsibleItems(order: order, currency: currency, l10n: l10n),
 
-          // Share row — hidden in kiosk (QR is in the header card)
-          if (!isKiosk && isNormal) ...[
-            const SizedBox(height: 16),
-            OutlinedButton.icon(
-              icon: const Icon(Icons.share_outlined),
-              label: Text(l10n.shareInvoice),
-              onPressed: () => _shareInvoice(order),
-            ),
-          ],
+          const SizedBox(height: 16),
+          OutlinedButton.icon(
+            icon: const Icon(Icons.share_outlined),
+            label: Text(l10n.shareInvoice),
+            onPressed: () => _shareInvoice(order),
+          ),
         ],
       ),
     );
@@ -764,10 +891,25 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
     );
   }
 
+  /// The name of the method an order was paid with, as the cashier knows it.
+  String _methodLabel(String? key) {
+    if (key == null || key.isEmpty) return '—';
+    final lang = localeService.locale.languageCode;
+    for (final m in _methods) {
+      if (m.key == key) {
+        final n = localeName(m.displayName, lang);
+        return n.isEmpty ? key : n;
+      }
+    }
+    return switch (key) {
+      'cash' => lang == 'ar' ? 'نقدي' : 'Cash',
+      _ => key,
+    };
+  }
+
   Widget _buildPaid(AppLocalizations l10n) {
     final order = _order;
-    final currency =
-        storeConfigService.storeCurrency ?? order?.currency;
+    final currency = storeConfigService.storeCurrency ?? order?.currency;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
@@ -787,14 +929,39 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
           const SizedBox(height: 16),
           Text(
             l10n.invoicePaid,
-            style: Theme.of(context)
-                .textTheme
-                .headlineMedium
-                ?.copyWith(
+            style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                   fontWeight: FontWeight.w800,
                   color: Colors.green.shade700,
                 ),
           ),
+          if (order != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              l10n.paidWith(_methodLabel(order.paymentMethod)),
+              style: TextStyle(color: Theme.of(context).colorScheme.outline),
+            ),
+          ],
+          if ((_changeGiven ?? 0) > 0) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              decoration: BoxDecoration(
+                color: Colors.green.shade50,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('${l10n.paidChangeGiven}: ',
+                      style: TextStyle(color: Colors.green.shade900)),
+                  Text(formatMoney(_changeGiven!, currency),
+                      style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          color: Colors.green.shade900)),
+                ],
+              ),
+            ),
+          ],
           if (order != null) ...[
             const SizedBox(height: 24),
             _InvoiceHeaderCard(
@@ -805,7 +972,6 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
             ),
             const SizedBox(height: 16),
             _CollapsibleItems(order: order, currency: currency, l10n: l10n),
-
           ],
 
           const SizedBox(height: 24),
@@ -817,6 +983,20 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
             ),
           ),
           if (order != null) ...[
+            if (order.invoiceUrl != null) ...[
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  icon: const Icon(Icons.receipt_long_outlined),
+                  label: Text(l10n.invoiceView),
+                  onPressed: () => launchUrl(
+                      Uri.parse(
+                          '${order.invoiceUrl}?lang=${localeService.locale.languageCode}'),
+                      mode: LaunchMode.externalApplication),
+                ),
+              ),
+            ],
             const SizedBox(height: 8),
             SizedBox(
               width: double.infinity,
@@ -868,39 +1048,19 @@ class _InvoiceHeaderCard extends StatelessWidget {
         statusLabel = l10n.invoiceUnpaid;
     }
 
-    const isKiosk = false;
-    const isNormal = true;
     final lang = localeService.locale.languageCode;
 
     final due = order.status == 'PAID' ? 0.0 : order.total;
     final dueColor = due > 0 ? scheme.primary : Colors.green.shade700;
 
-    // Side widget: QR in kiosk. Everywhere else there's no QR to show, which
-    // used to leave that slot blank (just a small download button, top-
-    // aligned, with empty space below it) — so outside kiosk mode the Due
-    // amount lives here instead, with the download button above it when
-    // available. The info column below drops Due entirely in that case, so
-    // its payment-method line moves up to fill the space Due used to take.
-    Widget? sideWidget;
-    if (isKiosk && order.invoiceUrl != null) {
-      sideWidget = Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(8),
-        ),
-        padding: const EdgeInsets.all(4),
-        child: QrImageView(
-          data: order.invoiceUrl!,
-          version: QrVersions.auto,
-          size: 82,
-        ),
-      );
-    } else if (!isKiosk) {
+    // The Due amount sits on the side, with the PDF download above it.
+    final Widget sideWidget;
+    {
       sideWidget = Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          if (isNormal && order.invoiceUrl != null) ...[
+          if (order.invoiceUrl != null) ...[
             IconButton.outlined(
               icon: const Icon(Icons.download_outlined),
               iconSize: 28,
@@ -951,8 +1111,7 @@ class _InvoiceHeaderCard extends StatelessWidget {
     return Card(
       elevation: 0,
       color: scheme.primaryContainer.withOpacity(0.3),
-      shape:
-          RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Row(
@@ -976,15 +1135,15 @@ class _InvoiceHeaderCard extends StatelessWidget {
                                     TextSpan(
                                       text: '${l10n.invoiceOrderNum}  ',
                                       style: TextStyle(
-                                          fontSize: 12,
-                                          color: scheme.outline),
+                                          fontSize: 12, color: scheme.outline),
                                     ),
                                     TextSpan(
                                       text: '#${order.displayId}',
                                       style: Theme.of(context)
                                           .textTheme
                                           .titleMedium
-                                          ?.copyWith(fontWeight: FontWeight.w700),
+                                          ?.copyWith(
+                                              fontWeight: FontWeight.w700),
                                     ),
                                   ],
                                 ),
@@ -1043,52 +1202,11 @@ class _InvoiceHeaderCard extends StatelessWidget {
                       ),
                     ],
                   ),
-                  // Due lives here only in kiosk mode — everywhere else it
-                  // moved into sideWidget (see above), so paymentMethod below
-                  // moves up to take its place instead of leaving a gap.
-                  if (isKiosk) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      l10n.invoiceDueLabel,
-                      style: TextStyle(fontSize: 12, color: scheme.outline),
-                    ),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(
-                          due.toStringAsFixed(2),
-                          style: Theme.of(context)
-                              .textTheme
-                              .displaySmall
-                              ?.copyWith(
-                                fontWeight: FontWeight.w800,
-                                color: dueColor,
-                                height: 1.1,
-                              ),
-                        ),
-                        if (currency != null) ...[
-                          const SizedBox(width: 5),
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 4),
-                            child: Text(
-                              _currencySymbol(currency),
-                              style: TextStyle(
-                                fontSize: 14,
-                                color: dueColor,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ],
                   if (order.status == 'PAID' &&
                       order.paymentMethod != null) ...[
                     const SizedBox(height: 6),
                     Text(
-                      l10n.invoicePaidVia(
-                          _displayMethod(order.paymentMethod!)),
+                      l10n.invoicePaidVia(_displayMethod(order.paymentMethod!)),
                       style: TextStyle(
                         color: Colors.green.shade700,
                         fontSize: 13,
@@ -1099,11 +1217,8 @@ class _InvoiceHeaderCard extends StatelessWidget {
                 ],
               ),
             ),
-            // Side widget (QR or download)
-            if (sideWidget != null) ...[
-              const SizedBox(width: 12),
-              sideWidget,
-            ],
+            const SizedBox(width: 12),
+            sideWidget,
           ],
         ),
       ),
@@ -1150,16 +1265,14 @@ class _CollapsibleItemsState extends State<_CollapsibleItems> {
     return Card(
       elevation: 0,
       color: scheme.surfaceVariant.withOpacity(0.4),
-      shape:
-          RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       child: Column(
         children: [
           InkWell(
             borderRadius: BorderRadius.circular(14),
             onTap: () => setState(() => _expanded = !_expanded),
             child: Padding(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               child: Row(
                 children: [
                   Icon(Icons.receipt_long_outlined,
@@ -1177,9 +1290,7 @@ class _CollapsibleItemsState extends State<_CollapsibleItems> {
                   ),
                   const SizedBox(width: 4),
                   Icon(
-                    _expanded
-                        ? Icons.expand_less
-                        : Icons.expand_more,
+                    _expanded ? Icons.expand_less : Icons.expand_more,
                     color: scheme.outline,
                   ),
                 ],
@@ -1202,8 +1313,7 @@ class _CollapsibleItemsState extends State<_CollapsibleItems> {
                     ),
                     Text(
                       '×${item.quantity}',
-                      style: TextStyle(
-                          color: scheme.outline, fontSize: 13),
+                      style: TextStyle(color: scheme.outline, fontSize: 13),
                     ),
                     const SizedBox(width: 12),
                     if (item.discountAmount > 0) ...[
@@ -1218,8 +1328,8 @@ class _CollapsibleItemsState extends State<_CollapsibleItems> {
                       const SizedBox(width: 8),
                     ],
                     Text(
-                      _formatPrice(
-                          item.lineTotal - item.discountAmount, widget.currency),
+                      _formatPrice(item.lineTotal - item.discountAmount,
+                          widget.currency),
                       style: const TextStyle(
                           fontSize: 14, fontWeight: FontWeight.w600),
                     ),
@@ -1250,8 +1360,8 @@ class _CollapsibleItemsState extends State<_CollapsibleItems> {
                     _SummaryRow(
                       label:
                           '${l10n.couponRowLabel} (${widget.order.coupon!.code})',
-                      value: _formatPrice(
-                          -widget.order.coupon!.discountAmount, widget.currency),
+                      value: _formatPrice(-widget.order.coupon!.discountAmount,
+                          widget.currency),
                       scheme: scheme,
                     ),
                     const SizedBox(height: 4),
@@ -1410,8 +1520,8 @@ class _ShareOption extends StatelessWidget {
             ),
             const SizedBox(width: 16),
             Text(label,
-                style: const TextStyle(
-                    fontSize: 15, fontWeight: FontWeight.w500)),
+                style:
+                    const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
           ],
         ),
       ),

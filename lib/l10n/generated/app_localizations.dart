@@ -2041,6 +2041,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open a shift to sell'**
   String get shiftNeededToSell;
+
+  /// No description provided for @payLeaveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave payment?'**
+  String get payLeaveTitle;
+
+  /// No description provided for @payLeaveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This sale is not paid yet. Going back cancels the unpaid order and puts the items back in the cart.'**
+  String get payLeaveBody;
+
+  /// No description provided for @payLeaveStay.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay'**
+  String get payLeaveStay;
+
+  /// No description provided for @payLeaveBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to cart'**
+  String get payLeaveBack;
+
+  /// No description provided for @payLeaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not cancel the order. Check the connection and try again.'**
+  String get payLeaveFailed;
+
+  /// No description provided for @payLeaveAlreadyPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'This order has just been paid, so it cannot be cancelled.'**
+  String get payLeaveAlreadyPaid;
+
+  /// No description provided for @payUnknownTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment not confirmed'**
+  String get payUnknownTitle;
+
+  /// No description provided for @payUnknownBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The connection dropped, so we could not tell whether the payment went through. Check again before taking money again.'**
+  String get payUnknownBody;
+
+  /// No description provided for @payCheckAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Check again'**
+  String get payCheckAgain;
+
+  /// No description provided for @payChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking the payment…'**
+  String get payChecking;
+
+  /// No description provided for @payConfirmedLate.
+  ///
+  /// In en, this message translates to:
+  /// **'The payment went through.'**
+  String get payConfirmedLate;
+
+  /// No description provided for @paidWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid with {method}'**
+  String paidWith(String method);
+
+  /// No description provided for @paidChangeGiven.
+  ///
+  /// In en, this message translates to:
+  /// **'Change given'**
+  String get paidChangeGiven;
+
+  /// No description provided for @invoiceView.
+  ///
+  /// In en, this message translates to:
+  /// **'View invoice'**
+  String get invoiceView;
 }
 
 class _AppLocalizationsDelegate

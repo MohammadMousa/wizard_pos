@@ -452,5 +452,26 @@
         "type": "String"
       }
     }
+  },
+  "payLeaveTitle": "مغادرة الدفع؟",
+  "payLeaveBody": "لم يتم دفع هذه العملية بعد. الرجوع يلغي الطلب غير المدفوع ويعيد الأصناف إلى السلة.",
+  "payLeaveStay": "البقاء",
+  "payLeaveBack": "العودة إلى السلة",
+  "payLeaveFailed": "تعذّر إلغاء الطلب. تحقق من الاتصال وحاول مرة أخرى.",
+  "payLeaveAlreadyPaid": "تم دفع هذا الطلب للتو، لذا لا يمكن إلغاؤه.",
+  "payUnknownTitle": "لم يتم تأكيد الدفع",
+  "payUnknownBody": "انقطع الاتصال، فلم نتمكن من معرفة ما إذا تمت عملية الدفع. تحقق مرة أخرى قبل استلام المال مجددًا.",
+  "payCheckAgain": "تحقق مرة أخرى",
+  "payChecking": "جارٍ التحقق من الدفع…",
+  "payConfirmedLate": "تمت عملية الدفع.",
+  "paidWith": "تم الدفع بواسطة {method}",
+  "paidChangeGiven": "الباقي المُسلَّم",
+  "invoiceView": "عرض الفاتورة",
+  "@paidWith": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
   }
 }

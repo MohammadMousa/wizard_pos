@@ -466,5 +466,26 @@
         "type": "String"
       }
     }
+  },
+  "payLeaveTitle": "Leave payment?",
+  "payLeaveBody": "This sale is not paid yet. Going back cancels the unpaid order and puts the items back in the cart.",
+  "payLeaveStay": "Stay",
+  "payLeaveBack": "Back to cart",
+  "payLeaveFailed": "Could not cancel the order. Check the connection and try again.",
+  "payLeaveAlreadyPaid": "This order has just been paid, so it cannot be cancelled.",
+  "payUnknownTitle": "Payment not confirmed",
+  "payUnknownBody": "The connection dropped, so we could not tell whether the payment went through. Check again before taking money again.",
+  "payCheckAgain": "Check again",
+  "payChecking": "Checking the payment…",
+  "payConfirmedLate": "The payment went through.",
+  "paidWith": "Paid with {method}",
+  "paidChangeGiven": "Change given",
+  "invoiceView": "View invoice",
+  "@paidWith": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
   }
 }

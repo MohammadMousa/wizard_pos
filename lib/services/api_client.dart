@@ -112,8 +112,9 @@ class ApiClient {
         resp.statusCode == 423) {
       return AccountLockedException(resp.statusCode, msg,
           code: code is String ? code : null,
-          retryAfterSeconds: intOf('retry_after_seconds', 'retryAfterSeconds') ??
-              int.tryParse(resp.headers['retry-after'] ?? ''));
+          retryAfterSeconds:
+              intOf('retry_after_seconds', 'retryAfterSeconds') ??
+                  int.tryParse(resp.headers['retry-after'] ?? ''));
     }
     if (resp.statusCode == 401) {
       return InvalidCredentialsException(401, msg,
@@ -233,7 +234,8 @@ class ApiClient {
     final resp = await _send(() => _http.get(_uri('/api/pos/shifts/current'),
         headers: _headers(token: token)));
     if (resp.statusCode == 200) {
-      return ShiftStatus.fromJson(jsonDecode(resp.body) as Map<String, dynamic>);
+      return ShiftStatus.fromJson(
+          jsonDecode(resp.body) as Map<String, dynamic>);
     }
     _shiftFailure(resp);
   }
@@ -243,7 +245,8 @@ class ApiClient {
       {required double openingFloat, required String clientRef}) async {
     final resp = await _send(() => _http.post(_uri('/api/pos/shifts/open'),
         headers: _headers(token: token),
-        body: jsonEncode({'openingFloat': openingFloat, 'clientRef': clientRef})));
+        body: jsonEncode(
+            {'openingFloat': openingFloat, 'clientRef': clientRef})));
     if (resp.statusCode == 200 || resp.statusCode == 201) {
       return Shift.fromJson(jsonDecode(resp.body) as Map<String, dynamic>);
     }
@@ -252,7 +255,9 @@ class ApiClient {
 
   // POST /api/pos/shifts/current/movements — type PAID_IN | PAID_OUT
   Future<Shift> shiftMovement(String token,
-      {required String type, required double amount, required String reason}) async {
+      {required String type,
+      required double amount,
+      required String reason}) async {
     final resp = await _send(() => _http.post(
         _uri('/api/pos/shifts/current/movements'),
         headers: _headers(token: token),
@@ -267,13 +272,13 @@ class ApiClient {
   // expected cash, counted cash and the difference.
   Future<Shift> shiftClose(String token,
       {required double countedCash, String? note}) async {
-    final resp = await _send(() => _http.post(
-        _uri('/api/pos/shifts/current/close'),
-        headers: _headers(token: token),
-        body: jsonEncode({
-          'countedCash': countedCash,
-          if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
-        })));
+    final resp =
+        await _send(() => _http.post(_uri('/api/pos/shifts/current/close'),
+            headers: _headers(token: token),
+            body: jsonEncode({
+              'countedCash': countedCash,
+              if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+            })));
     if (resp.statusCode == 200) {
       return Shift.fromJson(jsonDecode(resp.body) as Map<String, dynamic>);
     }
@@ -605,12 +610,16 @@ class ApiClient {
   }
 
   // POST /api/orders/{id}/pay — Kiosk simulated
+  // The backend requires the cashier's session for this call.
   Future<PayResult> pay(String orderId,
-      {String? simulateOutcome, String? method, double? tendered}) async {
+      {String? simulateOutcome,
+      String? method,
+      double? tendered,
+      String? token}) async {
     final resp = await _send(
       () => _http.post(
         _uri('/api/orders/$orderId/pay'),
-        headers: _headers(),
+        headers: _headers(token: token),
         body: jsonEncode({
           if (simulateOutcome != null) 'simulateOutcome': simulateOutcome,
           if (method != null) 'method': method,
@@ -632,11 +641,13 @@ class ApiClient {
   // POST /api/orders/{id}/payment-session
   // providerMode: 'REDIRECT' (browser redirect).
   Future<PaymentSessionResult> createPaymentSession(String orderId,
-      {required String provider, required String providerMode}) async {
+      {required String provider,
+      required String providerMode,
+      String? token}) async {
     final resp = await _send(
       () => _http.post(
         _uri('/api/orders/$orderId/payment-session'),
-        headers: _headers(),
+        headers: _headers(token: token),
         body: jsonEncode({'provider': provider, 'providerMode': providerMode}),
       ),
     );

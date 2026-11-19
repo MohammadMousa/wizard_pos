@@ -27,6 +27,7 @@ class OrderFlowController extends ChangeNotifier {
 
   final List<CartItem> cart = [];
   Quote? quote;
+
   /// Set to the product ID every time a cart item is added or incremented.
   /// Cart screen watches this to scroll to and highlight the affected row.
   /// Reset to null after one frame so re-scans of the same item re-trigger.
@@ -34,6 +35,11 @@ class OrderFlowController extends ChangeNotifier {
   String? orderId;
   WahaOrder? order;
   PayResult? lastPayResult;
+
+  /// What was in the cart when the order was created, so a cashier who goes
+  /// back from the payment screen gets the same items (and coupon) back.
+  List<CartItem> _checkedOutItems = const [];
+  String? _checkedOutCoupon;
 
   bool busy = false;
   String? lastError;
@@ -117,7 +123,10 @@ class OrderFlowController extends ChangeNotifier {
     if (existing.isNotEmpty) {
       existing.first.quantity += 1;
     } else {
-      cart.add(CartItem(productId: product.id, name: product.name, quantity: 1,
+      cart.add(CartItem(
+          productId: product.id,
+          name: product.name,
+          quantity: 1,
           imageResourceId: product.imageResourceId));
     }
     ScanSoundService.playSuccess();
@@ -196,8 +205,7 @@ class OrderFlowController extends ChangeNotifier {
       couponRejectedCode = e.code;
       try {
         quote = await _api.quote(cart,
-            storeId: _sessionAwareStoreId,
-            token: _authToken);
+            storeId: _sessionAwareStoreId, token: _authToken);
         lastError = null;
       } on ApiException catch (e2) {
         lastError = e2.message;
@@ -252,6 +260,15 @@ class OrderFlowController extends ChangeNotifier {
         token: _authToken,
         couponCode: couponCode,
       );
+      _checkedOutItems = [
+        for (final c in cart)
+          CartItem(
+              productId: c.productId,
+              name: c.name,
+              quantity: c.quantity,
+              imageResourceId: c.imageResourceId)
+      ];
+      _checkedOutCoupon = couponCode;
       cart.clear();
       quote = null;
       couponCode = null;
@@ -275,7 +292,8 @@ class OrderFlowController extends ChangeNotifier {
     }
     _setBusy(true);
     try {
-      lastPayResult = await _api.pay(orderId!, simulateOutcome: simulateOutcome);
+      lastPayResult = await _api.pay(orderId!,
+          simulateOutcome: simulateOutcome, token: _authToken);
       order = lastPayResult!.order;
       lastError = null;
       return lastPayResult!;
@@ -295,8 +313,8 @@ class OrderFlowController extends ChangeNotifier {
     }
     _setBusy(true);
     try {
-      lastPayResult =
-          await _api.pay(orderId!, method: 'cash', tendered: tendered);
+      lastPayResult = await _api.pay(orderId!,
+          method: 'cash', tendered: tendered, token: _authToken);
       order = lastPayResult!.order;
       lastError = null;
       return lastPayResult!;
@@ -352,7 +370,35 @@ class OrderFlowController extends ChangeNotifier {
       throw StateError('createPaymentSession() called before checkout()');
     }
     return _api.createPaymentSession(orderId!,
-        provider: provider, providerMode: providerMode);
+        provider: provider, providerMode: providerMode, token: _authToken);
+  }
+
+  /// Going back from the payment screen: cancels the unpaid order on the
+  /// server, then puts the same items (and coupon) back in the cart.
+  /// Throws [OrderAlreadyPaidException] if the order got paid meanwhile (the
+  /// cart is then NOT restored — that would sell the same goods twice), and
+  /// any other [ApiException] if the server could not be reached; in both
+  /// cases nothing changes here.
+  Future<void> reopenCart() async {
+    final oid = orderId;
+    final token = _authToken;
+    if (oid != null && token != null) {
+      try {
+        await _api.cancelOrder(token, oid);
+      } on OrderNotFoundException {
+        // Already gone on the server — fine.
+      }
+    }
+    cart
+      ..clear()
+      ..addAll(_checkedOutItems);
+    couponCode = _checkedOutCoupon;
+    orderId = null;
+    order = null;
+    lastPayResult = null;
+    lastError = null;
+    notifyListeners();
+    unawaited(_refreshQuote());
   }
 
   // ---- Reset ------------------------------------------------------------
