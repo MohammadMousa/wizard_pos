@@ -7,7 +7,6 @@ import '../router/app_router.dart';
 import '../services/api_client.dart';
 import '../services/connection_switcher.dart';
 import '../state/auth_service.dart';
-import '../state/browsing_mode_service.dart';
 import '../state/order_flow_controller.dart';
 
 /// Lets the app point at a different server (or back to the project
@@ -214,7 +213,7 @@ class _ServerConnectionPanelState extends State<ServerConnectionPanel> {
       }
     });
     if (result.ok) {
-      nav.pushNamedAndRemoveUntil(Routes.landing, (_) => false);
+      nav.pushNamedAndRemoveUntil(Routes.home, (_) => false);
     }
   }
 
@@ -224,9 +223,7 @@ class _ServerConnectionPanelState extends State<ServerConnectionPanel> {
         _ => 'Sign-in',
       };
 
-  // wizard_pos has no device-identity (Kiosk) mode — Shopping is a guest
-  // account (no credentials), Normal needs username + password.
-  bool get _credsNeeded => browsingModeService.mode != BrowsingMode.shopping;
+  bool get _credsNeeded => true;
 
   @override
   Widget build(BuildContext context) {

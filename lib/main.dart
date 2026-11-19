@@ -15,11 +15,9 @@ import 'services/app_info.dart';
 import 'services/local_prefs.dart';
 import 'services/trace_log.dart';
 import 'state/auth_service.dart';
-import 'state/browsing_mode_service.dart';
 import 'state/locale_service.dart';
 import 'state/order_flow_controller.dart';
 import 'state/permission_service.dart';
-import 'state/simulator_service.dart';
 import 'state/startup_connection.dart';
 import 'widgets/connection_gate_overlay.dart';
 import 'state/store_config_service.dart';
@@ -68,7 +66,7 @@ void main() {
       apiClient.getConfig().catchError((_) => <String, String>{}),
     ); // fire-and-forget warm-up — pays the DNS/TCP/TLS cost now, not at checkout
     await _resolveStartupConfig(apiClient);
-    runApp(WahaApp(apiClient: apiClient));
+    runApp(WizardPosApp(apiClient: apiClient));
   }, (error, stack) {
     TraceLog.log('Uncaught zone error: $error\n$stack');
   });
@@ -81,27 +79,6 @@ void main() {
 /// once applied (see below), so it becomes durable from that point on
 /// rather than needing to be re-supplied via --dart-define on every launch.
 Future<void> _resolveStartupConfig(ApiClient apiClient) async {
-  // Mode: URL override (web, ephemeral, never persisted — the real-world
-  // entry into Shopping mode is a `?mode=shopping` link, typically from a
-  // kiosk's own QR code) > persisted value (survives restart) > dart-define
-  // (first-run seed, becomes persisted from here on) > Normal (the
-  // constructed default for this app).
-  final urlMode = AppConfig.urlOverrideMode;
-  if (urlMode != null) {
-    browsingModeService.setMode(urlMode, persist: false);
-  } else {
-    final persistedMode = parseBrowsingMode(LocalPrefs.mode);
-    if (persistedMode != null) {
-      browsingModeService.setMode(persistedMode, persist: false);
-    } else {
-      final defineMode = AppConfig.dartDefineMode;
-      if (defineMode != null) {
-        browsingModeService.setMode(defineMode); // persists — becomes durable
-      }
-      // else: stays at whichever mode it was constructed with (Normal).
-    }
-  }
-
   final persistedStoreId = LocalPrefs.storeId;
   if (persistedStoreId != null) {
     storeConfigService.setStoreId(persistedStoreId, persist: false);
@@ -110,27 +87,6 @@ Future<void> _resolveStartupConfig(ApiClient apiClient) async {
   final persistedLocale = LocalPrefs.locale;
   if (persistedLocale != null) {
     localeService.setLocale(Locale(persistedLocale), persist: false);
-  }
-
-  final beforeWarn = LocalPrefs.beforeWarnSeconds;
-  final beforeCountdown = LocalPrefs.beforeCountdownSeconds;
-  final afterWarn = LocalPrefs.afterWarnSeconds;
-  final afterCountdown = LocalPrefs.afterCountdownSeconds;
-  if (beforeWarn != null ||
-      beforeCountdown != null ||
-      afterWarn != null ||
-      afterCountdown != null) {
-    kioskTimerConfig.update(
-      beforeInvoiceIdleWarningAfter:
-          beforeWarn != null ? Duration(seconds: beforeWarn) : null,
-      beforeInvoiceWarningCountdown:
-          beforeCountdown != null ? Duration(seconds: beforeCountdown) : null,
-      afterInvoiceIdleWarningAfter:
-          afterWarn != null ? Duration(seconds: afterWarn) : null,
-      afterInvoiceWarningCountdown:
-          afterCountdown != null ? Duration(seconds: afterCountdown) : null,
-      persist: false,
-    );
   }
 
   // Auth resolution — reuses the shared apiClient passed in (see main()'s
@@ -150,13 +106,13 @@ Future<void> _resolveStartupConfig(ApiClient apiClient) async {
   if (reachError != null) {
     startupConnection.begin(apiClient, reachError);
   } else {
-    await authService.resolveStartupAuth(apiClient, browsingModeService.mode);
+    await authService.resolveStartupAuth(apiClient);
   }
 }
 
-class WahaApp extends StatelessWidget {
+class WizardPosApp extends StatelessWidget {
   final ApiClient apiClient;
-  const WahaApp({required this.apiClient, super.key});
+  const WizardPosApp({required this.apiClient, super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -170,15 +126,13 @@ class WahaApp extends StatelessWidget {
           create: (context) => OrderFlowController(context.read<ApiClient>()),
         ),
         ChangeNotifierProvider.value(value: storeConfigService),
-        ChangeNotifierProvider.value(value: browsingModeService),
         ChangeNotifierProvider.value(value: localeService),
         ChangeNotifierProvider.value(value: authService),
         ChangeNotifierProvider.value(value: permissionService),
-        ChangeNotifierProvider(create: (_) => SimulatorService()),
       ],
       // Builder, not MaterialApp directly — MaterialApp needs a context
       // BELOW MultiProvider's providers to `watch` LocaleService for the
-      // `locale:` param; WahaApp.build's own context is above them.
+      // `locale:` param; WizardPosApp.build's own context is above them.
       child: Builder(
         builder: (context) {
           final locale = context.watch<LocaleService>().locale;
@@ -199,13 +153,13 @@ class WahaApp extends StatelessWidget {
             ],
             scaffoldMessengerKey: rootScaffoldMessengerKey,
             navigatorKey: navigatorKey,
-            navigatorObservers: [KioskRouteObserver()],
+            navigatorObservers: [AppRouteObserver()],
             onGenerateRoute: onGenerateRoute,
             // Covers every route while the server is unreachable at
             // startup; needs no Overlay so it can sit above the Navigator.
             builder: (context, child) =>
                 ConnectionGateOverlay(child: child ?? const SizedBox.shrink()),
-            initialRoute: Routes.landing,
+            initialRoute: Routes.home,
           );
         },
       ),

@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../config/app_config.dart';
-import '../models/address.dart';
 import '../models/account_user.dart';
 import '../models/auth_session.dart';
 import '../models/cart_item.dart';
@@ -591,9 +590,6 @@ class ApiClient {
       final body = jsonDecode(resp.body);
       if (body is Map && body['error'] != null) code = body['error'].toString();
     } catch (_) {}
-    if (code == 'SHIPPING_NOT_AVAILABLE') {
-      throw ShippingNotAvailableException(422, msg);
-    }
     throw CouponRejectedException(422, msg, code);
   }
 
@@ -602,8 +598,7 @@ class ApiClient {
       {int? storeId,
       String? token,
       String? couponCode,
-      String? username,
-      int? addressId}) async {
+      String? username}) async {
     final resp = await _send(
       () => _http.post(
         _uri('/api/orders/quote'),
@@ -612,7 +607,6 @@ class ApiClient {
           if (storeId != null) 'storeId': storeId,
           if (couponCode != null) 'couponCode': couponCode,
           if (couponCode != null && username != null) 'username': username,
-          if (addressId != null) 'addressId': addressId,
           'items': items.map((e) => e.toOrderLine()).toList(),
         }),
       ),
@@ -634,8 +628,6 @@ class ApiClient {
     String? username,
     String? token,
     String? couponCode,
-    String? shippingMethod,
-    int? addressId,
   }) async {
     final resp = await _send(
       () => _http.post(
@@ -646,8 +638,6 @@ class ApiClient {
           'orderId': orderId,
           if (username != null) 'username': username,
           if (couponCode != null) 'couponCode': couponCode,
-          if (shippingMethod != null) 'shippingMethod': shippingMethod,
-          if (addressId != null) 'addressId': addressId,
           'items': items.map((e) => e.toOrderLine()).toList(),
         }),
       ),
@@ -659,52 +649,6 @@ class ApiClient {
     _throwIfCouponRejected(resp, msg);
     if (resp.statusCode == 409) throw ProductNotSellableException(409, msg);
     throw UnknownApiException(resp.statusCode, msg);
-  }
-
-  // ---- Addresses (signed-in customers only) ---------------------------
-
-  Future<List<Address>> getAddresses(String token) async {
-    final resp = await _send(
-        () => _http.get(_uri('/api/addresses'), headers: _headers(token: token)));
-    if (resp.statusCode == 200) {
-      return (jsonDecode(resp.body) as List<dynamic>)
-          .map((e) => Address.fromJson(e as Map<String, dynamic>))
-          .toList();
-    }
-    if (resp.statusCode == 401) {
-      throw UnauthorizedException(401, _extractMessage(resp));
-    }
-    throw UnknownApiException(resp.statusCode, _extractMessage(resp));
-  }
-
-  Future<Address> saveAddress(String token, Address a) async {
-    final resp = await _send(() => a.id == null
-        ? _http.post(_uri('/api/addresses'),
-            headers: _headers(token: token), body: jsonEncode(a.toJson()))
-        : _http.put(_uri('/api/addresses/${a.id}'),
-            headers: _headers(token: token), body: jsonEncode(a.toJson())));
-    if (resp.statusCode == 200 || resp.statusCode == 201) {
-      return Address.fromJson(jsonDecode(resp.body) as Map<String, dynamic>);
-    }
-    if (resp.statusCode == 401) {
-      throw UnauthorizedException(401, _extractMessage(resp));
-    }
-    throw UnknownApiException(resp.statusCode, _extractMessage(resp));
-  }
-
-  Future<void> setDefaultAddress(String token, int id) async {
-    final resp = await _send(() => _http.put(
-        _uri('/api/addresses/$id/default'),
-        headers: _headers(token: token)));
-    if (resp.statusCode == 200 || resp.statusCode == 204) return;
-    throw UnknownApiException(resp.statusCode, _extractMessage(resp));
-  }
-
-  Future<void> deleteAddress(String token, int id) async {
-    final resp = await _send(() => _http.delete(_uri('/api/addresses/$id'),
-        headers: _headers(token: token)));
-    if (resp.statusCode == 200 || resp.statusCode == 204) return;
-    throw UnknownApiException(resp.statusCode, _extractMessage(resp));
   }
 
   // GET /api/orders?storeId=&page=&size= — paginated order history, newest first

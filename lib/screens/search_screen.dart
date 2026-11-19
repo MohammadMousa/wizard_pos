@@ -11,10 +11,8 @@ import '../state/locale_service.dart';
 import '../state/order_flow_controller.dart';
 import '../state/store_config_service.dart';
 import '../utils/locale_name.dart';
-import '../widgets/product_detail_sheet.dart';
 import '../widgets/product_image.dart';
 import '../widgets/quantity_stepper.dart';
-import '../widgets/waha_bottom_nav.dart';
 
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key});
@@ -85,13 +83,10 @@ class _SearchScreenState extends State<SearchScreen> {
     }
   }
 
+  /// A cashier taps a result to put it straight into the cart.
   void _showSheet(Product product) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => ProductDetailSheet(product: product),
-    );
+    context.read<OrderFlowController>().addProduct(product);
+    Navigator.of(context).pop();
   }
 
   @override
@@ -104,7 +99,6 @@ class _SearchScreenState extends State<SearchScreen> {
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.searchTitle)),
-      bottomNavigationBar: const WahaBottomNav(current: BottomNavTab.search),
       body: Column(
         children: [
           Padding(

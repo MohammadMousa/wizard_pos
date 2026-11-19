@@ -4,7 +4,6 @@ import '../config/app_config.dart';
 import '../config/connection_settings.dart';
 import '../models/auth_session.dart';
 import '../state/auth_service.dart';
-import '../state/browsing_mode_service.dart';
 import '../state/order_flow_controller.dart';
 import '../state/store_config_service.dart';
 import 'api_client.dart';
@@ -66,18 +65,16 @@ class ConnectionSwitcher {
       return const SwitchResult.success('Already using this server');
     }
 
-    final mode = browsingModeService.mode;
     // The username is optional: left blank, the one already signed in on this
     // device is reused, so the operator only types the PIN/password.
     final typedUser = credentials?.username.trim() ?? '';
     final username =
         typedUser.isNotEmpty ? typedUser : (authService.username ?? '');
     final secret = credentials?.secret ?? '';
-    // No password typed (a guest account has none): switch the server anyway,
+    // No password typed: switch the server anyway,
     // then try the token already on the device; if the new server refuses it,
     // the app is simply signed out.
-    final keepToken = mode != BrowsingMode.shopping &&
-        (username.isEmpty || secret.isEmpty);
+    final keepToken = username.isEmpty || secret.isEmpty;
     final signInAs = SwitchCredentials(username, secret);
 
     // 1) Is there a Waha server there? Separate client, no token.
@@ -94,7 +91,7 @@ class ConnectionSwitcher {
     //    of our own (a wrong PIN counts toward the server's lockout).
     final AuthSession session;
     try {
-      session = await _signIn(probeClient, mode, signInAs);
+      session = await _signIn(probeClient, signInAs);
     } on AccountLockedException catch (e) {
       return SwitchResult.failure('login', loginFailureText(e));
     } on InvalidCredentialsException catch (e) {
@@ -190,17 +187,9 @@ class ConnectionSwitcher {
   static Future<void> _record(bool enabled, CustomConnection custom) =>
       AppConfig.connection.save(enabled: enabled, custom: custom);
 
-  static Future<AuthSession> _signIn(
-      ApiClient api, BrowsingMode mode, SwitchCredentials? c) async {
+  static Future<AuthSession> _signIn(ApiClient api, SwitchCredentials? c) async {
     final device = await DeviceInfoService.load();
-    switch (mode) {
-      case BrowsingMode.kiosk:
-        return api.kioskLogin(c!.username.trim(), c.secret);
-      case BrowsingMode.normal:
-        return api.login(c!.username.trim(), c.secret,
-            sessionProperties: {'mode': mode.name.toUpperCase(), ...device});
-      case BrowsingMode.shopping:
-        return api.guest(sessionProperties: {'mode': mode.name.toUpperCase()});
-    }
+    return api.login(c!.username.trim(), c.secret,
+        sessionProperties: {'mode': 'NORMAL', ...device});
   }
 }

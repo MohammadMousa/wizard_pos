@@ -8,7 +8,6 @@ import '../services/api_client.dart';
 import '../services/api_exceptions.dart';
 import '../services/device_info_service.dart';
 import '../services/local_prefs.dart';
-import 'browsing_mode_service.dart';
 import 'locale_service.dart';
 import 'permission_service.dart';
 import 'store_config_service.dart';
@@ -91,72 +90,28 @@ class AuthService extends ChangeNotifier {
   // only the token, validated via GET /api/auth/me on the next start (see
   // resolveStartupAuth). A rejected/expired token means signing in again
   // by hand, never a silent replay of a cached password.
-  Future<void> register(ApiClient api, String username, String password) async {
-    final session = await api.register(username, password);
-    _applySession(session, tokenOverride: session.token);
-    await LocalPrefs.setAuthToken(session.token!);
-    notifyListeners();
-  }
-
   Future<void> login(ApiClient api, String username, String password) async {
-    final currentMode = browsingModeService.mode.name.toUpperCase();
     final device = await DeviceInfoService.load();
     final session = await api.login(username, password,
-        sessionProperties: {'mode': currentMode, ...device});
+        sessionProperties: {'mode': 'NORMAL', ...device});
     _applySession(session, tokenOverride: session.token);
     await LocalPrefs.setAuthToken(session.token!);
     notifyListeners();
   }
 
-  /// Creates a throwaway Shopping guest session. No credentials cached —
-  /// guest accounts are ephemeral and recreated fresh each time.
-  Future<void> loginAsGuest(ApiClient api) async {
-    final session = await api.guest(sessionProperties: {
-      'mode': browsingModeService.mode.name.toUpperCase(),
-    });
-    _applySession(session, tokenOverride: session.token);
-    await LocalPrefs.setAuthToken(session.token!);
-    // No credentials to cache — guest has no password we know.
-    notifyListeners();
-  }
-
-  /// Device identity for Kiosk mode — a fixed terminal login, not a
-  /// per-customer one. The PIN is never cached (Waha Rules, Auth — no
-  /// password/PIN stored locally, for any login type); only the resulting
-  /// token is, same as login() below. resolveStartupAuth validates that
-  /// token via GET /api/kiosk/auth/me on every launch instead of replaying
-  /// the PIN — this only runs from a human typing it on the Device Login
-  /// screen, or that startup token check coming back rejected.
-  Future<void> loginKiosk(
-      ApiClient api, String username, String pinCode) async {
-    final session = await api.kioskLogin(username, pinCode);
-    _applySession(session, tokenOverride: session.token);
-    await LocalPrefs.setAuthToken(session.token!);
-    await LocalPrefs.setKioskUsernameCache(username);
-    notifyListeners();
-  }
-
-  /// Explicit user-initiated logout. Not reachable from locked Kiosk/
-  /// Shopping sessions (those routes are outside the allowlists) — Kiosk
-  /// devices stay logged in permanently once provisioned; see
-  /// resolveStartupAuth.
+  /// Explicit sign-out. The local session is cleared first; a server-side
+  /// failure does not undo that.
   Future<void> logout(ApiClient api) async {
     final t = token;
-    final wasDeviceSession = isDeviceSession;
     _clearSessionMemory();
     await LocalPrefs.clearAuthToken();
     await LocalPrefs.clearAuthCredentials();
-    await LocalPrefs.clearKioskCredentials();
     notifyListeners();
     if (t != null) {
       try {
-        if (wasDeviceSession) {
-          await api.kioskLogout(t);
-        } else {
-          await api.logout(t);
-        }
+        await api.logout(t);
       } catch (_) {
-        // Already logged out locally — server-side failure doesn't undo that.
+        // Already logged out locally.
       }
     }
   }
@@ -168,7 +123,6 @@ class AuthService extends ChangeNotifier {
     username = null;
     sessionStoreId = null;
     defaultStoreId = null;
-    mode = null;
     permissionService.clear();
   }
 
@@ -179,13 +133,11 @@ class AuthService extends ChangeNotifier {
     _clearSessionMemory();
     await LocalPrefs.clearAuthToken();
     await LocalPrefs.clearAuthCredentials();
-    await LocalPrefs.clearKioskCredentials();
     notifyListeners();
   }
 
   /// Takes over a session that was just created on the new server by a
-  /// separate client. Persists the token only — never the username/PIN or
-  /// password the operator typed.
+  /// separate client. Persists the token only — never a password or PIN.
   Future<void> adoptSession(AuthSession session) async {
     _applySession(session, tokenOverride: session.token);
     await LocalPrefs.setAuthToken(session.token!);
@@ -205,76 +157,21 @@ class AuthService extends ChangeNotifier {
   Future<void> selectStore(ApiClient api, int storeId) async {
     final t = token;
     if (t == null) throw StateError('selectStore() called while logged out');
-    final currentMode = browsingModeService.mode.name.toUpperCase();
     final device = await DeviceInfoService.load();
     final session = await api.selectStore(t, storeId,
-        sessionProperties: {'mode': currentMode, ...device});
+        sessionProperties: {'mode': 'NORMAL', ...device});
     _applySession(session);
     notifyListeners();
   }
 
-  /// Full startup auth resolution:
-  ///   Kiosk: a separate identity domain entirely (POST /api/kiosk/auth/login,
-  ///     device/PIN — see docs/roles-permissions.md), but validated the SAME
-  ///     way as Normal/Shopping below: try the cached TOKEN first via GET
-  ///     /api/kiosk/auth/me, never a cached PIN (Waha Rules, Auth — no
-  ///     password/PIN stored locally, for any login type). A rejected/
-  ///     missing token leaves the device logged out; the router gates every
-  ///     route behind isDeviceSession until a human logs in on the Device
-  ///     Login screen. Never anonymous, never the customer /api/auth/*
-  ///     domain below.
-  ///   Normal/Shopping:
-  ///     1. Try cached token via GET /api/auth/me.
-  ///     2. If rejected, re-authenticate with cached credentials.
-  ///     3. Shopping mode: mint a fresh guest account via POST /api/auth/guest.
-  ///        Normal: stay logged out (anonymous browsing is allowed there).
-  ///   Always: if no store configured after auth, resolve from server default.
-  Future<void> resolveStartupAuth(ApiClient api, BrowsingMode mode) async {
-    // Load public system config (appName, etc.) before any auth so the title
-    // shows immediately even in kiosk mode with no cached login.
+  /// Startup auth: validates the cached token via GET /api/auth/me. A
+  /// rejected token is dropped and the person signs in again by hand; no
+  /// credentials are ever replayed from storage. Then resolves the store.
+  Future<void> resolveStartupAuth(ApiClient api) async {
     applyConfig(await api.getConfig());
-
-    // Same reasoning as the kiosk PIN purge below — a normal/shopping user
-    // logged in before this rule was enforced may still be carrying a
-    // plaintext cached password, and a valid never-expiring token means
-    // they may never hit logout() to trigger the existing cleanup there.
     await LocalPrefs.clearAuthCredentials();
 
-    if (mode == BrowsingMode.kiosk) {
-      // One-time-per-launch purge of a plaintext PIN a device provisioned
-      // before this rule was enforced may still be carrying — an
-      // already-logged-in kiosk may never hit logout() otherwise. Cheap,
-      // safe to call every start (no-ops once the key is gone), and
-      // deliberately doesn't touch the harmless username cache below.
-      await LocalPrefs.purgeLegacyKioskPin();
-      final cachedToken = LocalPrefs.authToken;
-      if (cachedToken != null) {
-        try {
-          final session =
-              await api.kioskMe(cachedToken).timeout(const Duration(seconds: 5));
-          token = cachedToken;
-          _applySession(session);
-          notifyListeners();
-        } on UnauthorizedException {
-          // Really rejected (revoked/invalidated), not just unreachable —
-          // drop it. The router sends the device to Routes.kioskLogin for a
-          // human to log in with the PIN; never auto-retried from a cached
-          // secret.
-          await LocalPrefs.clearAuthToken();
-        } catch (_) {
-          // Network/timeout — keep the token, optimistic it's still valid;
-          // same tradeoff Normal/Shopping below makes.
-          token = cachedToken;
-          notifyListeners();
-        }
-      }
-      await resolveDefaultStore(api);
-      await _applyStartupLanguageSeed(api);
-      return;
-    }
-
     final cachedToken = LocalPrefs.authToken;
-
     if (cachedToken != null) {
       try {
         final session =
@@ -282,34 +179,16 @@ class AuthService extends ChangeNotifier {
         token = cachedToken;
         _applySession(session);
         notifyListeners();
-        // Fall through to resolveDefaultStore below — _applySession sets
-        // storeId from the session but never sets storeCurrency (it's not in
-        // the auth response). Without resolveDefaultStore, currency stays null
-        // after every restart for logged-in users and the cart shows no symbol.
       } on UnauthorizedException {
-        // Really rejected (revoked/invalidated), not just unreachable —
-        // drop it. Never re-authenticated from a cached password (Waha
-        // Rules, Auth — no credentials stored locally, any login type):
-        // Shopping falls through to a fresh guest account below, Normal
-        // stays logged out until the person signs in again by hand.
         await LocalPrefs.clearAuthToken();
       } catch (_) {
-        // Network/timeout — keep token but still resolve currency if possible.
+        // Network/timeout — keep the token, optimistic it is still valid.
         token = cachedToken;
         notifyListeners();
       }
     }
 
-    if (token == null && mode == BrowsingMode.shopping) {
-      try {
-        await loginAsGuest(api);
-      } catch (_) {
-        // Backend unreachable — stay logged out, surface error at checkout.
-      }
-    }
-
-    // Always ensure store currency is resolved — it's in-memory only and
-    // lost on every restart regardless of auth state.
+    // Store currency is in-memory only and lost on every restart.
     await resolveDefaultStore(api);
     await _applyStartupLanguageSeed(api);
   }

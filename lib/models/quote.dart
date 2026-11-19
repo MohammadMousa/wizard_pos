@@ -1,4 +1,3 @@
-import 'address.dart';
 
 /// An offer the server applied: only its id and display name.
 class AppliedOffer {
@@ -81,9 +80,6 @@ class Quote {
   final AppliedOffer? invoiceOffer;
   final AppliedCoupon? coupon;
 
-  /// Null unless this is a signed-in normal-mode session (online orders).
-  final List<ShippingOption>? shippingOptions;
-
   const Quote({
     required this.subtotal,
     required this.tax,
@@ -92,7 +88,6 @@ class Quote {
     this.discountAmount = 0.0,
     this.invoiceOffer,
     this.coupon,
-    this.shippingOptions,
   });
 
   factory Quote.fromJson(Map<String, dynamic> json) => Quote(
@@ -105,8 +100,5 @@ class Quote {
         discountAmount: (json['discountAmount'] as num?)?.toDouble() ?? 0.0,
         invoiceOffer: AppliedOffer.fromJson(json['invoiceOffer']),
         coupon: AppliedCoupon.fromJson(json['coupon']),
-        shippingOptions: (json['shippingOptions'] as List<dynamic>?)
-            ?.map((e) => ShippingOption.fromJson(e as Map<String, dynamic>))
-            .toList(),
       );
 }

@@ -7,12 +7,12 @@ import 'package:wizard_pos/utils/scan_actions.dart';
 
 // Scanning unknown products must not stack dialogs, must be localized, and a
 // scan notice must not stop the idle timer (the idle guard follows
-// KioskRouteObserver's route name).
+// AppRouteObserver's route name).
 void main() {
   late BuildContext ctx;
 
   Future<void> pumpApp(WidgetTester tester, {Locale locale = const Locale('en')}) async {
-    KioskRouteObserver.currentRouteName.value = null;
+    AppRouteObserver.currentRouteName.value = null;
     await tester.pumpWidget(MaterialApp(
       locale: locale,
       localizationsDelegates: const [
@@ -22,8 +22,8 @@ void main() {
         GlobalCupertinoLocalizations.delegate,
       ],
       supportedLocales: AppLocalizations.supportedLocales,
-      navigatorObservers: [KioskRouteObserver()],
-      initialRoute: Routes.cart,
+      navigatorObservers: [AppRouteObserver()],
+      initialRoute: Routes.invoice,
       onGenerateRoute: (s) => MaterialPageRoute(
         settings: s,
         builder: (c) => Scaffold(body: Builder(builder: (c2) {
@@ -92,21 +92,21 @@ void main() {
 
   testWidgets('while the notice is up, the current route is still the page underneath', (tester) async {
     await pumpApp(tester);
-    expect(KioskRouteObserver.currentRouteName.value, Routes.cart);
+    expect(AppRouteObserver.currentRouteName.value, Routes.invoice);
     showScanNotFound(ctx, 'x');
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsOneWidget);
     // The idle guard reads this value: it must still say "cart", not "no route".
-    expect(KioskRouteObserver.currentRouteName.value, Routes.cart);
+    expect(AppRouteObserver.currentRouteName.value, Routes.invoice);
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
-    expect(KioskRouteObserver.currentRouteName.value, Routes.cart);
+    expect(AppRouteObserver.currentRouteName.value, Routes.invoice);
   });
 
   testWidgets('an ordinary unnamed dialog still reads as "no named route" as before', (tester) async {
     await pumpApp(tester);
     showDialog<void>(context: ctx, builder: (_) => const AlertDialog(title: Text('x')));
     await tester.pumpAndSettle();
-    expect(KioskRouteObserver.currentRouteName.value, isNull);
+    expect(AppRouteObserver.currentRouteName.value, isNull);
   });
 }

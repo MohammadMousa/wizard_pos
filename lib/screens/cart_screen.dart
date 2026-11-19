@@ -8,17 +8,11 @@ import '../models/quote.dart';
 import '../router/app_router.dart';
 import 'camera_scan_screen.dart';
 import '../services/api_exceptions.dart';
-import '../services/local_prefs.dart';
-import '../state/browsing_mode_service.dart';
 import '../state/locale_service.dart';
 import '../state/order_flow_controller.dart';
-import '../state/permission_service.dart';
-import '../state/simulator_service.dart';
 import '../state/store_config_service.dart';
 import '../utils/money.dart';
-import '../utils/scan_actions.dart';
 import '../widgets/cart_line_tile.dart';
-import '../widgets/waha_bottom_nav.dart';
 
 class CartScreen extends StatefulWidget {
   const CartScreen({super.key});
@@ -28,25 +22,6 @@ class CartScreen extends StatefulWidget {
 }
 
 class _CartScreenState extends State<CartScreen> {
-  // Secret gesture: 10 taps anywhere on the cart body within 3 s. Does
-  // nothing unless the user holds an edit permission — then it reveals the
-  // dev tools and opens Settings (no PIN).
-  int _tapCount = 0;
-  Timer? _tapTimer;
-
-  void _onBodyTap() {
-    if (!permissionService.canOpenDevTools) return;
-    _tapTimer?.cancel();
-    _tapCount++;
-    if (_tapCount >= 10) {
-      _tapCount = 0;
-      context.read<SimulatorService>().showDevTools();
-      Navigator.of(context).pushNamed(Routes.settings);
-    } else {
-      _tapTimer = Timer(const Duration(seconds: 3), () => _tapCount = 0);
-    }
-  }
-
   final ScrollController _scrollController = ScrollController();
   final Map<int, GlobalKey> _itemKeys = {};
   final Set<int> _flashingIds = {};
@@ -94,7 +69,6 @@ class _CartScreenState extends State<CartScreen> {
     _flow.removeListener(_onFlowChanged);
     _scrollController.dispose();
     _flashTimer?.cancel();
-    _tapTimer?.cancel();
     super.dispose();
   }
 
@@ -213,9 +187,7 @@ class _CartScreenState extends State<CartScreen> {
     _snack(rejected == null ? l10n.couponAppliedMessage : _couponMessage(rejected));
   }
 
-  /// Shopping mode: the customer is already in the store, so the order is
-  /// created right here in the cart — no checkout screen, no address, no
-  /// shipping — and the flow goes straight to payment.
+  /// Creates the order from the cart and goes straight to payment.
   Future<void> _payInCart() async {
     if (_creatingOrder) return;
     setState(() => _creatingOrder = true);
@@ -240,17 +212,10 @@ class _CartScreenState extends State<CartScreen> {
   @override
   Widget build(BuildContext context) {
     final flow = context.watch<OrderFlowController>();
-    final mode = context.watch<BrowsingModeService>().mode;
-    final isShopping = mode == BrowsingMode.shopping;
-    final isKiosk = mode == BrowsingMode.kiosk;
     final quote = flow.quote;
     final l10n = AppLocalizations.of(context)!;
     final currency = context.watch<StoreConfigService>().storeCurrency
         ?? flow.order?.currency;
-
-    // Hidden by default in Kiosk mode — the polished design has nothing
-    // below the summary card and action buttons. Settings can opt back in.
-    final showBottomNav = !isKiosk || LocalPrefs.showCartMenuInKiosk;
 
     return Scaffold(
       appBar: AppBar(
@@ -271,11 +236,8 @@ class _CartScreenState extends State<CartScreen> {
           ),
         ],
       ),
-      bottomNavigationBar:
-          showBottomNav ? const WahaBottomNav(current: BottomNavTab.cart) : null,
       body: GestureDetector(
         behavior: HitTestBehavior.translucent,
-        onTap: _onBodyTap,
         child: Column(
         children: [
           if (flow.lastError != null)
@@ -307,19 +269,10 @@ class _CartScreenState extends State<CartScreen> {
                           ),
                           const SizedBox(height: 20),
                           OutlinedButton.icon(
-                            icon: Icon(isShopping
-                                ? Icons.qr_code_scanner
-                                : Icons.home_outlined),
-                            label: Text(
-                              isShopping ? l10n.ctaStartScanning : l10n.ctaContinueShopping,
-                            ),
-                            onPressed: () {
-                              if (isShopping) {
-                                openCameraAndAddToCart(context);
-                              } else {
-                                goHomeKeepingLanding(Navigator.of(context));
-                              }
-                            },
+                            icon: const Icon(Icons.search),
+                            label: Text(l10n.searchTitle),
+                            onPressed: () =>
+                                Navigator.of(context).pushNamed(Routes.search),
                           ),
                         ],
                       ),
@@ -384,15 +337,12 @@ class _CartScreenState extends State<CartScreen> {
                 ? null
                 : () {
                     context.read<OrderFlowController>().clearCart();
-                    goHomeKeepingLanding(Navigator.of(context));
+                    goHome(Navigator.of(context));
                   },
-            // Shopping: "Buy & Pay" creates the order here. Normal mode
-            // (online ordering) opens the checkout screen.
-            checkoutLabel:
-                isShopping ? l10n.checkoutButton : l10n.cartCheckoutButton,
-            onCheckout: isShopping
-                ? _payInCart
-                : () => Navigator.of(context).pushNamed(Routes.checkout),
+            // The order is created right here — no delivery step — and the
+            // flow goes straight to payment.
+            checkoutLabel: l10n.checkoutButton,
+            onCheckout: _payInCart,
           ),
         ],
         ),

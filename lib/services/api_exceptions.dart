@@ -30,12 +30,6 @@ class CouponRejectedException extends ApiException {
   const CouponRejectedException(super.statusCode, super.message, this.code);
 }
 
-/// 422 SHIPPING_NOT_AVAILABLE on order creation: a rule blocks the chosen
-/// delivery (not used by the server yet, but handled).
-class ShippingNotAvailableException extends ApiException {
-  const ShippingNotAvailableException(super.statusCode, super.message);
-}
-
 /// 404 on GET/POST against an order id that doesn't exist.
 class OrderNotFoundException extends ApiException {
   const OrderNotFoundException(super.statusCode, super.message);

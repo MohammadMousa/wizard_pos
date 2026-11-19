@@ -6,7 +6,6 @@ import '../router/app_router.dart';
 import '../services/api_client.dart';
 import '../services/api_exceptions.dart';
 import '../state/auth_service.dart';
-import '../state/store_config_service.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -48,21 +47,8 @@ class _LoginScreenState extends State<LoginScreen> {
   void _navigateAfterLogin() {
     if (!mounted) return;
     final returnTo = ModalRoute.of(context)?.settings.arguments as String?;
-    // Skip StorePicker if: session already has a store set (hasSelectedStore),
-    // OR a local store is configured (includes auto-set from server defaultStoreId
-    // which _applySession copies into storeConfigService during login).
-    final storeResolved =
-        authService.hasSelectedStore || storeConfigService.storeId != null;
-    if (!storeResolved) {
-      Navigator.of(context).pushNamedAndRemoveUntil(
-        Routes.storePicker,
-        (r) => false,
-        arguments: returnTo,
-      );
-    } else {
-      Navigator.of(context)
-          .pushNamedAndRemoveUntil(returnTo ?? Routes.landing, (r) => false);
-    }
+    Navigator.of(context)
+        .pushNamedAndRemoveUntil(returnTo ?? Routes.home, (r) => false);
   }
 
   @override

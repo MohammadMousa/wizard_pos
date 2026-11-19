@@ -43,11 +43,6 @@ class OrderFlowController extends ChangeNotifier {
   /// a coupon silently), and with the cart.
   String? couponCode;
 
-  /// Normal-mode (online) delivery choice: PICKUP or FREE_SHIPPING, and the
-  /// saved address used by delivery. Both stay null in shopping mode.
-  String? shippingMethod;
-  int? addressId;
-
   /// COUPON_* code of the last refusal, so the cart can tell the customer
   /// why the coupon went away. Consumed by the cart screen.
   String? couponRejectedCode;
@@ -164,19 +159,6 @@ class OrderFlowController extends ChangeNotifier {
     return rejected;
   }
 
-  /// Picks the delivery address (or none) and re-quotes so the shipping
-  /// options reflect it.
-  Future<void> setAddress(int? id) async {
-    addressId = id;
-    await _refreshQuote();
-  }
-
-  void setShippingMethod(String? method) {
-    if (shippingMethod == method) return;
-    shippingMethod = method;
-    notifyListeners();
-  }
-
   Future<void> removeCoupon() async {
     couponCode = null;
     couponRejectedCode = null;
@@ -205,8 +187,7 @@ class OrderFlowController extends ChangeNotifier {
       quote = await _api.quote(cart,
           storeId: _sessionAwareStoreId,
           token: _authToken,
-          couponCode: couponCode,
-          addressId: addressId);
+          couponCode: couponCode);
       lastError = null;
     } on CouponRejectedException catch (e) {
       // The code no longer works for this cart: drop it and price the cart
@@ -216,8 +197,7 @@ class OrderFlowController extends ChangeNotifier {
       try {
         quote = await _api.quote(cart,
             storeId: _sessionAwareStoreId,
-            token: _authToken,
-            addressId: addressId);
+            token: _authToken);
         lastError = null;
       } on ApiException catch (e2) {
         lastError = e2.message;
@@ -271,13 +251,10 @@ class OrderFlowController extends ChangeNotifier {
         username: _sessionAwareUsername,
         token: _authToken,
         couponCode: couponCode,
-        shippingMethod: shippingMethod,
-        addressId: shippingMethod == 'FREE_SHIPPING' ? addressId : null,
       );
       cart.clear();
       quote = null;
       couponCode = null;
-      shippingMethod = null;
       lastError = null;
       return order!;
     } on ApiException catch (e) {
@@ -369,8 +346,6 @@ class OrderFlowController extends ChangeNotifier {
     quote = null;
     couponCode = null;
     couponRejectedCode = null;
-    shippingMethod = null;
-    addressId = null;
     orderId = null;
     order = null;
     lastPayResult = null;
@@ -387,8 +362,6 @@ class OrderFlowController extends ChangeNotifier {
     quote = null;
     couponCode = null;
     couponRejectedCode = null;
-    shippingMethod = null;
-    addressId = null;
     lastError = null;
     notifyListeners();
   }

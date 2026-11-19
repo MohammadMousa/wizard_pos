@@ -12,7 +12,6 @@ import '../models/payment_method.dart';
 import '../router/app_router.dart';
 import '../services/api_client.dart';
 import '../state/auth_service.dart';
-import '../state/browsing_mode_service.dart';
 import '../state/locale_service.dart';
 import '../state/order_flow_controller.dart';
 import '../services/trace_log.dart';
@@ -106,7 +105,8 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
 
   Future<void> _loadMethods() async {
     try {
-      final mode = browsingModeService.mode.name.toUpperCase();
+      // No POS mode exists for payment methods on the backend yet.
+      const mode = 'NORMAL';
       final storeId =
           authService.sessionStoreId ?? storeConfigService.storeId;
       _methods = await context
@@ -132,7 +132,7 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
   void _resetAndGoHome() {
     context.read<OrderFlowController>().reset();
     if (mounted) {
-      goHomeKeepingLanding(Navigator.of(context));
+      goHome(Navigator.of(context));
     }
   }
 
@@ -443,9 +443,7 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
 
     // Block back in kiosk/shopping — these are self-service modes with no
     // meaningful "previous screen" to return to. Normal mode always allows back.
-    final bool isKiosk = browsingModeService.mode == BrowsingMode.kiosk;
-    final bool isShopping = browsingModeService.mode == BrowsingMode.shopping;
-    final bool blockBack = isKiosk || isShopping;
+    const bool blockBack = false;
 
     return PopScope(
       canPop: !blockBack,
@@ -554,8 +552,8 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
     final scheme = Theme.of(context).colorScheme;
     final lang = localeService.locale.languageCode;
     final currency = storeConfigService.storeCurrency ?? order.currency;
-    final isNormal = browsingModeService.mode == BrowsingMode.normal;
-    final isKiosk = browsingModeService.mode == BrowsingMode.kiosk;
+    const isNormal = true;
+    const isKiosk = false;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
@@ -743,7 +741,7 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
               child: Text(l10n.invoiceNewOrder),
             ),
           ),
-          if (order != null && browsingModeService.mode == BrowsingMode.normal) ...[
+          if (order != null) ...[
             const SizedBox(height: 8),
             SizedBox(
               width: double.infinity,
@@ -795,8 +793,8 @@ class _InvoiceHeaderCard extends StatelessWidget {
         statusLabel = l10n.invoiceUnpaid;
     }
 
-    final isKiosk = browsingModeService.mode == BrowsingMode.kiosk;
-    final isNormal = browsingModeService.mode == BrowsingMode.normal;
+    const isKiosk = false;
+    const isNormal = true;
     final lang = localeService.locale.languageCode;
 
     final due = order.status == 'PAID' ? 0.0 : order.total;
@@ -1181,30 +1179,6 @@ class _CollapsibleItemsState extends State<_CollapsibleItems> {
                           -widget.order.coupon!.discountAmount, widget.currency),
                       scheme: scheme,
                     ),
-                    const SizedBox(height: 4),
-                  ],
-                  if (widget.order.shippingMethod != null) ...[
-                    _SummaryRow(
-                      label: widget.order.shippingMethod == 'PICKUP'
-                          ? '${l10n.shipLabel} · ${l10n.shipPickup}'
-                          : '${l10n.shipLabel} · ${l10n.shipFree}',
-                      value: widget.order.shippingAmount > 0
-                          ? _formatPrice(
-                              widget.order.shippingAmount, widget.currency)
-                          : l10n.shipFreeAmount,
-                      scheme: scheme,
-                    ),
-                    if (widget.order.shippingAddress != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 2, bottom: 4),
-                        child: Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: Text(
-                            '${l10n.invoiceDeliveryAddress}: ${widget.order.shippingAddress!.summary}',
-                            style: TextStyle(color: scheme.outline, fontSize: 12),
-                          ),
-                        ),
-                      ),
                     const SizedBox(height: 4),
                   ],
                   _SummaryRow(

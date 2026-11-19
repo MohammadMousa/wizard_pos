@@ -9,10 +9,9 @@ import 'package:wizard_pos/services/api_client.dart';
 import 'package:wizard_pos/services/connection_switcher.dart';
 import 'package:wizard_pos/services/local_prefs.dart';
 import 'package:wizard_pos/state/auth_service.dart';
-import 'package:wizard_pos/state/browsing_mode_service.dart';
 import 'package:wizard_pos/state/order_flow_controller.dart';
 
-/// Minimal stand-in for a Waha backend: /api/config, kiosk login, stores.
+/// Minimal stand-in for a backend: /api/config, login, stores.
 Future<HttpServer> fakeServer({required String pin}) async {
   final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
   server.listen((req) async {
@@ -21,10 +20,10 @@ Future<HttpServer> fakeServer({required String pin}) async {
     switch ('${req.method} ${req.uri.path}') {
       case 'GET /api/config':
         req.response.write('{"appName":"{\\"en\\":\\"Fake\\"}"}');
-      case 'POST /api/kiosk/auth/login':
-        if ((jsonDecode(body) as Map)['pinCode'] == pin) {
+      case 'POST /api/auth/login':
+        if ((jsonDecode(body) as Map)['password'] == pin) {
           req.response.write(
-              '{"token":"NEW-TOKEN","deviceId":7,"storeId":3,"mode":"KIOSK","permissions":[]}');
+              '{"token":"NEW-TOKEN","userId":7,"username":"dev","storeId":3,"mode":"NORMAL","permissions":[]}');
         } else {
           req.response.statusCode = 401;
           req.response.write('{"message":"Invalid credentials"}');
@@ -52,7 +51,6 @@ void main() {
     await LocalPrefs.init();
     await AppConfig.connection
         .save(enabled: false, custom: CustomConnection.empty);
-    browsingModeService.setMode(BrowsingMode.kiosk, persist: false);
     authService.token = 'OLD-TOKEN';
     authService.deviceId = 1;
     api = ApiClient();
@@ -115,9 +113,6 @@ void main() {
     expect(AppConfig.apiBaseUrlLabel, endsWith('(custom)'));
     expect(authService.token, 'NEW-TOKEN');
     expect(LocalPrefs.authToken, 'NEW-TOKEN');
-    final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getString('wizard.kiosk_pin'), isNull);
-    expect(LocalPrefs.kioskUsername, isNull);
 
     // Turning OFF returns to the default and keeps the saved custom fields.
     final saved = AppConfig.connection.custom;

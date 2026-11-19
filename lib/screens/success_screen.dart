@@ -57,18 +57,6 @@ class SuccessScreen extends StatelessWidget {
                             trailing: Text(
                                 '-${order.coupon!.discountAmount.toStringAsFixed(2)}'),
                           ),
-                        if (order.shippingMethod != null)
-                          ListTile(
-                            title: Text(order.shippingMethod == 'PICKUP'
-                                ? '${l10n.shipLabel} · ${l10n.shipPickup}'
-                                : '${l10n.shipLabel} · ${l10n.shipFree}'),
-                            subtitle: order.shippingAddress == null
-                                ? null
-                                : Text(order.shippingAddress!.summary),
-                            trailing: Text(order.shippingAmount > 0
-                                ? order.shippingAmount.toStringAsFixed(2)
-                                : l10n.shipFreeAmount),
-                          ),
                         ListTile(
                           title: Text(l10n.cartSubtotal),
                           trailing: Text(order.subtotal.toStringAsFixed(2)),
@@ -131,7 +119,7 @@ class SuccessScreen extends StatelessWidget {
                   FilledButton(
                     onPressed: () {
                       context.read<OrderFlowController>().reset();
-                      goHomeKeepingLanding(Navigator.of(context));
+                      goHome(Navigator.of(context));
                     },
                     child: Text(l10n.successNewOrder),
                   ),
