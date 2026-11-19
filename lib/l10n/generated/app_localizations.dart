@@ -2125,6 +2125,234 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'View invoice'**
   String get invoiceView;
+
+  /// No description provided for @returnsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer return'**
+  String get returnsTitle;
+
+  /// No description provided for @returnsFindHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the receipt code or type the invoice number'**
+  String get returnsFindHint;
+
+  /// No description provided for @returnsFind.
+  ///
+  /// In en, this message translates to:
+  /// **'Find'**
+  String get returnsFind;
+
+  /// No description provided for @returnsNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No such invoice was found.'**
+  String get returnsNotFound;
+
+  /// No description provided for @returnsNoSearchRights.
+  ///
+  /// In en, this message translates to:
+  /// **'You cannot search by invoice number. Scan the code on the receipt instead.'**
+  String get returnsNoSearchRights;
+
+  /// No description provided for @returnsPickInvoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the invoice'**
+  String get returnsPickInvoice;
+
+  /// No description provided for @returnsNotPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Only a paid order can be returned.'**
+  String get returnsNotPaid;
+
+  /// No description provided for @returnsNothingLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is left to return on this order.'**
+  String get returnsNothingLeft;
+
+  /// No description provided for @returnsAlready.
+  ///
+  /// In en, this message translates to:
+  /// **'Returned already: {qty}'**
+  String returnsAlready(String qty);
+
+  /// No description provided for @returnsReturnable.
+  ///
+  /// In en, this message translates to:
+  /// **'Can return: {qty}'**
+  String returnsReturnable(String qty);
+
+  /// No description provided for @returnsRestock.
+  ///
+  /// In en, this message translates to:
+  /// **'Put back in stock'**
+  String get returnsRestock;
+
+  /// No description provided for @returnsReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get returnsReason;
+
+  /// No description provided for @returnsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (optional)'**
+  String get returnsNote;
+
+  /// No description provided for @returnsRefundCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Refunded in cash'**
+  String get returnsRefundCash;
+
+  /// No description provided for @returnsRefundOriginal.
+  ///
+  /// In en, this message translates to:
+  /// **'Refunded to the original payment (card or online)'**
+  String get returnsRefundOriginal;
+
+  /// No description provided for @returnsAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'About {amount}'**
+  String returnsAbout(String amount);
+
+  /// No description provided for @returnsRefundButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund'**
+  String get returnsRefundButton;
+
+  /// No description provided for @returnsConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Take this return?'**
+  String get returnsConfirmTitle;
+
+  /// No description provided for @returnsConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund about {amount} for {count} item(s).'**
+  String returnsConfirmBody(String amount, int count);
+
+  /// No description provided for @returnsNothingSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose at least one item to return.'**
+  String get returnsNothingSelected;
+
+  /// No description provided for @returnsDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Return recorded'**
+  String get returnsDoneTitle;
+
+  /// No description provided for @returnsCreditNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Credit note {number}'**
+  String returnsCreditNote(String number);
+
+  /// No description provided for @returnsGiveCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Give the customer {amount} in cash'**
+  String returnsGiveCash(String amount);
+
+  /// No description provided for @returnsPending.
+  ///
+  /// In en, this message translates to:
+  /// **'This goes back to the customer\'s card or online payment. It stays pending until a manager marks it as reversed.'**
+  String get returnsPending;
+
+  /// No description provided for @returnsViewCreditNote.
+  ///
+  /// In en, this message translates to:
+  /// **'View credit note'**
+  String get returnsViewCreditNote;
+
+  /// No description provided for @returnsUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'The result is not confirmed. Try again: the same return will not be refunded twice.'**
+  String get returnsUnknown;
+
+  /// No description provided for @returnsTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get returnsTryAgain;
+
+  /// No description provided for @returnsAnother.
+  ///
+  /// In en, this message translates to:
+  /// **'Another return'**
+  String get returnsAnother;
+
+  /// No description provided for @returnsOrderLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice {number}'**
+  String returnsOrderLabel(String number);
+
+  /// No description provided for @reasonChangedMind.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer changed their mind'**
+  String get reasonChangedMind;
+
+  /// No description provided for @reasonDamaged.
+  ///
+  /// In en, this message translates to:
+  /// **'Damaged'**
+  String get reasonDamaged;
+
+  /// No description provided for @reasonExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get reasonExpired;
+
+  /// No description provided for @reasonWrongItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong item'**
+  String get reasonWrongItem;
+
+  /// No description provided for @reasonPriceIssue.
+  ///
+  /// In en, this message translates to:
+  /// **'Price issue'**
+  String get reasonPriceIssue;
+
+  /// No description provided for @reasonOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get reasonOther;
+
+  /// No description provided for @returnsNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Product'**
+  String get returnsNameHint;
+
+  /// No description provided for @returnsFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice'**
+  String get returnsFound;
+
+  /// No description provided for @returnsConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach the server. Check the connection and try again.'**
+  String get returnsConnection;
 }
 
 class _AppLocalizationsDelegate

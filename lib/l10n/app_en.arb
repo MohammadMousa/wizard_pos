@@ -487,5 +487,95 @@
         "type": "String"
       }
     }
-  }
+  },
+  "returnsTitle": "Customer return",
+  "returnsFindHint": "Scan the receipt code or type the invoice number",
+  "returnsFind": "Find",
+  "returnsNotFound": "No such invoice was found.",
+  "returnsNoSearchRights": "You cannot search by invoice number. Scan the code on the receipt instead.",
+  "returnsPickInvoice": "Choose the invoice",
+  "returnsNotPaid": "Only a paid order can be returned.",
+  "returnsNothingLeft": "Nothing is left to return on this order.",
+  "returnsAlready": "Returned already: {qty}",
+  "returnsReturnable": "Can return: {qty}",
+  "returnsRestock": "Put back in stock",
+  "returnsReason": "Reason",
+  "returnsNote": "Note (optional)",
+  "returnsRefundCash": "Refunded in cash",
+  "returnsRefundOriginal": "Refunded to the original payment (card or online)",
+  "returnsAbout": "About {amount}",
+  "returnsRefundButton": "Refund",
+  "returnsConfirmTitle": "Take this return?",
+  "returnsConfirmBody": "Refund about {amount} for {count} item(s).",
+  "returnsNothingSelected": "Choose at least one item to return.",
+  "returnsDoneTitle": "Return recorded",
+  "returnsCreditNote": "Credit note {number}",
+  "returnsGiveCash": "Give the customer {amount} in cash",
+  "returnsPending": "This goes back to the customer's card or online payment. It stays pending until a manager marks it as reversed.",
+  "returnsViewCreditNote": "View credit note",
+  "returnsUnknown": "The result is not confirmed. Try again: the same return will not be refunded twice.",
+  "returnsTryAgain": "Try again",
+  "returnsAnother": "Another return",
+  "returnsOrderLabel": "Invoice {number}",
+  "reasonChangedMind": "Customer changed their mind",
+  "reasonDamaged": "Damaged",
+  "reasonExpired": "Expired",
+  "reasonWrongItem": "Wrong item",
+  "reasonPriceIssue": "Price issue",
+  "reasonOther": "Other",
+  "returnsNameHint": "Product",
+  "returnsFound": "Invoice",
+  "@returnsAlready": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "@returnsReturnable": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "@returnsAbout": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "@returnsConfirmBody": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@returnsCreditNote": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "@returnsGiveCash": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "@returnsOrderLabel": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "returnsConnection": "Could not reach the server. Check the connection and try again."
 }

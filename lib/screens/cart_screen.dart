@@ -340,6 +340,12 @@ class _CartScreenState extends State<CartScreen> {
           ],
         ),
         actions: [
+          if (permissionService.can('CREATE_RETURNS'))
+            IconButton(
+              icon: const Icon(Icons.assignment_return_outlined),
+              tooltip: l10n.returnsTitle,
+              onPressed: () => Navigator.of(context).pushNamed(Routes.returns),
+            ),
           if (shiftService.allowed)
             IconButton(
               icon: const Icon(Icons.account_balance_wallet_outlined),

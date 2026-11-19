@@ -1087,4 +1087,137 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get invoiceView => 'عرض الفاتورة';
+
+  @override
+  String get returnsTitle => 'مرتجع عميل';
+
+  @override
+  String get returnsFindHint => 'امسح رمز الإيصال أو اكتب رقم الفاتورة';
+
+  @override
+  String get returnsFind => 'بحث';
+
+  @override
+  String get returnsNotFound => 'لم يتم العثور على الفاتورة.';
+
+  @override
+  String get returnsNoSearchRights =>
+      'لا يمكنك البحث برقم الفاتورة. امسح الرمز الموجود على الإيصال.';
+
+  @override
+  String get returnsPickInvoice => 'اختر الفاتورة';
+
+  @override
+  String get returnsNotPaid => 'يمكن إرجاع الطلب المدفوع فقط.';
+
+  @override
+  String get returnsNothingLeft => 'لا يوجد شيء متبقٍ للإرجاع في هذا الطلب.';
+
+  @override
+  String returnsAlready(String qty) {
+    return 'تم إرجاعه سابقًا: $qty';
+  }
+
+  @override
+  String returnsReturnable(String qty) {
+    return 'يمكن إرجاع: $qty';
+  }
+
+  @override
+  String get returnsRestock => 'إعادته إلى المخزون';
+
+  @override
+  String get returnsReason => 'السبب';
+
+  @override
+  String get returnsNote => 'ملاحظة (اختياري)';
+
+  @override
+  String get returnsRefundCash => 'يُسترد نقدًا';
+
+  @override
+  String get returnsRefundOriginal =>
+      'يُسترد إلى وسيلة الدفع الأصلية (بطاقة أو إلكتروني)';
+
+  @override
+  String returnsAbout(String amount) {
+    return 'حوالي $amount';
+  }
+
+  @override
+  String get returnsRefundButton => 'استرداد';
+
+  @override
+  String get returnsConfirmTitle => 'تنفيذ هذا المرتجع؟';
+
+  @override
+  String returnsConfirmBody(String amount, int count) {
+    return 'استرداد حوالي $amount مقابل $count صنف.';
+  }
+
+  @override
+  String get returnsNothingSelected => 'اختر صنفًا واحدًا على الأقل للإرجاع.';
+
+  @override
+  String get returnsDoneTitle => 'تم تسجيل المرتجع';
+
+  @override
+  String returnsCreditNote(String number) {
+    return 'إشعار دائن $number';
+  }
+
+  @override
+  String returnsGiveCash(String amount) {
+    return 'أعطِ العميل $amount نقدًا';
+  }
+
+  @override
+  String get returnsPending =>
+      'يعود هذا المبلغ إلى بطاقة العميل أو الدفع الإلكتروني. يبقى معلقًا حتى يؤكد المدير إتمام الاسترداد.';
+
+  @override
+  String get returnsViewCreditNote => 'عرض إشعار الدائن';
+
+  @override
+  String get returnsUnknown =>
+      'لم تتأكد النتيجة. حاول مرة أخرى: لن يُسترد المرتجع نفسه مرتين.';
+
+  @override
+  String get returnsTryAgain => 'حاول مرة أخرى';
+
+  @override
+  String get returnsAnother => 'مرتجع آخر';
+
+  @override
+  String returnsOrderLabel(String number) {
+    return 'الفاتورة $number';
+  }
+
+  @override
+  String get reasonChangedMind => 'غيّر العميل رأيه';
+
+  @override
+  String get reasonDamaged => 'تالف';
+
+  @override
+  String get reasonExpired => 'منتهي الصلاحية';
+
+  @override
+  String get reasonWrongItem => 'صنف خاطئ';
+
+  @override
+  String get reasonPriceIssue => 'مشكلة في السعر';
+
+  @override
+  String get reasonOther => 'أخرى';
+
+  @override
+  String get returnsNameHint => 'المنتج';
+
+  @override
+  String get returnsFound => 'الفاتورة';
+
+  @override
+  String get returnsConnection =>
+      'تعذّر الوصول إلى الخادم. تحقق من الاتصال وحاول مرة أخرى.';
 }

@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import '../config/app_config.dart';
 import '../models/account_user.dart';
 import '../models/auth_session.dart';
+import '../models/return_order.dart';
 import '../models/shift.dart';
 import '../models/cart_item.dart';
 import '../models/category.dart';
@@ -283,6 +284,69 @@ class ApiClient {
       return Shift.fromJson(jsonDecode(resp.body) as Map<String, dynamic>);
     }
     _shiftFailure(resp);
+  }
+
+  // ---- Customer returns -------------------------------------------------
+
+  // GET /api/orders/{id}/returns — what the order took and what can still be
+  // returned. Needs the CREATE_RETURNS permission for the order's branch.
+  Future<ReturnableOrder> orderReturns(String token, String orderId) async {
+    final resp = await _send(() => _http.get(
+        _uri('/api/orders/$orderId/returns'),
+        headers: _headers(token: token)));
+    if (resp.statusCode == 200) {
+      return ReturnableOrder.fromJson(
+          jsonDecode(resp.body) as Map<String, dynamic>);
+    }
+    final msg = _extractMessage(resp);
+    if (resp.statusCode == 401) throw UnauthorizedException(401, msg);
+    if (resp.statusCode == 404) throw OrderNotFoundException(404, msg);
+    throw UnknownApiException(resp.statusCode, msg);
+  }
+
+  // POST /api/orders/{id}/returns — [clientRef] makes a retry safe: the same
+  // reference gives the same return back (alreadySaved) instead of refunding
+  // twice. Each line is {productId, quantity, restock}.
+  Future<ReturnResult> createReturn(String token, String orderId,
+      {required String reason,
+      String? note,
+      required String clientRef,
+      required List<Map<String, dynamic>> lines}) async {
+    final resp = await _send(() => _http.post(
+        _uri('/api/orders/$orderId/returns'),
+        headers: _headers(token: token),
+        body: jsonEncode({
+          'reason': reason,
+          if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+          'clientRef': clientRef,
+          'lines': lines,
+        })));
+    if (resp.statusCode == 200 || resp.statusCode == 201) {
+      return ReturnResult.fromJson(
+          jsonDecode(resp.body) as Map<String, dynamic>);
+    }
+    final msg = _extractMessage(resp);
+    if (resp.statusCode == 401) throw UnauthorizedException(401, msg);
+    throw UnknownApiException(resp.statusCode, msg);
+  }
+
+  // GET /api/admin/invoices?number= — find an invoice by (part of) its number.
+  // Needs the permission to see the branch's orders; a cashier without it is
+  // refused with 403 and should scan the receipt code instead.
+  Future<List<InvoiceHit>> searchInvoices(String token, String number) async {
+    final resp = await _send(() => _http.get(
+        _uri('/api/admin/invoices')
+            .replace(queryParameters: {'number': number, 'size': '10'}),
+        headers: _headers(token: token)));
+    if (resp.statusCode == 200) {
+      final body = jsonDecode(resp.body) as Map<String, dynamic>;
+      return ((body['items'] as List?) ?? const [])
+          .map((e) => InvoiceHit.fromJson(e as Map<String, dynamic>))
+          .toList();
+    }
+    final msg = _extractMessage(resp);
+    if (resp.statusCode == 401) throw UnauthorizedException(401, msg);
+    throw UnknownApiException(resp.statusCode, msg);
   }
 
   // GET /api/config — public, no auth. Returns system_properties as key→value map.

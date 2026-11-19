@@ -473,5 +473,95 @@
         "type": "String"
       }
     }
-  }
+  },
+  "returnsTitle": "مرتجع عميل",
+  "returnsFindHint": "امسح رمز الإيصال أو اكتب رقم الفاتورة",
+  "returnsFind": "بحث",
+  "returnsNotFound": "لم يتم العثور على الفاتورة.",
+  "returnsNoSearchRights": "لا يمكنك البحث برقم الفاتورة. امسح الرمز الموجود على الإيصال.",
+  "returnsPickInvoice": "اختر الفاتورة",
+  "returnsNotPaid": "يمكن إرجاع الطلب المدفوع فقط.",
+  "returnsNothingLeft": "لا يوجد شيء متبقٍ للإرجاع في هذا الطلب.",
+  "returnsAlready": "تم إرجاعه سابقًا: {qty}",
+  "returnsReturnable": "يمكن إرجاع: {qty}",
+  "returnsRestock": "إعادته إلى المخزون",
+  "returnsReason": "السبب",
+  "returnsNote": "ملاحظة (اختياري)",
+  "returnsRefundCash": "يُسترد نقدًا",
+  "returnsRefundOriginal": "يُسترد إلى وسيلة الدفع الأصلية (بطاقة أو إلكتروني)",
+  "returnsAbout": "حوالي {amount}",
+  "returnsRefundButton": "استرداد",
+  "returnsConfirmTitle": "تنفيذ هذا المرتجع؟",
+  "returnsConfirmBody": "استرداد حوالي {amount} مقابل {count} صنف.",
+  "returnsNothingSelected": "اختر صنفًا واحدًا على الأقل للإرجاع.",
+  "returnsDoneTitle": "تم تسجيل المرتجع",
+  "returnsCreditNote": "إشعار دائن {number}",
+  "returnsGiveCash": "أعطِ العميل {amount} نقدًا",
+  "returnsPending": "يعود هذا المبلغ إلى بطاقة العميل أو الدفع الإلكتروني. يبقى معلقًا حتى يؤكد المدير إتمام الاسترداد.",
+  "returnsViewCreditNote": "عرض إشعار الدائن",
+  "returnsUnknown": "لم تتأكد النتيجة. حاول مرة أخرى: لن يُسترد المرتجع نفسه مرتين.",
+  "returnsTryAgain": "حاول مرة أخرى",
+  "returnsAnother": "مرتجع آخر",
+  "returnsOrderLabel": "الفاتورة {number}",
+  "reasonChangedMind": "غيّر العميل رأيه",
+  "reasonDamaged": "تالف",
+  "reasonExpired": "منتهي الصلاحية",
+  "reasonWrongItem": "صنف خاطئ",
+  "reasonPriceIssue": "مشكلة في السعر",
+  "reasonOther": "أخرى",
+  "returnsNameHint": "المنتج",
+  "returnsFound": "الفاتورة",
+  "@returnsAlready": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "@returnsReturnable": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "@returnsAbout": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "@returnsConfirmBody": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@returnsCreditNote": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "@returnsGiveCash": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "@returnsOrderLabel": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "returnsConnection": "تعذّر الوصول إلى الخادم. تحقق من الاتصال وحاول مرة أخرى."
 }

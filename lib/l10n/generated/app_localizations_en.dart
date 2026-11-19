@@ -1091,4 +1091,138 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get invoiceView => 'View invoice';
+
+  @override
+  String get returnsTitle => 'Customer return';
+
+  @override
+  String get returnsFindHint =>
+      'Scan the receipt code or type the invoice number';
+
+  @override
+  String get returnsFind => 'Find';
+
+  @override
+  String get returnsNotFound => 'No such invoice was found.';
+
+  @override
+  String get returnsNoSearchRights =>
+      'You cannot search by invoice number. Scan the code on the receipt instead.';
+
+  @override
+  String get returnsPickInvoice => 'Choose the invoice';
+
+  @override
+  String get returnsNotPaid => 'Only a paid order can be returned.';
+
+  @override
+  String get returnsNothingLeft => 'Nothing is left to return on this order.';
+
+  @override
+  String returnsAlready(String qty) {
+    return 'Returned already: $qty';
+  }
+
+  @override
+  String returnsReturnable(String qty) {
+    return 'Can return: $qty';
+  }
+
+  @override
+  String get returnsRestock => 'Put back in stock';
+
+  @override
+  String get returnsReason => 'Reason';
+
+  @override
+  String get returnsNote => 'Note (optional)';
+
+  @override
+  String get returnsRefundCash => 'Refunded in cash';
+
+  @override
+  String get returnsRefundOriginal =>
+      'Refunded to the original payment (card or online)';
+
+  @override
+  String returnsAbout(String amount) {
+    return 'About $amount';
+  }
+
+  @override
+  String get returnsRefundButton => 'Refund';
+
+  @override
+  String get returnsConfirmTitle => 'Take this return?';
+
+  @override
+  String returnsConfirmBody(String amount, int count) {
+    return 'Refund about $amount for $count item(s).';
+  }
+
+  @override
+  String get returnsNothingSelected => 'Choose at least one item to return.';
+
+  @override
+  String get returnsDoneTitle => 'Return recorded';
+
+  @override
+  String returnsCreditNote(String number) {
+    return 'Credit note $number';
+  }
+
+  @override
+  String returnsGiveCash(String amount) {
+    return 'Give the customer $amount in cash';
+  }
+
+  @override
+  String get returnsPending =>
+      'This goes back to the customer\'s card or online payment. It stays pending until a manager marks it as reversed.';
+
+  @override
+  String get returnsViewCreditNote => 'View credit note';
+
+  @override
+  String get returnsUnknown =>
+      'The result is not confirmed. Try again: the same return will not be refunded twice.';
+
+  @override
+  String get returnsTryAgain => 'Try again';
+
+  @override
+  String get returnsAnother => 'Another return';
+
+  @override
+  String returnsOrderLabel(String number) {
+    return 'Invoice $number';
+  }
+
+  @override
+  String get reasonChangedMind => 'Customer changed their mind';
+
+  @override
+  String get reasonDamaged => 'Damaged';
+
+  @override
+  String get reasonExpired => 'Expired';
+
+  @override
+  String get reasonWrongItem => 'Wrong item';
+
+  @override
+  String get reasonPriceIssue => 'Price issue';
+
+  @override
+  String get reasonOther => 'Other';
+
+  @override
+  String get returnsNameHint => 'Product';
+
+  @override
+  String get returnsFound => 'Invoice';
+
+  @override
+  String get returnsConnection =>
+      'Could not reach the server. Check the connection and try again.';
 }
