@@ -157,82 +157,25 @@ class ApiClient {
 
   // ---- Auth --------------------------------------------------------
 
-  // POST /api/auth/register
-  Future<AuthSession> register(String username, String password,
-      {Map<String, String>? sessionProperties}) async {
+  // POST /api/pos/auth/login — a cashier signs in on a provisioned POS
+  // terminal. The terminal (and organization) are configured once on this
+  // device; the cashier types only a username and PIN. The PIN is sent and
+  // forgotten — never stored.
+  Future<AuthSession> posLogin(String username, String pinCode,
+      {required int organizationId,
+      required int terminalId,
+      Map<String, String>? sessionProperties}) async {
     final resp = await _send(
       () => _http.post(
-        _uri('/api/auth/register'),
-        headers: _headers(),
-        body: jsonEncode({
-          'username': username,
-          'password': password,
-          if (sessionProperties != null) 'sessionProperties': sessionProperties,
-        }),
-      ),
-    );
-    if (resp.statusCode == 200) {
-      return AuthSession.fromJson(
-          jsonDecode(resp.body) as Map<String, dynamic>);
-    }
-    final msg = _extractMessage(resp);
-    if (resp.statusCode == 409) throw UsernameTakenException(409, msg);
-    throw UnknownApiException(resp.statusCode, msg);
-  }
-
-  // POST /api/auth/login
-  Future<AuthSession> login(String username, String password,
-      {Map<String, String>? sessionProperties}) async {
-    final resp = await _send(
-      () => _http.post(
-        _uri('/api/auth/login'),
-        headers: _headers(),
-        body: jsonEncode({
-          'username': username,
-          'password': password,
-          'appVersion': AppInfo.version,
-          if (sessionProperties != null) 'sessionProperties': sessionProperties,
-        }),
-      ),
-    );
-    if (resp.statusCode == 200) {
-      return AuthSession.fromJson(
-          jsonDecode(resp.body) as Map<String, dynamic>);
-    }
-    throw _loginFailure(resp);
-  }
-
-  // POST /api/auth/guest — Shopping mode only, creates throwaway account
-  Future<AuthSession> guest({Map<String, String>? sessionProperties}) async {
-    final resp = await _send(
-      () => _http.post(
-        _uri('/api/auth/guest'),
-        headers: _headers(),
-        body: sessionProperties == null
-            ? null
-            : jsonEncode({'sessionProperties': sessionProperties}),
-      ),
-    );
-    if (resp.statusCode == 200) {
-      return AuthSession.fromJson(
-          jsonDecode(resp.body) as Map<String, dynamic>);
-    }
-    throw UnknownApiException(resp.statusCode, _extractMessage(resp));
-  }
-
-  // POST /api/kiosk/auth/login — device identity, separate auth domain from
-  // /api/auth/* (no FK to users; devices/PIN, not username/password). See
-  // docs/roles-permissions.md in the backend repo. organizationId defaults
-  // to 1 server-side (single-org deployment) if omitted.
-  Future<AuthSession> kioskLogin(String username, String pinCode) async {
-    final resp = await _send(
-      () => _http.post(
-        _uri('/api/kiosk/auth/login'),
+        _uri('/api/pos/auth/login'),
         headers: _headers(),
         body: jsonEncode({
           'username': username,
           'pinCode': pinCode,
+          'organizationId': organizationId,
+          'terminalId': terminalId,
           'appVersion': AppInfo.version,
+          if (sessionProperties != null) 'sessionProperties': sessionProperties,
         }),
       ),
     );
@@ -240,123 +183,37 @@ class ApiClient {
       return AuthSession.fromJson(jsonDecode(resp.body) as Map<String, dynamic>,
           usernameOverride: username);
     }
+    if (resp.statusCode == 403 || resp.statusCode == 409) {
+      // Wrong terminal / cashier not assigned to its branch: a plain message.
+      throw UnknownApiException(resp.statusCode, _extractMessage(resp));
+    }
     throw _loginFailure(resp);
   }
 
-  // POST /api/kiosk/auth/logout
-  Future<void> kioskLogout(String token) async {
+  // GET /api/pos/auth/me — validates the cached token on app start
+  Future<AuthSession> posMe(String token) async {
     final resp = await _send(
-      () => _http.post(_uri('/api/kiosk/auth/logout'),
+      () => _http.get(_uri('/api/pos/auth/me'), headers: {
+        ..._headers(token: token),
+        'X-App-Version': AppInfo.version,
+      }),
+    );
+    if (resp.statusCode == 200) {
+      return AuthSession.fromJson(
+          jsonDecode(resp.body) as Map<String, dynamic>);
+    }
+    final msg = _extractMessage(resp);
+    if (resp.statusCode == 401) throw UnauthorizedException(401, msg);
+    throw UnknownApiException(resp.statusCode, msg);
+  }
+
+  // POST /api/pos/auth/logout
+  Future<void> posLogout(String token) async {
+    final resp = await _send(
+      () => _http.post(_uri('/api/pos/auth/logout'),
           headers: _headers(token: token)),
     );
-    if (resp.statusCode != 200) {
-      throw UnknownApiException(resp.statusCode, _extractMessage(resp));
-    }
-  }
-
-  // POST /api/auth/logout
-  Future<void> logout(String token) async {
-    final resp = await _send(
-      () =>
-          _http.post(_uri('/api/auth/logout'), headers: _headers(token: token)),
-    );
     if (resp.statusCode == 200) return;
-    final msg = _extractMessage(resp);
-    if (resp.statusCode == 401) throw UnauthorizedException(401, msg);
-    throw UnknownApiException(resp.statusCode, msg);
-  }
-
-  // GET /api/auth/me/sessions — the signed-in user's own sessions
-  Future<List<Map<String, dynamic>>> mySessions(String token) async {
-    final resp = await _send(() =>
-        _http.get(_uri('/api/auth/me/sessions'), headers: _headers(token: token)));
-    if (resp.statusCode == 200) {
-      final body = jsonDecode(resp.body) as Map<String, dynamic>;
-      return (body['items'] as List).cast<Map<String, dynamic>>();
-    }
-    final msg = _extractMessage(resp);
-    if (resp.statusCode == 401) throw UnauthorizedException(401, msg);
-    throw UnknownApiException(resp.statusCode, msg);
-  }
-
-  // DELETE /api/auth/me/sessions/{ref}
-  Future<void> endMySession(String token, String ref) async {
-    final resp = await _send(() => _http.delete(
-        _uri('/api/auth/me/sessions/${Uri.encodeComponent(ref)}'),
-        headers: _headers(token: token)));
-    if (resp.statusCode == 200) return;
-    final msg = _extractMessage(resp);
-    if (resp.statusCode == 401) throw UnauthorizedException(401, msg);
-    throw UnknownApiException(resp.statusCode, msg);
-  }
-
-  // POST /api/auth/me/sessions/sign-out-others
-  Future<int> signOutOtherSessions(String token) async {
-    final resp = await _send(() => _http.post(
-        _uri('/api/auth/me/sessions/sign-out-others'),
-        headers: _headers(token: token)));
-    if (resp.statusCode == 200) {
-      final body = jsonDecode(resp.body) as Map<String, dynamic>;
-      return (body['signedOut'] as num?)?.toInt() ?? 0;
-    }
-    final msg = _extractMessage(resp);
-    if (resp.statusCode == 401) throw UnauthorizedException(401, msg);
-    throw UnknownApiException(resp.statusCode, msg);
-  }
-
-  // GET /api/auth/me — session check on app start
-  Future<AuthSession> me(String token) async {
-    final resp = await _send(
-      () => _http.get(_uri('/api/auth/me'), headers: {
-        ..._headers(token: token),
-        'X-App-Version': AppInfo.version,
-      }),
-    );
-    if (resp.statusCode == 200) {
-      return AuthSession.fromJson(
-          jsonDecode(resp.body) as Map<String, dynamic>);
-    }
-    final msg = _extractMessage(resp);
-    if (resp.statusCode == 401) throw UnauthorizedException(401, msg);
-    throw UnknownApiException(resp.statusCode, msg);
-  }
-
-  // GET /api/kiosk/auth/me — the Kiosk-mode equivalent of me() above, so a
-  // device session can be validated the same way instead of re-logging-in
-  // with a locally cached PIN on every start (see AuthService.resolveStartupAuth).
-  Future<AuthSession> kioskMe(String token) async {
-    final resp = await _send(
-      () => _http.get(_uri('/api/kiosk/auth/me'), headers: {
-        ..._headers(token: token),
-        'X-App-Version': AppInfo.version,
-      }),
-    );
-    if (resp.statusCode == 200) {
-      return AuthSession.fromJson(
-          jsonDecode(resp.body) as Map<String, dynamic>);
-    }
-    final msg = _extractMessage(resp);
-    if (resp.statusCode == 401) throw UnauthorizedException(401, msg);
-    throw UnknownApiException(resp.statusCode, msg);
-  }
-
-  // POST /api/auth/store
-  Future<AuthSession> selectStore(String token, int storeId,
-      {Map<String, String>? sessionProperties}) async {
-    final resp = await _send(
-      () => _http.post(
-        _uri('/api/auth/store'),
-        headers: _headers(token: token),
-        body: jsonEncode({
-          'storeId': storeId,
-          if (sessionProperties != null) 'sessionProperties': sessionProperties,
-        }),
-      ),
-    );
-    if (resp.statusCode == 200) {
-      return AuthSession.fromJson(
-          jsonDecode(resp.body) as Map<String, dynamic>);
-    }
     final msg = _extractMessage(resp);
     if (resp.statusCode == 401) throw UnauthorizedException(401, msg);
     throw UnknownApiException(resp.statusCode, msg);

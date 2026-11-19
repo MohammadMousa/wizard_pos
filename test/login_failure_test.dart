@@ -27,7 +27,7 @@ void main() {
     addTearDown(() => s.close(force: true));
     final api = ApiClient(baseUrl: 'http://127.0.0.1:${s.port}');
     try {
-      await api.kioskLogin('u', '1');
+      await api.posLogin('u', '1', organizationId: 1, terminalId: 1);
       fail('should throw');
     } on InvalidCredentialsException catch (e) {
       expect(e.attemptsRemaining, 2);
@@ -45,12 +45,28 @@ void main() {
     addTearDown(() => s.close(force: true));
     final api = ApiClient(baseUrl: 'http://127.0.0.1:${s.port}');
     try {
-      await api.kioskLogin('u', '1');
+      await api.posLogin('u', '1', organizationId: 1, terminalId: 1);
       fail('should throw');
     } on AccountLockedException catch (e) {
       expect(e.retryAfterSeconds, 299);
       expect(loginFailureText(e),
           'Account temporarily locked. Try again in 04:59');
+    }
+  });
+
+  test('a terminal or branch refusal (409/403) shows the plain message',
+      () async {
+    for (final status in [409, 403]) {
+      final s = await _server(status, {'message': 'This terminal is not valid'});
+      addTearDown(() => s.close(force: true));
+      final api = ApiClient(baseUrl: 'http://127.0.0.1:${s.port}');
+      try {
+        await api.posLogin('u', '1', organizationId: 1, terminalId: 9);
+        fail('should throw');
+      } on ApiException catch (e) {
+        expect(e, isNot(isA<InvalidCredentialsException>()));
+        expect(e.message, 'This terminal is not valid');
+      }
     }
   });
 
@@ -60,7 +76,7 @@ void main() {
     addTearDown(() => s.close(force: true));
     final api = ApiClient(baseUrl: 'http://127.0.0.1:${s.port}');
     try {
-      await api.login('u', 'p');
+      await api.posLogin('u', 'p', organizationId: 1, terminalId: 1);
       fail('should throw');
     } on ApiException catch (e) {
       expect(loginFailureText(e), 'Invalid credentials');
@@ -77,7 +93,7 @@ void main() {
     addTearDown(() => s.close(force: true));
     final api = ApiClient(baseUrl: 'http://127.0.0.1:${s.port}');
     try {
-      await api.kioskLogin('u', '1');
+      await api.posLogin('u', '1', organizationId: 1, terminalId: 1);
       fail('should throw');
     } on AccountLockedException catch (e) {
       expect(e.isIpThrottle, isTrue);

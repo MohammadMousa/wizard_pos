@@ -837,4 +837,47 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get sessionRetry => 'حاول الآن';
+
+  @override
+  String get cashierLoginTitle => 'تسجيل دخول الكاشير';
+
+  @override
+  String get cashierLoginRequired => 'اسم المستخدم والرمز السري مطلوبان';
+
+  @override
+  String get cashierSignIn => 'تسجيل الدخول';
+
+  @override
+  String get cashierSignOut => 'تسجيل الخروج';
+
+  @override
+  String get terminalNotSetUp =>
+      'لم يتم إعداد هذا الجهاز بعد. افتح الإعدادات وأدخل رقم الجهاز ورقم المنشأة.';
+
+  @override
+  String terminalSummary(int terminalId) {
+    return 'الجهاز $terminalId';
+  }
+
+  @override
+  String get terminalSetupTitle => 'إعداد الجهاز';
+
+  @override
+  String get terminalIdLabel => 'رقم الجهاز';
+
+  @override
+  String get organizationIdLabel => 'رقم المنشأة';
+
+  @override
+  String get terminalSave => 'حفظ الجهاز';
+
+  @override
+  String get terminalSaved => 'تم حفظ الجهاز';
+
+  @override
+  String get terminalInvalid => 'أدخل أرقامًا صحيحة في الحقلين';
+
+  @override
+  String get terminalSetupHint =>
+      'اطلب هذه الأرقام من المسؤول. الجهاز هو هذا الجهاز؛ والكاشير يسجّل الدخول بشكل منفصل.';
 }

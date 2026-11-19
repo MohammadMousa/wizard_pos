@@ -1669,6 +1669,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Try now'**
   String get sessionRetry;
+
+  /// No description provided for @cashierLoginTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cashier sign-in'**
+  String get cashierLoginTitle;
+
+  /// No description provided for @cashierLoginRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Username and PIN are required'**
+  String get cashierLoginRequired;
+
+  /// No description provided for @cashierSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get cashierSignIn;
+
+  /// No description provided for @cashierSignOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get cashierSignOut;
+
+  /// No description provided for @terminalNotSetUp.
+  ///
+  /// In en, this message translates to:
+  /// **'This terminal is not set up yet. Open Settings and enter the terminal and organization numbers.'**
+  String get terminalNotSetUp;
+
+  /// No description provided for @terminalSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Terminal {terminalId}'**
+  String terminalSummary(int terminalId);
+
+  /// No description provided for @terminalSetupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Terminal setup'**
+  String get terminalSetupTitle;
+
+  /// No description provided for @terminalIdLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Terminal number'**
+  String get terminalIdLabel;
+
+  /// No description provided for @organizationIdLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Organization number'**
+  String get organizationIdLabel;
+
+  /// No description provided for @terminalSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save terminal'**
+  String get terminalSave;
+
+  /// No description provided for @terminalSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Terminal saved'**
+  String get terminalSaved;
+
+  /// No description provided for @terminalInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter whole numbers for both fields'**
+  String get terminalInvalid;
+
+  /// No description provided for @terminalSetupHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask your administrator for these numbers. The terminal is this device; the cashier signs in separately.'**
+  String get terminalSetupHint;
 }
 
 class _AppLocalizationsDelegate

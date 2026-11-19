@@ -11,22 +11,23 @@ import 'package:wizard_pos/services/local_prefs.dart';
 import 'package:wizard_pos/state/auth_service.dart';
 import 'package:wizard_pos/state/order_flow_controller.dart';
 
-/// Minimal stand-in for a backend: /api/config, login, stores.
-Future<HttpServer> fakeServer({required String pin}) async {
+/// Minimal stand-in for a backend: /api/config, cashier session check, stores.
+/// [acceptToken] is the token /api/pos/auth/me accepts.
+Future<HttpServer> fakeServer({required String acceptToken}) async {
   final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
   server.listen((req) async {
-    final body = await utf8.decoder.bind(req).join();
+    await utf8.decoder.bind(req).join();
     req.response.headers.contentType = ContentType.json;
     switch ('${req.method} ${req.uri.path}') {
       case 'GET /api/config':
         req.response.write('{"appName":"{\\"en\\":\\"Fake\\"}"}');
-      case 'POST /api/auth/login':
-        if ((jsonDecode(body) as Map)['password'] == pin) {
+      case 'GET /api/pos/auth/me':
+        if (req.headers.value('authorization') == 'Bearer $acceptToken') {
           req.response.write(
-              '{"token":"NEW-TOKEN","userId":7,"username":"dev","storeId":3,"mode":"NORMAL","permissions":[]}');
+              '{"employeeId":5,"username":"cash1","terminalId":2,"storeId":3,"organizationId":1,"permissions":[]}');
         } else {
           req.response.statusCode = 401;
-          req.response.write('{"message":"Invalid credentials"}');
+          req.response.write('{"message":"Invalid or expired token"}');
         }
       case 'GET /api/stores':
         req.response.write('[]');
@@ -44,15 +45,11 @@ void main() {
   late ApiClient api;
 
   setUp(() async {
-    SharedPreferences.setMockInitialValues({
-      'wizard.kiosk_username': 'old-dev',
-      'wizard.kiosk_pin': '000000',
-    });
+    SharedPreferences.setMockInitialValues({});
     await LocalPrefs.init();
     await AppConfig.connection
         .save(enabled: false, custom: CustomConnection.empty);
     authService.token = 'OLD-TOKEN';
-    authService.deviceId = 1;
     api = ApiClient();
     order = OrderFlowController(api);
   });
@@ -64,7 +61,6 @@ void main() {
       custom: const CustomConnection(host: '127.0.0.1', port: 1),
       activeApi: api,
       order: order,
-      credentials: const SwitchCredentials('dev', '123456'),
     );
     expect(r.ok, isFalse);
     expect(r.failedStep, 'server');
@@ -73,32 +69,8 @@ void main() {
     expect(AppConfig.connection.customEnabled, isFalse);
   });
 
-  test('wrong PIN: server reached but nothing changes', () async {
-    final server = await fakeServer(pin: '123456');
-    addTearDown(() => server.close(force: true));
-    final before = AppConfig.apiBaseUrl;
-    final r = await ConnectionSwitcher.apply(
-      customEnabled: true,
-      custom: CustomConnection(host: '127.0.0.1', port: server.port),
-      activeApi: api,
-      order: order,
-      credentials: const SwitchCredentials('dev', '999999'),
-    );
-    expect(r.ok, isFalse);
-    expect(r.failedStep, 'login');
-    expect(AppConfig.apiBaseUrl, before);
-    expect(authService.token, 'OLD-TOKEN');
-    // Old leftover PIN cache untouched on failure — read via the raw prefs
-    // key since LocalPrefs no longer exposes a PIN getter (never cached
-    // going forward; this checks a pre-existing value survives, not that a
-    // new one gets read/used anywhere).
-    final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getString('wizard.kiosk_pin'), '000000');
-  });
-
-  test('success: switches, new token, no credentials stored, fields kept',
-      () async {
-    final server = await fakeServer(pin: '123456');
+  test('new server accepts the token: switched and signed in still', () async {
+    final server = await fakeServer(acceptToken: 'OLD-TOKEN');
     addTearDown(() => server.close(force: true));
     final custom = CustomConnection(host: '127.0.0.1', port: server.port);
     final r = await ConnectionSwitcher.apply(
@@ -106,18 +78,32 @@ void main() {
       custom: custom,
       activeApi: api,
       order: order,
-      credentials: const SwitchCredentials('dev', '123456'),
     );
     expect(r.ok, isTrue, reason: r.message);
     expect(AppConfig.apiBaseUrl, custom.url);
-    expect(AppConfig.apiBaseUrlLabel, endsWith('(custom)'));
-    expect(authService.token, 'NEW-TOKEN');
-    expect(LocalPrefs.authToken, 'NEW-TOKEN');
+    expect(authService.token, 'OLD-TOKEN');
+    expect(authService.terminalId, 2);
+    expect(r.message, contains('kept the current sign-in'));
 
     // Turning OFF returns to the default and keeps the saved custom fields.
-    final saved = AppConfig.connection.custom;
-    expect(saved, custom);
     await AppConfig.connection.setEnabled(false);
     expect(AppConfig.connection.custom, custom);
+  });
+
+  test('new server refuses the token: switched and signed out', () async {
+    final server = await fakeServer(acceptToken: 'SOMETHING-ELSE');
+    addTearDown(() => server.close(force: true));
+    final custom = CustomConnection(host: '127.0.0.1', port: server.port);
+    final r = await ConnectionSwitcher.apply(
+      customEnabled: true,
+      custom: custom,
+      activeApi: api,
+      order: order,
+    );
+    expect(r.ok, isTrue, reason: r.message);
+    expect(AppConfig.apiBaseUrl, custom.url);
+    expect(authService.token, isNull);
+    expect(LocalPrefs.authToken, isNull);
+    expect(r.message, contains('signed out'));
   });
 }

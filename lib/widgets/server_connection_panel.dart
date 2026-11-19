@@ -6,7 +6,6 @@ import '../config/connection_settings.dart';
 import '../router/app_router.dart';
 import '../services/api_client.dart';
 import '../services/connection_switcher.dart';
-import '../state/auth_service.dart';
 import '../state/order_flow_controller.dart';
 
 /// Lets the app point at a different server (or back to the project
@@ -56,8 +55,6 @@ class _ServerConnectionPanelState extends State<ServerConnectionPanel> {
   late final TextEditingController _hostCtrl;
   late final TextEditingController _portCtrl;
   late final TextEditingController _pathCtrl;
-  final _userCtrl = TextEditingController();
-  final _secretCtrl = TextEditingController();
   bool _saving = false;
   String? _result;
   bool _resultIsError = false;
@@ -84,8 +81,6 @@ class _ServerConnectionPanelState extends State<ServerConnectionPanel> {
     _hostCtrl.dispose();
     _portCtrl.dispose();
     _pathCtrl.dispose();
-    _userCtrl.dispose();
-    _secretCtrl.dispose();
     super.dispose();
   }
 
@@ -196,9 +191,6 @@ class _ServerConnectionPanelState extends State<ServerConnectionPanel> {
       custom: _customOn ? _draft : AppConfig.connection.custom,
       activeApi: api,
       order: order,
-      credentials: _credsNeeded
-          ? SwitchCredentials(_userCtrl.text, _secretCtrl.text)
-          : null,
     );
     if (!mounted) return;
     setState(() {
@@ -207,10 +199,6 @@ class _ServerConnectionPanelState extends State<ServerConnectionPanel> {
       _result = result.ok
           ? '✓ ${result.message}'
           : '✗ ${_stepLabel(result.failedStep)}: ${result.message}';
-      if (result.ok) {
-        _userCtrl.clear();
-        _secretCtrl.clear();
-      }
     });
     if (result.ok) {
       nav.pushNamedAndRemoveUntil(Routes.home, (_) => false);
@@ -220,10 +208,8 @@ class _ServerConnectionPanelState extends State<ServerConnectionPanel> {
   String _stepLabel(String? step) => switch (step) {
         'address' => 'Address',
         'server' => 'Server',
-        _ => 'Sign-in',
+        _ => 'Switch',
       };
-
-  bool get _credsNeeded => true;
 
   @override
   Widget build(BuildContext context) {
@@ -443,42 +429,11 @@ class _ServerConnectionPanelState extends State<ServerConnectionPanel> {
                     ],
                     if (_needsApply) ...[
                       const SizedBox(height: 14),
-                      if (_credsNeeded) ...[
-                        Text(
-                          'Sign in to the ${_customOn ? 'new' : 'default'} server (optional, not saved). Leave the password empty to keep the current sign-in if the server accepts it, otherwise you are signed out.',
-                          style: TextStyle(fontSize: 12, color: scheme.outline),
-                        ),
-                        const SizedBox(height: 6),
-                        _FieldRow(
-                          label: 'User',
-                          child: TextField(
-                            controller: _userCtrl,
-                            decoration: InputDecoration(
-                                border: const OutlineInputBorder(),
-                                isDense: true,
-                                hintText: authService.username != null
-                                    ? 'optional — ${authService.username}'
-                                    : 'username'),
-                            autocorrect: false,
-                            enableSuggestions: false,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        _FieldRow(
-                          label: 'Password',
-                          child: TextField(
-                            controller: _secretCtrl,
-                            obscureText: true,
-                            enableSuggestions: false,
-                            autocorrect: false,
-                            decoration: const InputDecoration(
-                                border: OutlineInputBorder(),
-                                isDense: true,
-                                hintText: 'optional'),
-                          ),
-                        ),
-                        const SizedBox(height: 14),
-                      ],
+                      Text(
+                        'The current sign-in is kept only if the ${_customOn ? 'new' : 'default'} server accepts it; otherwise the cashier signs in again.',
+                        style: TextStyle(fontSize: 12, color: scheme.outline),
+                      ),
+                      const SizedBox(height: 14),
                       SizedBox(
                         width: double.infinity,
                         child: FilledButton(

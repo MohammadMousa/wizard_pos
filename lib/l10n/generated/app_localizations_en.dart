@@ -840,4 +840,47 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sessionRetry => 'Try now';
+
+  @override
+  String get cashierLoginTitle => 'Cashier sign-in';
+
+  @override
+  String get cashierLoginRequired => 'Username and PIN are required';
+
+  @override
+  String get cashierSignIn => 'Sign in';
+
+  @override
+  String get cashierSignOut => 'Sign out';
+
+  @override
+  String get terminalNotSetUp =>
+      'This terminal is not set up yet. Open Settings and enter the terminal and organization numbers.';
+
+  @override
+  String terminalSummary(int terminalId) {
+    return 'Terminal $terminalId';
+  }
+
+  @override
+  String get terminalSetupTitle => 'Terminal setup';
+
+  @override
+  String get terminalIdLabel => 'Terminal number';
+
+  @override
+  String get organizationIdLabel => 'Organization number';
+
+  @override
+  String get terminalSave => 'Save terminal';
+
+  @override
+  String get terminalSaved => 'Terminal saved';
+
+  @override
+  String get terminalInvalid => 'Enter whole numbers for both fields';
+
+  @override
+  String get terminalSetupHint =>
+      'Ask your administrator for these numbers. The terminal is this device; the cashier signs in separately.';
 }

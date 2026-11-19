@@ -65,6 +65,19 @@ class LocalPrefs {
     }
   }
 
+  // ---- Terminal setup -------------------------------------------------
+  // Which POS terminal (and organization) this device is. Set once by whoever
+  // installs the app; not secret. The cashier is a separate, signed-in person.
+  static const _kTerminalId = 'wizard.terminal_id';
+  static const _kOrganizationId = 'wizard.organization_id';
+  static int? get terminalId => _p.getInt(_kTerminalId);
+  static int? get organizationId => _p.getInt(_kOrganizationId);
+  static Future<void> setTerminal(
+      {required int terminalId, required int organizationId}) async {
+    await _p.setInt(_kTerminalId, terminalId);
+    await _p.setInt(_kOrganizationId, organizationId);
+  }
+
   static int? get defaultStoreId => _p.getInt(_kDefaultStoreId);
   static Future<void> setDefaultStoreId(int value) =>
       _p.setInt(_kDefaultStoreId, value);

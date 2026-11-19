@@ -7,7 +7,10 @@ import '../l10n/generated/app_localizations.dart';
 import '../models/quote.dart';
 import '../router/app_router.dart';
 import 'camera_scan_screen.dart';
+import '../services/api_client.dart';
 import '../services/api_exceptions.dart';
+import '../state/auth_service.dart';
+import '../state/permission_service.dart';
 import '../state/locale_service.dart';
 import '../state/order_flow_controller.dart';
 import '../state/store_config_service.dart';
@@ -187,6 +190,16 @@ class _CartScreenState extends State<CartScreen> {
     _snack(rejected == null ? l10n.couponAppliedMessage : _couponMessage(rejected));
   }
 
+  /// Signs the cashier out and returns to the sign-in screen. The cart is
+  /// emptied: it belongs to the cashier who built it.
+  Future<void> _signOut() async {
+    final nav = Navigator.of(context);
+    final api = context.read<ApiClient>();
+    context.read<OrderFlowController>().reset();
+    await authService.logout(api);
+    nav.pushNamedAndRemoveUntil(Routes.home, (r) => false);
+  }
+
   /// Creates the order from the cart and goes straight to payment.
   Future<void> _payInCart() async {
     if (_creatingOrder) return;
@@ -219,11 +232,27 @@ class _CartScreenState extends State<CartScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n.cartTitle),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l10n.cartTitle),
+            if (authService.displayName != null)
+              Text(authService.displayName!,
+                  style: Theme.of(context).textTheme.bodySmall),
+          ],
+        ),
         actions: [
-          // The Cancel button on the summary card now covers "empty the
-          // cart" — a second, separate clear-cart action here was
-          // redundant. A language toggle is more useful in this slot.
+          IconButton(
+            icon: const Icon(Icons.search),
+            tooltip: l10n.searchTitle,
+            onPressed: () => Navigator.of(context).pushNamed(Routes.search),
+          ),
+          if (permissionService.canOpenDevTools)
+            IconButton(
+              icon: const Icon(Icons.settings_outlined),
+              tooltip: 'Settings',
+              onPressed: () => Navigator.of(context).pushNamed(Routes.settings),
+            ),
           IconButton(
             icon: const Icon(Icons.language_outlined),
             tooltip: l10n.settingsLanguage,
@@ -233,6 +262,11 @@ class _CartScreenState extends State<CartScreen> {
                   : const Locale('en');
               localeService.setLocale(next);
             },
+          ),
+          IconButton(
+            icon: const Icon(Icons.logout),
+            tooltip: l10n.cashierSignOut,
+            onPressed: _signOut,
           ),
         ],
       ),

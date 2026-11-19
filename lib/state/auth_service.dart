@@ -12,23 +12,25 @@ import 'locale_service.dart';
 import 'permission_service.dart';
 import 'store_config_service.dart';
 
-/// Customer identity — Bearer-token auth, opaque token looked up
-/// server-side. Kiosk: operator provisions device once, auto-login
-/// on each launch. Shopping: guest() called first time no usable
-/// cached session exists. Normal: anonymous until checkout gates it.
+/// The cashier's identity. The terminal (this device) is configured once in
+/// LocalPrefs; a cashier signs in on it with a username and PIN and gets an
+/// opaque token. Only the token is stored on the device — never a PIN or
+/// password. A token stays valid until explicit sign-out or revocation.
 class AuthService extends ChangeNotifier {
   String? token;
-  int? userId;
-  int? deviceId;
+  int? employeeId;
   String? username;
+  String? employeeName;
+  String? roleName;
+  int? terminalId;
   int? sessionStoreId;
   int? organizationId;
-  int? defaultStoreId;
-  String? mode;
 
   bool get isLoggedIn => token != null;
   bool get hasSelectedStore => sessionStoreId != null;
-  bool get isDeviceSession => deviceId != null;
+
+  /// The name to show for the signed-in cashier.
+  String? get displayName => employeeName ?? username;
 
   void applyConfig(Map<String, String> config) {
     if (config.isNotEmpty) {
@@ -46,34 +48,19 @@ class AuthService extends ChangeNotifier {
 
   void _applySession(AuthSession session, {String? tokenOverride}) {
     if (tokenOverride != null) token = tokenOverride;
-    userId = session.userId;
-    deviceId = session.deviceId;
-    username = session.username;
+    employeeId = session.employeeId;
+    username = session.username ?? username;
+    employeeName = session.employeeName;
+    roleName = session.roleName;
+    terminalId = session.terminalId;
     sessionStoreId = session.storeId;
-    if (session.organizationId != null) {
-      organizationId = session.organizationId;
-    }
-    defaultStoreId = session.defaultStoreId;
-    mode = session.mode;
+    if (session.organizationId != null) organizationId = session.organizationId;
 
-    // Read defaultStoreId from properties map (takes precedence over top-level field,
-    // since the backend is moving toward the properties map as the canonical source).
-    final propsDefaultStore = session.properties?['defaultStoreId'];
-    final defaultFromProps =
-        propsDefaultStore != null ? int.tryParse(propsDefaultStore) : null;
-    // Falls back to the session's own bound storeId last — the Kiosk device
-    // login response has no defaultStoreId at all (a device is pinned to
-    // one store, not "defaulted" to one), so without this fallback a fresh
-    // device login would leave storeConfigService (and therefore the
-    // displayed currency/name) resolving to whichever store happens to
-    // come first from GET /api/stores, not the device's own store.
-    final effectiveDefault =
-        defaultFromProps ?? session.defaultStoreId ?? session.storeId;
-    if (storeConfigService.storeId == null && effectiveDefault != null) {
-      storeConfigService.setStoreId(effectiveDefault, persist: false);
+    // The terminal's branch is the store this device sells in.
+    if (storeConfigService.storeId == null && session.storeId != null) {
+      storeConfigService.setStoreId(session.storeId!, persist: false);
     }
 
-    // Read app name from properties and store it for the UI.
     final appNameJson = session.properties?['appName'];
     if (appNameJson != null) {
       try {
@@ -82,21 +69,29 @@ class AuthService extends ChangeNotifier {
       } catch (_) {}
     }
 
-    // Cache resolved permissions for this user+store context.
+    // Cache resolved permissions (UX only — the backend enforces them).
     permissionService.update(session.permissions);
   }
 
-  // Waha Rules (Auth): no password stored locally, for any login type —
-  // only the token, validated via GET /api/auth/me on the next start (see
-  // resolveStartupAuth). A rejected/expired token means signing in again
-  // by hand, never a silent replay of a cached password.
-  Future<void> login(ApiClient api, String username, String password) async {
+  /// Signs a cashier in on this terminal. Throws [StateError] if the device
+  /// has no terminal configured yet (the login screen prevents that). The PIN
+  /// is passed straight through and never kept.
+  Future<void> login(ApiClient api, String username, String pin) async {
+    final terminal = LocalPrefs.terminalId;
+    final org = LocalPrefs.organizationId;
+    if (terminal == null || org == null) {
+      throw StateError('Terminal is not set up');
+    }
     final device = await DeviceInfoService.load();
-    final session = await api.login(username, password,
+    final session = await api.posLogin(username, pin,
+        organizationId: org,
+        terminalId: terminal,
         sessionProperties: {'mode': 'NORMAL', ...device});
+    await storeConfigService.resetForServerChange();
     _applySession(session, tokenOverride: session.token);
     await LocalPrefs.setAuthToken(session.token!);
     notifyListeners();
+    await resolveDefaultStore(api);
   }
 
   /// Explicit sign-out. The local session is cleared first; a server-side
@@ -105,48 +100,38 @@ class AuthService extends ChangeNotifier {
     final t = token;
     _clearSessionMemory();
     await LocalPrefs.clearAuthToken();
-    await LocalPrefs.clearAuthCredentials();
+    await storeConfigService.resetForServerChange();
     notifyListeners();
     if (t != null) {
       try {
-        await api.logout(t);
+        await api.posLogout(t);
       } catch (_) {
-        // Already logged out locally.
+        // Already signed out locally.
       }
     }
   }
 
   void _clearSessionMemory() {
     token = null;
-    userId = null;
-    deviceId = null;
+    employeeId = null;
     username = null;
+    employeeName = null;
+    roleName = null;
+    terminalId = null;
     sessionStoreId = null;
-    defaultStoreId = null;
     permissionService.clear();
   }
 
-  /// Drops the session and every locally cached credential because they
-  /// belong to a server the app is leaving. No server call — the caller
-  /// does any best-effort logout on the old server first.
+  /// Drops the session because it belongs to a server the app is leaving.
+  /// No server call — the caller does any best-effort sign-out first.
   Future<void> resetForServerChange() async {
     _clearSessionMemory();
     await LocalPrefs.clearAuthToken();
-    await LocalPrefs.clearAuthCredentials();
-    notifyListeners();
-  }
-
-  /// Takes over a session that was just created on the new server by a
-  /// separate client. Persists the token only — never a password or PIN.
-  Future<void> adoptSession(AuthSession session) async {
-    _applySession(session, tokenOverride: session.token);
-    await LocalPrefs.setAuthToken(session.token!);
     notifyListeners();
   }
 
   /// Keeps the token that was already on the device after a server change,
-  /// because the new server accepted it. Nothing typed, nothing stored but
-  /// the token itself.
+  /// because the new server accepted it.
   Future<void> adoptKeptToken(String keptToken, AuthSession session) async {
     token = keptToken;
     _applySession(session);
@@ -154,28 +139,17 @@ class AuthService extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> selectStore(ApiClient api, int storeId) async {
-    final t = token;
-    if (t == null) throw StateError('selectStore() called while logged out');
-    final device = await DeviceInfoService.load();
-    final session = await api.selectStore(t, storeId,
-        sessionProperties: {'mode': 'NORMAL', ...device});
-    _applySession(session);
-    notifyListeners();
-  }
-
-  /// Startup auth: validates the cached token via GET /api/auth/me. A
-  /// rejected token is dropped and the person signs in again by hand; no
-  /// credentials are ever replayed from storage. Then resolves the store.
+  /// Startup: validates the cached token via GET /api/pos/auth/me. A rejected
+  /// token is dropped and the cashier signs in again by hand; nothing is ever
+  /// replayed from storage. Then resolves the store.
   Future<void> resolveStartupAuth(ApiClient api) async {
     applyConfig(await api.getConfig());
-    await LocalPrefs.clearAuthCredentials();
 
     final cachedToken = LocalPrefs.authToken;
     if (cachedToken != null) {
       try {
         final session =
-            await api.me(cachedToken).timeout(const Duration(seconds: 5));
+            await api.posMe(cachedToken).timeout(const Duration(seconds: 5));
         token = cachedToken;
         _applySession(session);
         notifyListeners();
@@ -193,15 +167,10 @@ class AuthService extends ChangeNotifier {
     await _applyStartupLanguageSeed(api);
   }
 
-  /// Applies the org's default_language right at startup, as soon as
-  /// organizationId is known (from the login just above) — NOT on the
-  /// Landing screen's later periodic timer, which is deliberately delayed to
-  /// avoid piling onto this same startup network burst. That delay makes
-  /// sense for the (heavier) landing-page-refresh check; it does not make
-  /// sense for one small language field, so this reads it separately, here,
-  /// right after login.
+  /// Applies the organization's default_language as soon as the organization
+  /// is known, and the VAT display setting.
   Future<void> _applyStartupLanguageSeed(ApiClient api) async {
-    final orgId = organizationId;
+    final orgId = organizationId ?? LocalPrefs.organizationId;
     if (orgId == null) return;
     try {
       final config = await api.getConfig(orgId: orgId);
@@ -211,32 +180,21 @@ class AuthService extends ChangeNotifier {
             .setPricesExcludeVat(config['prices_exclude_vat'] == 'true');
       }
     } catch (_) {
-      // Network hiccup — the periodic check on Landing will pick it up later.
+      // Network hiccup — nothing to do.
     }
   }
 
-  /// Fetches the server's store list and resolves currency + display name in-memory.
-  /// Honors the preferred store (from LocalPrefs). If it's a non-public store
-  /// (parent/admin node), falls back to the admin store list when logged in.
-  /// Never writes to LocalPrefs.
+  /// Fetches the server's store list and resolves currency + display name
+  /// for the session's branch, in memory. Never writes to LocalPrefs.
   Future<void> resolveDefaultStore(ApiClient api) async {
     if (storeConfigService.storeCurrency != null) return;
     try {
-      final preferredId = storeConfigService.storeId;
+      final preferredId = storeConfigService.storeId ?? sessionStoreId;
       List<Store> stores = await api.getStores();
 
       Store? preferred = preferredId != null
           ? stores.where((s) => s.id == preferredId).firstOrNull
           : null;
-
-      // Preferred store not in public list (e.g. admin/parent node) — try admin list.
-      if (preferred == null && preferredId != null && token != null) {
-        try {
-          final adminStores = await api.getAdminStores(token!);
-          preferred = adminStores.where((s) => s.id == preferredId).firstOrNull;
-          if (stores.isEmpty) stores = adminStores;
-        } catch (_) {}
-      }
 
       final Store? s = preferred ?? (stores.isNotEmpty ? stores.first : null);
       if (s != null) {
@@ -246,7 +204,7 @@ class AuthService extends ChangeNotifier {
             currency: s.currency);
       }
     } catch (_) {
-      // Non-fatal — user hits StorePicker if they try to browse with no store.
+      // Non-fatal.
     }
   }
 }

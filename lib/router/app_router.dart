@@ -79,10 +79,15 @@ Route<dynamic> onGenerateRoute(RouteSettings settings) {
   final name = settings.name ?? Routes.home;
 
   // Every screen except sign-in needs a signed-in session.
-  final needsLogin = !authService.isLoggedIn && name != Routes.login;
-  // Settings is for users who hold an edit permission only.
-  final settingsDenied =
-      name == Routes.settings && !permissionService.canOpenDevTools;
+  // Settings is also open before sign-in: that is where the terminal and
+  // server are set up.
+  final needsLogin = !authService.isLoggedIn &&
+      name != Routes.login &&
+      name != Routes.settings;
+  // Once signed in, Settings is for users who hold an edit permission.
+  final settingsDenied = name == Routes.settings &&
+      authService.isLoggedIn &&
+      !permissionService.canOpenDevTools;
 
   Widget page;
   if (needsLogin) {
