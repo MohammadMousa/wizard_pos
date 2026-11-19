@@ -1220,4 +1220,19 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get returnsConnection =>
       'تعذّر الوصول إلى الخادم. تحقق من الاتصال وحاول مرة أخرى.';
+
+  @override
+  String get weightTitle => 'الوزن';
+
+  @override
+  String get weightUnit => 'كجم';
+
+  @override
+  String get weightInvalid => 'أدخل وزنًا من 0.001 إلى 9999.999';
+
+  @override
+  String get perKg => 'للكيلو';
+
+  @override
+  String get weightTapToEdit => 'اضغط لتغيير الوزن';
 }

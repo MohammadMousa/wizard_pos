@@ -2353,6 +2353,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not reach the server. Check the connection and try again.'**
   String get returnsConnection;
+
+  /// No description provided for @weightTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight'**
+  String get weightTitle;
+
+  /// No description provided for @weightUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'kg'**
+  String get weightUnit;
+
+  /// No description provided for @weightInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a weight from 0.001 to 9999.999'**
+  String get weightInvalid;
+
+  /// No description provided for @perKg.
+  ///
+  /// In en, this message translates to:
+  /// **'per kg'**
+  String get perKg;
+
+  /// No description provided for @weightTapToEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to change the weight'**
+  String get weightTapToEdit;
 }
 
 class _AppLocalizationsDelegate

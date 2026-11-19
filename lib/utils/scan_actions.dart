@@ -2,12 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/generated/app_localizations.dart';
+import '../models/product.dart';
 import '../screens/camera_scan_screen.dart';
 import '../services/api_exceptions.dart';
 import '../router/app_router.dart';
 import '../services/local_prefs.dart';
 import '../state/locale_service.dart';
 import '../state/order_flow_controller.dart';
+import '../state/store_config_service.dart';
+import '../widgets/weight_dialog.dart';
+import 'money.dart';
 import 'locale_name.dart';
 
 /// Pushes the camera scanner, and on a successful detection, adds it to
@@ -27,6 +31,19 @@ Future<void> openCameraAndAddToCart(BuildContext context) async {
   );
   if (barcode == null || !context.mounted) return;
   await addScannedBarcodeToCart(context, barcode);
+}
+
+/// The weight prompt for a product sold by weight (see [WeightPrompt]).
+Future<double?> askWeightFor(BuildContext context, Product product) {
+  if (!context.mounted) return Future.value(null);
+  final lang = localeService.locale.languageCode;
+  final l10n = AppLocalizations.of(context)!;
+  final price = formatMoney(product.price, storeConfigService.storeCurrency);
+  return showWeightDialog(
+    context,
+    productName: localeName(product.name, lang),
+    priceNote: '$price ${l10n.perKg}',
+  );
 }
 
 /// Adds a scanned [barcode] to the cart with the shared scan UX: a quiet
@@ -49,8 +66,10 @@ Future<void> addScannedBarcodeToCart(BuildContext context, String barcode) async
 
   final messenger = ScaffoldMessenger.of(context);
   try {
-    final product = await flow.scanBarcode(barcode);
-    if (LocalPrefs.showScanSuccessToast && context.mounted) {
+    final product = await flow.scanBarcode(barcode,
+        askWeight: (p) => askWeightFor(context, p));
+    // null: the cashier cancelled the weight — nothing was added.
+    if (product != null && LocalPrefs.showScanSuccessToast && context.mounted) {
       final name = localeName(product.name, localeService.locale.languageCode);
       messenger.showSnackBar(SnackBar(content: Text('Added: $name')));
     }

@@ -15,6 +15,9 @@ class Product {
   /// Free-form tags. Populated from GET /api/products/{id} — empty on list responses.
   final List<String> tags;
 
+  /// True when the quantity can have decimals (kg); false = whole pieces only.
+  final bool soldByWeight;
+
   const Product({
     required this.id,
     required this.barcode,
@@ -28,10 +31,12 @@ class Product {
     this.imageResourceId,
     this.imageResourceIds = const [],
     this.tags = const [],
+    this.soldByWeight = false,
   });
 
   factory Product.fromJson(Map<String, dynamic> json) => Product(
         id: json['id'] as int,
+        soldByWeight: json['soldByWeight'] == true,
         barcode: json['barcode'] as String,
         name: (json['name'] as Map<String, dynamic>?) ?? {},
         description: json['description'] as Map<String, dynamic>?,

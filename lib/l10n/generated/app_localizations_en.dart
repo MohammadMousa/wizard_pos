@@ -1225,4 +1225,19 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get returnsConnection =>
       'Could not reach the server. Check the connection and try again.';
+
+  @override
+  String get weightTitle => 'Weight';
+
+  @override
+  String get weightUnit => 'kg';
+
+  @override
+  String get weightInvalid => 'Enter a weight from 0.001 to 9999.999';
+
+  @override
+  String get perKg => 'per kg';
+
+  @override
+  String get weightTapToEdit => 'Tap to change the weight';
 }

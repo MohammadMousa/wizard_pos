@@ -6,6 +6,7 @@ import '../l10n/generated/app_localizations.dart';
 import '../router/app_router.dart';
 import '../state/locale_service.dart';
 import '../state/order_flow_controller.dart';
+import '../utils/quantity.dart';
 import '../utils/locale_name.dart';
 
 class SuccessScreen extends StatelessWidget {
@@ -36,7 +37,7 @@ class SuccessScreen extends StatelessWidget {
                           (line) => ListTile(
                             title: Text(localeName(
                                 line.name, localeService.locale.languageCode)),
-                            subtitle: Text('x${line.quantity}'),
+                            subtitle: Text('x${formatQuantity(line.quantity)}'),
                             trailing: Text((line.lineTotal - line.discountAmount)
                                 .toStringAsFixed(2)),
                           ),

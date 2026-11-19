@@ -7,6 +7,7 @@ import '../state/locale_service.dart';
 import '../state/store_config_service.dart';
 import '../utils/locale_name.dart';
 import '../utils/money.dart';
+import '../utils/quantity.dart';
 import 'product_image.dart';
 import 'quantity_stepper.dart';
 
@@ -19,7 +20,7 @@ class CartLineTile extends StatelessWidget {
   final CartItem item;
   final QuoteLine? line;
   final String? currency;
-  final ValueChanged<int> onQuantityChanged;
+  final ValueChanged<double> onQuantityChanged;
   final VoidCallback onRemove;
   final VoidCallback? onEditQuantity;
 
@@ -77,7 +78,7 @@ class CartLineTile extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     unitPrice != null
-                        ? '${formatMoney(unitPrice, currency)} ${l10n.perUnit} · ${storeConfigService.pricesExcludeVat ? l10n.priceExcVat : l10n.priceIncVat}'
+                        ? '${formatMoney(unitPrice, currency)} ${item.soldByWeight ? l10n.perKg : l10n.perUnit} · ${storeConfigService.pricesExcludeVat ? l10n.priceExcVat : l10n.priceIncVat}'
                         : 'Calculating price…',
                     style: theme.textTheme.bodySmall
                         ?.copyWith(color: theme.colorScheme.outline),
@@ -101,13 +102,23 @@ class CartLineTile extends StatelessWidget {
                     ),
                   ],
                   const SizedBox(height: 10),
-                  QuantityStepper(
-                    qty: item.quantity,
-                    onAdd: () => onQuantityChanged(item.quantity + 1),
-                    onRemove: () => onQuantityChanged(item.quantity - 1),
-                    onEditQty: onEditQuantity,
-                    size: 30,
-                  ),
+                  if (item.soldByWeight)
+                    // Weighed goods: the weight is typed, there is no +/-.
+                    OutlinedButton.icon(
+                      icon: const Icon(Icons.scale_outlined, size: 18),
+                      label: Text(
+                          '${formatQuantity(item.quantity)} ${l10n.weightUnit}',
+                          style: const TextStyle(fontWeight: FontWeight.w700)),
+                      onPressed: onEditQuantity,
+                    )
+                  else
+                    QuantityStepper(
+                      qty: item.quantity.round(),
+                      onAdd: () => onQuantityChanged(item.quantity + 1),
+                      onRemove: () => onQuantityChanged(item.quantity - 1),
+                      onEditQty: onEditQuantity,
+                      size: 30,
+                    ),
                 ],
               ),
             ),

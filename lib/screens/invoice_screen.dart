@@ -20,6 +20,7 @@ import '../state/order_flow_controller.dart';
 import '../services/trace_log.dart';
 import '../state/store_config_service.dart';
 import '../utils/locale_name.dart';
+import '../utils/quantity.dart';
 
 enum _Phase { loading, loaded, paying, waiting, paid, cancelled }
 
@@ -1312,7 +1313,7 @@ class _CollapsibleItemsState extends State<_CollapsibleItems> {
                       ),
                     ),
                     Text(
-                      '×${item.quantity}',
+                      '×${formatQuantity(item.quantity)}',
                       style: TextStyle(color: scheme.outline, fontSize: 13),
                     ),
                     const SizedBox(width: 12),

@@ -9,6 +9,7 @@ import '../services/api_client.dart';
 import '../state/auth_service.dart';
 import '../state/locale_service.dart';
 import '../state/order_flow_controller.dart';
+import '../utils/scan_actions.dart';
 import '../state/store_config_service.dart';
 import '../utils/locale_name.dart';
 import '../widgets/product_image.dart';
@@ -84,9 +85,14 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   /// A cashier taps a result to put it straight into the cart.
-  void _showSheet(Product product) {
-    context.read<OrderFlowController>().addProduct(product);
-    Navigator.of(context).pop();
+  Future<void> _showSheet(Product product) async {
+    final flow = context.read<OrderFlowController>();
+    final nav = Navigator.of(context);
+    // Weighed goods ask for the weight first; cancelling stays on the search.
+    final before = flow.cart.fold<double>(0, (s, c) => s + c.quantity);
+    await flow.addProduct(product, askWeight: (p) => askWeightFor(context, p));
+    final after = flow.cart.fold<double>(0, (s, c) => s + c.quantity);
+    if (after != before) nav.pop();
   }
 
   @override
@@ -192,7 +198,7 @@ class _SearchScreenState extends State<SearchScreen> {
         final product = _results[i];
         final qty = flow.cart
             .where((c) => c.productId == product.id)
-            .fold(0, (s, c) => s + c.quantity);
+            .fold<double>(0, (s, c) => s + c.quantity);
         final name = localeName(product.name, lang);
         final price = _fmtPrice(product.price, currency);
         return GestureDetector(
@@ -214,15 +220,26 @@ class _SearchScreenState extends State<SearchScreen> {
                     Positioned(
                       bottom: 6,
                       right: 6,
-                      child: QuantityStepper(
-                        qty: qty,
-                        onAdd: product.active ? () => flow.addProduct(product) : null,
-                        onRemove: qty > 0
-                            ? () => flow.updateQuantity(product.id, qty - 1)
-                            : null,
-                        active: product.active,
-                        size: 28,
-                      ),
+                      child: product.soldByWeight
+                          // Weighed goods: ask for the weight (no +/-).
+                          ? IconButton.filled(
+                              icon: const Icon(Icons.scale_outlined, size: 18),
+                              onPressed: product.active
+                                  ? () => flow.addProduct(product,
+                                      askWeight: (p) => askWeightFor(context, p))
+                                  : null,
+                            )
+                          : QuantityStepper(
+                              qty: qty.round(),
+                              onAdd: product.active
+                                  ? () => flow.addProduct(product)
+                                  : null,
+                              onRemove: qty > 0
+                                  ? () => flow.updateQuantity(product.id, qty - 1)
+                                  : null,
+                              active: product.active,
+                              size: 28,
+                            ),
                     ),
                   ],
                 ),

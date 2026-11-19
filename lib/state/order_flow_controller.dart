@@ -11,10 +11,15 @@ import '../models/product.dart';
 import '../services/api_client.dart';
 import '../services/api_exceptions.dart';
 import '../services/scan_sound_service.dart';
+import '../utils/quantity.dart';
 import 'auth_service.dart';
 import 'store_config_service.dart';
 
 const _uuid = Uuid();
+
+/// Asked when a product sold by weight is added: how much does it weigh?
+/// Returns the weight in kg, or null if the cashier cancelled.
+typedef WeightPrompt = Future<double?> Function(Product product);
 
 /// Single source of truth for "where the customer is in the order", from
 /// first scan through paid receipt. Mirrors FRONTEND_CONTEXT.md's flow
@@ -90,20 +95,17 @@ class OrderFlowController extends ChangeNotifier {
   /// waiting on two sequential network calls, not one). The add itself is
   /// reflected immediately via notifyListeners(); price/quote catches up
   /// in the background and lands whenever it lands.
-  Future<Product> scanBarcode(String barcode) async {
+  Future<Product?> scanBarcode(String barcode, {WeightPrompt? askWeight}) async {
     final storeId = storeConfigService.storeId;
     if (storeId == null) throw StateError('No store configured');
+    final Product product;
     _setBusy(true);
     try {
-      final product = await _api.getProductByBarcode(barcode, storeId);
-      _addOrIncrement(product);
-      notifyListeners();
-      unawaited(_refreshQuote());
-      return product;
+      product = await _api.getProductByBarcode(barcode, storeId);
     } on ProductNotFoundException {
       // Same chokepoint reasoning as the success sound in _addOrIncrement:
-      // every caller (real scanner, simulator, camera scan) goes through
-      // scanBarcode, so the failure sound belongs here, not per-caller.
+      // every caller (real scanner, camera scan) goes through scanBarcode,
+      // so the failure sound belongs here, not per-caller.
       ScanSoundService.playFailure();
       rethrow;
     } on ProductNotSellableException {
@@ -112,22 +114,40 @@ class OrderFlowController extends ChangeNotifier {
     } finally {
       _setBusy(false);
     }
+    // Weighed goods need the cashier's weight first (not busy while asking).
+    final qty = await _quantityFor(product, askWeight);
+    if (qty == null) return null; // cancelled
+    _addOrIncrement(product, qty);
+    notifyListeners();
+    unawaited(_refreshQuote());
+    return product;
+  }
+
+  /// 1 for pieces; for weighed goods whatever the cashier says (null =
+  /// cancelled). With no prompt available, 1 kg.
+  Future<double?> _quantityFor(Product product, WeightPrompt? ask) async {
+    if (!product.soldByWeight) return 1;
+    if (ask == null) return 1;
+    final q = await ask(product);
+    return q == null ? null : roundQuantity(q);
   }
 
   /// Single chokepoint for every "item entered the cart" path — scan,
   /// manual add from Browse/Search/Product Detail, and the simulator's
   /// fake scan. The success sound fires here, not per-caller, so it never
   /// has to be re-wired when a new add-to-cart entry point shows up.
-  void _addOrIncrement(Product product) {
+  void _addOrIncrement(Product product, [double qty = 1]) {
     final existing = cart.where((c) => c.productId == product.id);
     if (existing.isNotEmpty) {
-      existing.first.quantity += 1;
+      // More of the same: another piece, or more weight on the same line.
+      existing.first.quantity = roundQuantity(existing.first.quantity + qty);
     } else {
       cart.add(CartItem(
           productId: product.id,
           name: product.name,
-          quantity: 1,
-          imageResourceId: product.imageResourceId));
+          quantity: qty,
+          imageResourceId: product.imageResourceId,
+          soldByWeight: product.soldByWeight));
     }
     ScanSoundService.playSuccess();
     lastTouchedProductId = product.id;
@@ -138,15 +158,18 @@ class OrderFlowController extends ChangeNotifier {
   /// doesn't need scanBarcode's redundant network round-trip. Same
   /// immediate-add-then-background-quote shape as scanBarcode, for the
   /// same reason (don't block the "added" feedback on a second call).
-  void addProduct(Product product) {
-    _addOrIncrement(product);
+  Future<void> addProduct(Product product, {WeightPrompt? askWeight}) async {
+    final qty = await _quantityFor(product, askWeight);
+    if (qty == null) return; // the cashier cancelled the weight
+    _addOrIncrement(product, qty);
     notifyListeners();
     unawaited(_refreshQuote());
   }
 
   // ---- Cart ------------------------------------------------------------
 
-  Future<void> updateQuantity(int productId, int quantity) async {
+  Future<void> updateQuantity(int productId, double quantity) async {
+    quantity = roundQuantity(quantity);
     if (quantity <= 0) {
       cart.removeWhere((c) => c.productId == productId);
     } else {
@@ -266,7 +289,8 @@ class OrderFlowController extends ChangeNotifier {
               productId: c.productId,
               name: c.name,
               quantity: c.quantity,
-              imageResourceId: c.imageResourceId)
+              imageResourceId: c.imageResourceId,
+              soldByWeight: c.soldByWeight)
       ];
       _checkedOutCoupon = couponCode;
       cart.clear();

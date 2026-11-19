@@ -18,7 +18,9 @@ import '../state/store_config_service.dart';
 import '../utils/money.dart';
 import '../utils/scan_actions.dart';
 import '../widgets/cart_line_tile.dart';
+import '../utils/locale_name.dart';
 import '../widgets/manual_code_dialog.dart';
+import '../widgets/weight_dialog.dart';
 
 class CartScreen extends StatefulWidget {
   const CartScreen({super.key});
@@ -211,9 +213,19 @@ class _CartScreenState extends State<CartScreen> {
   }
 
   /// Typed quantity for a line (tap the number on the stepper).
-  Future<void> _editQuantity(int productId, int current) async {
+  Future<void> _editQuantity(int productId, double current) async {
     final l10n = AppLocalizations.of(context)!;
-    final controller = TextEditingController(text: '$current');
+    final item = _flow.cart.firstWhere((c) => c.productId == productId);
+    if (item.soldByWeight) {
+      // A weight: decimals allowed, typed in kg.
+      final w = await showWeightDialog(context,
+          productName: localeName(
+              item.name, localeService.locale.languageCode),
+          initial: current);
+      if (w != null) await _flow.updateQuantity(productId, w);
+      return;
+    }
+    final controller = TextEditingController(text: '${current.round()}');
     controller.selection =
         TextSelection(baseOffset: 0, extentOffset: controller.text.length);
     final flow = context.read<OrderFlowController>();
@@ -253,7 +265,7 @@ class _CartScreenState extends State<CartScreen> {
         );
       },
     );
-    if (entered != null) await flow.updateQuantity(productId, entered);
+    if (entered != null) await flow.updateQuantity(productId, entered.toDouble());
   }
 
   /// Signs the cashier out and returns to the sign-in screen. The cart is

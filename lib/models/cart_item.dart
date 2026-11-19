@@ -1,5 +1,5 @@
-/// A line in the in-memory cart. Deliberately has no price on it — price is
-/// always what the last /quote response said, never computed on-device.
+import '../utils/quantity.dart';
+
 class CartItem {
   final int productId;
   // Bilingual, like Product.name ({"ar": "...", "en": "..."}) — resolved
@@ -8,17 +8,23 @@ class CartItem {
   // couldn't re-resolve a name that was never kept.
   final Map<String, dynamic> name;
   final int? imageResourceId;
-  int quantity;
+
+  /// Whole pieces, or kilograms (up to 3 decimals) when [soldByWeight].
+  double quantity;
+
+  /// Weighed goods: the quantity is a weight the cashier enters, not a count.
+  final bool soldByWeight;
 
   CartItem({
     required this.productId,
     required this.name,
-    required this.quantity,
+    required num quantity,
     this.imageResourceId,
-  });
+    this.soldByWeight = false,
+  }) : quantity = quantity.toDouble();
 
   Map<String, dynamic> toOrderLine() => {
         'productId': productId,
-        'quantity': quantity,
+        'quantity': orderQuantity(quantity),
       };
 }

@@ -39,7 +39,7 @@ class AppliedCoupon {
 class QuoteLine {
   final int productId;
   final Map<String, dynamic> name; // {"ar": "...", "en": "..."}
-  final int quantity;
+  final double quantity;
   final double unitPrice;
   final double lineTotal;
 
@@ -61,7 +61,7 @@ class QuoteLine {
   factory QuoteLine.fromJson(Map<String, dynamic> json) => QuoteLine(
         productId: json['productId'] as int,
         name: (json['name'] as Map<String, dynamic>?) ?? {},
-        quantity: json['quantity'] as int,
+        quantity: (json['quantity'] as num).toDouble(),
         unitPrice: (json['unitPrice'] as num).toDouble(),
         lineTotal: (json['lineTotal'] as num).toDouble(),
         discountAmount: (json['discountAmount'] as num?)?.toDouble() ?? 0.0,

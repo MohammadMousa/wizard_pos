@@ -17,6 +17,7 @@ import 'package:wizard_pos/services/local_prefs.dart';
 import 'package:wizard_pos/state/auth_service.dart';
 import 'package:wizard_pos/state/order_flow_controller.dart';
 import 'package:wizard_pos/state/store_config_service.dart';
+import 'package:wizard_pos/utils/quantity.dart';
 
 Map<String, dynamic> orderJson(String status) => {
       'orderId': 'o1',
@@ -324,7 +325,7 @@ void main() {
 
     expect(fake.cancelled, [id]);
     expect(
-        flow.cart.map((c) => '${c.productId}x${c.quantity}'), ['7x3', '8x1']);
+        flow.cart.map((c) => '${c.productId}x${formatQuantity(c.quantity)}'), ['7x3', '8x1']);
     expect(flow.couponCode, 'WELCOME');
     expect(flow.orderId, isNull);
     expect(flow.order, isNull);
