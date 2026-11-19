@@ -15,7 +15,9 @@ import '../state/locale_service.dart';
 import '../state/order_flow_controller.dart';
 import '../state/store_config_service.dart';
 import '../utils/money.dart';
+import '../utils/scan_actions.dart';
 import '../widgets/cart_line_tile.dart';
+import '../widgets/manual_code_dialog.dart';
 
 class CartScreen extends StatefulWidget {
   const CartScreen({super.key});
@@ -185,9 +187,67 @@ class _CartScreenState extends State<CartScreen> {
     );
     // Not disposed here: the sheet is still animating out and uses them.
     if (code == null || code.trim().isEmpty || !mounted) return;
-    final rejected = await context.read<OrderFlowController>().applyCoupon(code);
+    final rejected =
+        await context.read<OrderFlowController>().applyCoupon(code);
     if (!mounted) return;
-    _snack(rejected == null ? l10n.couponAppliedMessage : _couponMessage(rejected));
+    _snack(rejected == null
+        ? l10n.couponAppliedMessage
+        : _couponMessage(rejected));
+  }
+
+  /// Typed barcode (no scanner, or a label that will not scan).
+  Future<void> _enterBarcode() async {
+    final l10n = AppLocalizations.of(context)!;
+    final code =
+        await showManualCodeDialog(context, title: l10n.saleEnterBarcode);
+    if (code == null || code.isEmpty || !mounted) return;
+    await addScannedBarcodeToCart(context, code);
+  }
+
+  /// Typed quantity for a line (tap the number on the stepper).
+  Future<void> _editQuantity(int productId, int current) async {
+    final l10n = AppLocalizations.of(context)!;
+    final controller = TextEditingController(text: '$current');
+    controller.selection =
+        TextSelection(baseOffset: 0, extentOffset: controller.text.length);
+    final flow = context.read<OrderFlowController>();
+    final entered = await showDialog<int>(
+      context: context,
+      builder: (ctx) {
+        String? error;
+        return StatefulBuilder(
+          builder: (ctx, setLocal) {
+            void submit() {
+              final q = int.tryParse(controller.text.trim());
+              if (q == null || q < 1 || q > 9999) {
+                setLocal(() => error = l10n.saleQuantityInvalid);
+                return;
+              }
+              Navigator.of(ctx).pop(q);
+            }
+
+            return AlertDialog(
+              title: Text(l10n.saleQuantityTitle),
+              content: TextField(
+                controller: controller,
+                autofocus: true,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(errorText: error),
+                onSubmitted: (_) => submit(),
+              ),
+              actions: [
+                TextButton(
+                    onPressed: () => Navigator.of(ctx).pop(),
+                    child: Text(l10n.commonCancel)),
+                FilledButton(
+                    onPressed: submit, child: Text(l10n.saleQuantitySet)),
+              ],
+            );
+          },
+        );
+      },
+    );
+    if (entered != null) await flow.updateQuantity(productId, entered);
   }
 
   /// Signs the cashier out and returns to the sign-in screen. The cart is
@@ -227,8 +287,8 @@ class _CartScreenState extends State<CartScreen> {
     final flow = context.watch<OrderFlowController>();
     final quote = flow.quote;
     final l10n = AppLocalizations.of(context)!;
-    final currency = context.watch<StoreConfigService>().storeCurrency
-        ?? flow.order?.currency;
+    final currency = context.watch<StoreConfigService>().storeCurrency ??
+        flow.order?.currency;
 
     return Scaffold(
       appBar: AppBar(
@@ -242,6 +302,11 @@ class _CartScreenState extends State<CartScreen> {
           ],
         ),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.keyboard_outlined),
+            tooltip: l10n.saleEnterBarcode,
+            onPressed: _enterBarcode,
+          ),
           IconButton(
             icon: const Icon(Icons.search),
             tooltip: l10n.searchTitle,
@@ -270,18 +335,21 @@ class _CartScreenState extends State<CartScreen> {
           ),
         ],
       ),
-      body: GestureDetector(
-        behavior: HitTestBehavior.translucent,
-        child: Column(
-        children: [
-          if (flow.lastError != null)
-            Container(
-              width: double.infinity,
-              color: Colors.red.shade50,
-              padding: const EdgeInsets.all(12),
-              child: Text(flow.lastError!, style: const TextStyle(color: Colors.red)),
-            ),
-          Expanded(
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          // A laptop or all-in-one terminal: items on the left, totals and
+          // the Pay button always visible on the right.
+          final wide = constraints.maxWidth >= 900;
+          final Widget errorBanner = flow.lastError != null
+              ? Container(
+                  width: double.infinity,
+                  color: Colors.red.shade50,
+                  padding: const EdgeInsets.all(12),
+                  child: Text(flow.lastError!,
+                      style: const TextStyle(color: Colors.red)),
+                )
+              : const SizedBox.shrink();
+          final Widget listArea = Expanded(
             child: flow.cart.isEmpty
                 ? Center(
                     child: Padding(
@@ -290,7 +358,8 @@ class _CartScreenState extends State<CartScreen> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(Icons.shopping_cart_outlined,
-                              size: 72, color: Theme.of(context).colorScheme.outline),
+                              size: 72,
+                              color: Theme.of(context).colorScheme.outline),
                           const SizedBox(height: 16),
                           Text(
                             l10n.cartEmptyTitle,
@@ -299,7 +368,8 @@ class _CartScreenState extends State<CartScreen> {
                           const SizedBox(height: 6),
                           Text(
                             l10n.cartEmptySubtitle,
-                            style: TextStyle(color: Theme.of(context).colorScheme.outline),
+                            style: TextStyle(
+                                color: Theme.of(context).colorScheme.outline),
                           ),
                           const SizedBox(height: 20),
                           OutlinedButton.icon(
@@ -314,14 +384,18 @@ class _CartScreenState extends State<CartScreen> {
                   )
                 : ListView.builder(
                     controller: _scrollController,
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                     itemCount: flow.cart.length,
                     itemBuilder: (context, i) {
                       final item = flow.cart[i];
                       QuoteLine? line;
                       if (quote != null) {
                         for (final l in quote.items) {
-                          if (l.productId == item.productId) { line = l; break; }
+                          if (l.productId == item.productId) {
+                            line = l;
+                            break;
+                          }
                         }
                       }
                       final controller = context.read<OrderFlowController>();
@@ -332,7 +406,10 @@ class _CartScreenState extends State<CartScreen> {
                         curve: Curves.easeOut,
                         decoration: BoxDecoration(
                           color: flashing
-                              ? Theme.of(context).colorScheme.primaryContainer.withValues(alpha: 0.55)
+                              ? Theme.of(context)
+                                  .colorScheme
+                                  .primaryContainer
+                                  .withValues(alpha: 0.55)
                               : Colors.transparent,
                           borderRadius: BorderRadius.circular(12),
                         ),
@@ -343,12 +420,14 @@ class _CartScreenState extends State<CartScreen> {
                           onQuantityChanged: (q) =>
                               controller.updateQuantity(item.productId, q),
                           onRemove: () => controller.removeItem(item.productId),
+                          onEditQuantity: () =>
+                              _editQuantity(item.productId, item.quantity),
                         ),
                       );
                     },
                   ),
-          ),
-          _CartSummaryCard(
+          );
+          final Widget summary = _CartSummaryCard(
             subtotal: quote?.subtotal ?? 0.0,
             tax: quote?.tax ?? 0.0,
             total: quote?.total ?? 0.0,
@@ -366,7 +445,8 @@ class _CartScreenState extends State<CartScreen> {
             // round buttons stay on screen with an empty cart (dimmed) so the
             // panel never changes shape.
             onCoupon: flow.cart.isNotEmpty ? _openCouponSheet : null,
-            onRemoveCoupon: () => context.read<OrderFlowController>().removeCoupon(),
+            onRemoveCoupon: () =>
+                context.read<OrderFlowController>().removeCoupon(),
             onClear: flow.cart.isEmpty
                 ? null
                 : () {
@@ -377,9 +457,26 @@ class _CartScreenState extends State<CartScreen> {
             // flow goes straight to payment.
             checkoutLabel: l10n.checkoutButton,
             onCheckout: _payInCart,
-          ),
-        ],
-        ),
+            initiallyExpanded: wide,
+          );
+          return GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            child: wide
+                ? Row(
+                    children: [
+                      Expanded(
+                        child: Column(children: [errorBanner, listArea]),
+                      ),
+                      SizedBox(
+                        width: 460,
+                        child: Align(
+                            alignment: Alignment.bottomCenter, child: summary),
+                      ),
+                    ],
+                  )
+                : Column(children: [errorBanner, listArea, summary]),
+          );
+        },
       ),
     );
   }
@@ -404,6 +501,7 @@ class _CartSummaryCard extends StatefulWidget {
   final VoidCallback? onClear;
   final VoidCallback onCheckout;
   final String checkoutLabel;
+  final bool initiallyExpanded;
 
   const _CartSummaryCard({
     required this.subtotal,
@@ -420,6 +518,7 @@ class _CartSummaryCard extends StatefulWidget {
     required this.onClear,
     required this.onCheckout,
     required this.checkoutLabel,
+    this.initiallyExpanded = false,
   });
 
   @override
@@ -427,7 +526,7 @@ class _CartSummaryCard extends StatefulWidget {
 }
 
 class _CartSummaryCardState extends State<_CartSummaryCard> {
-  bool _expanded = false;
+  late bool _expanded = widget.initiallyExpanded;
 
   // Wide/landscape screens: the card stops growing past this and centers
   // instead, so the header and buttons don't stretch edge-to-edge forever.
@@ -464,8 +563,9 @@ class _CartSummaryCardState extends State<_CartSummaryCard> {
     final coupon = widget.coupon;
     // The coupon's share is already inside the total discount; show the
     // offers' part and the coupon's part as separate rows.
-    final offersDiscount =
-        coupon == null ? widget.discount : widget.discount - coupon.discountAmount;
+    final offersDiscount = coupon == null
+        ? widget.discount
+        : widget.discount - coupon.discountAmount;
 
     return Center(
       child: ConstrainedBox(
@@ -475,19 +575,23 @@ class _CartSummaryCardState extends State<_CartSummaryCard> {
           child: Card(
             elevation: 0,
             color: scheme.surfaceContainerHighest.withValues(alpha: 0.4),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             clipBehavior: Clip.antiAlias,
             child: Column(
               children: [
                 InkWell(
                   onTap: () => setState(() => _expanded = !_expanded),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 14),
                     child: Row(
                       children: [
                         Text(
                           l10n.cartTotal,
-                          style: TextStyle(color: scheme.outline, fontWeight: FontWeight.w600),
+                          style: TextStyle(
+                              color: scheme.outline,
+                              fontWeight: FontWeight.w600),
                         ),
                         const Spacer(),
                         Text(
@@ -562,9 +666,11 @@ class _CartSummaryCardState extends State<_CartSummaryCard> {
                           ),
                           const SizedBox(height: 4),
                         ],
-                        _SummaryRow(l10n.cartSubtotal, widget.subtotal, currency: widget.currency),
+                        _SummaryRow(l10n.cartSubtotal, widget.subtotal,
+                            currency: widget.currency),
                         const SizedBox(height: 4),
-                        _SummaryRow(l10n.cartTax, widget.tax, currency: widget.currency),
+                        _SummaryRow(l10n.cartTax, widget.tax,
+                            currency: widget.currency),
                       ],
                     ),
                   ),
@@ -605,7 +711,8 @@ class _CartSummaryCardState extends State<_CartSummaryCard> {
                               shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(10)),
                             ),
-                            onPressed: widget.canCheckout ? widget.onCheckout : null,
+                            onPressed:
+                                widget.canCheckout ? widget.onCheckout : null,
                             child: Text(
                               widget.checkoutLabel,
                               style: const TextStyle(
@@ -644,15 +751,16 @@ class _SummaryRow extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(label, style: TextStyle(color: Theme.of(context).colorScheme.outline)),
-        Text(_fmt(value, currency), style: const TextStyle(fontWeight: FontWeight.w600)),
+        Text(label,
+            style: TextStyle(color: Theme.of(context).colorScheme.outline)),
+        Text(_fmt(value, currency),
+            style: const TextStyle(fontWeight: FontWeight.w600)),
       ],
     );
   }
 }
 
 String _fmt(double amount, String? currency) => formatMoney(amount, currency);
-
 
 /// A coupon QR normally carries `coupon=CODE`; anything else scanned from the
 /// coupon scanner is taken whole as the code.

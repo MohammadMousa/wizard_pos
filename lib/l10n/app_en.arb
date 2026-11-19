@@ -20,7 +20,7 @@
   "cartBeforeDiscount": "Before Discount",
   "cartZeroDueHint": "Add more items to benefit from the offer",
   "cartTotal": "Total",
-  "checkoutButton": "Buy & Pay",
+  "checkoutButton": "Pay",
   "devicePinDialogTitle": "Device Settings",
   "devicePinSignedInAs": "Signed in as",
   "devicePinLabel": "Enter device PIN",
@@ -372,6 +372,19 @@
   "@terminalSummary": {
     "placeholders": {
       "terminalId": {
+        "type": "int"
+      }
+    }
+  },
+  "saleEnterBarcode": "Enter barcode",
+  "saleAddCode": "Add",
+  "saleQuantityTitle": "Quantity",
+  "saleQuantitySet": "Set",
+  "saleQuantityInvalid": "Enter a whole number from 1 to 9999",
+  "saleItemsCount": "{count} items",
+  "@saleItemsCount": {
+    "placeholders": {
+      "count": {
         "type": "int"
       }
     }

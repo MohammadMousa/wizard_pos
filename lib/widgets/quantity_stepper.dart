@@ -12,6 +12,10 @@ class QuantityStepper extends StatelessWidget {
   final int qty;
   final VoidCallback? onAdd;
   final VoidCallback? onRemove;
+
+  /// Tapping the number opens a typed-quantity entry (a cashier selling 24
+  /// of something does not tap + 24 times).
+  final VoidCallback? onEditQty;
   final bool active;
   final double size;
   final bool fullWidth;
@@ -21,6 +25,7 @@ class QuantityStepper extends StatelessWidget {
     required this.qty,
     required this.onAdd,
     required this.onRemove,
+    this.onEditQty,
     this.active = true,
     this.size = 32,
     this.fullWidth = false,
@@ -90,12 +95,15 @@ class QuantityStepper extends StatelessWidget {
             ),
             Padding(
               padding: EdgeInsets.symmetric(horizontal: size * 0.28),
-              child: Text(
-                '$qty',
-                style: TextStyle(
-                  fontSize: size * 0.44,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.grey[800],
+              child: GestureDetector(
+                onTap: onEditQty,
+                child: Text(
+                  '$qty',
+                  style: TextStyle(
+                    fontSize: size * 0.44,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.grey[800],
+                  ),
                 ),
               ),
             ),

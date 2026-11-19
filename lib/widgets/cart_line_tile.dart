@@ -21,6 +21,7 @@ class CartLineTile extends StatelessWidget {
   final String? currency;
   final ValueChanged<int> onQuantityChanged;
   final VoidCallback onRemove;
+  final VoidCallback? onEditQuantity;
 
   const CartLineTile({
     super.key,
@@ -29,6 +30,7 @@ class CartLineTile extends StatelessWidget {
     this.currency,
     required this.onQuantityChanged,
     required this.onRemove,
+    this.onEditQuantity,
   });
 
   @override
@@ -103,6 +105,7 @@ class CartLineTile extends StatelessWidget {
                     qty: item.quantity,
                     onAdd: () => onQuantityChanged(item.quantity + 1),
                     onRemove: () => onQuantityChanged(item.quantity - 1),
+                    onEditQty: onEditQuantity,
                     size: 30,
                   ),
                 ],

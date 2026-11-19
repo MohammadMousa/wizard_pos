@@ -221,7 +221,7 @@ abstract class AppLocalizations {
   /// No description provided for @checkoutButton.
   ///
   /// In en, this message translates to:
-  /// **'Buy & Pay'**
+  /// **'Pay'**
   String get checkoutButton;
 
   /// No description provided for @devicePinDialogTitle.
@@ -1747,6 +1747,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Ask your administrator for these numbers. The terminal is this device; the cashier signs in separately.'**
   String get terminalSetupHint;
+
+  /// No description provided for @saleEnterBarcode.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter barcode'**
+  String get saleEnterBarcode;
+
+  /// No description provided for @saleAddCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get saleAddCode;
+
+  /// No description provided for @saleQuantityTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity'**
+  String get saleQuantityTitle;
+
+  /// No description provided for @saleQuantitySet.
+  ///
+  /// In en, this message translates to:
+  /// **'Set'**
+  String get saleQuantitySet;
+
+  /// No description provided for @saleQuantityInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a whole number from 1 to 9999'**
+  String get saleQuantityInvalid;
+
+  /// No description provided for @saleItemsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} items'**
+  String saleItemsCount(int count);
 }
 
 class _AppLocalizationsDelegate

@@ -70,7 +70,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cartTotal => 'Total';
 
   @override
-  String get checkoutButton => 'Buy & Pay';
+  String get checkoutButton => 'Pay';
 
   @override
   String get devicePinDialogTitle => 'Device Settings';
@@ -883,4 +883,24 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get terminalSetupHint =>
       'Ask your administrator for these numbers. The terminal is this device; the cashier signs in separately.';
+
+  @override
+  String get saleEnterBarcode => 'Enter barcode';
+
+  @override
+  String get saleAddCode => 'Add';
+
+  @override
+  String get saleQuantityTitle => 'Quantity';
+
+  @override
+  String get saleQuantitySet => 'Set';
+
+  @override
+  String get saleQuantityInvalid => 'Enter a whole number from 1 to 9999';
+
+  @override
+  String saleItemsCount(int count) {
+    return '$count items';
+  }
 }

@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 
-/// Returns the entered code, or null if cancelled. Caller decides what to
-/// do with it (cache it, fire it immediately, or both).
+import '../l10n/generated/app_localizations.dart';
+
+/// Asks the cashier to type a barcode by hand (a damaged label, or no
+/// scanner). Returns the entered code, or null if cancelled.
 Future<String?> showManualCodeDialog(
   BuildContext context, {
   required String title,
 }) {
   final controller = TextEditingController();
+  final l10n = AppLocalizations.of(context)!;
   return showDialog<String>(
     context: context,
     builder: (context) => AlertDialog(
@@ -14,17 +17,18 @@ Future<String?> showManualCodeDialog(
       content: TextField(
         controller: controller,
         autofocus: true,
-        decoration: const InputDecoration(hintText: 'Enter code'),
+        keyboardType: TextInputType.text,
+        decoration: InputDecoration(hintText: l10n.saleEnterBarcode),
         onSubmitted: (value) => Navigator.of(context).pop(value.trim()),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(l10n.commonCancel),
         ),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(controller.text.trim()),
-          child: const Text('Set & Fire'),
+          child: Text(l10n.saleAddCode),
         ),
       ],
     ),

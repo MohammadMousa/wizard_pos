@@ -20,7 +20,7 @@
   "cartBeforeDiscount": "قبل الخصم",
   "cartZeroDueHint": "أضف المزيد من المنتجات للاستفادة من العرض",
   "cartTotal": "الإجمالي",
-  "checkoutButton": "الشراء والدفع",
+  "checkoutButton": "ادفع",
   "devicePinDialogTitle": "إعدادات الجهاز",
   "devicePinSignedInAs": "تم الدخول باسم",
   "devicePinLabel": "أدخل رمز PIN الخاص بالجهاز",
@@ -361,5 +361,18 @@
   "terminalSave": "حفظ الجهاز",
   "terminalSaved": "تم حفظ الجهاز",
   "terminalInvalid": "أدخل أرقامًا صحيحة في الحقلين",
-  "terminalSetupHint": "اطلب هذه الأرقام من المسؤول. الجهاز هو هذا الجهاز؛ والكاشير يسجّل الدخول بشكل منفصل."
+  "terminalSetupHint": "اطلب هذه الأرقام من المسؤول. الجهاز هو هذا الجهاز؛ والكاشير يسجّل الدخول بشكل منفصل.",
+  "saleEnterBarcode": "أدخل الباركود",
+  "saleAddCode": "إضافة",
+  "saleQuantityTitle": "الكمية",
+  "saleQuantitySet": "تعيين",
+  "saleQuantityInvalid": "أدخل رقمًا صحيحًا من 1 إلى 9999",
+  "saleItemsCount": "{count} أصناف",
+  "@saleItemsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

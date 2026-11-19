@@ -70,7 +70,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get cartTotal => 'الإجمالي';
 
   @override
-  String get checkoutButton => 'الشراء والدفع';
+  String get checkoutButton => 'ادفع';
 
   @override
   String get devicePinDialogTitle => 'إعدادات الجهاز';
@@ -880,4 +880,24 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get terminalSetupHint =>
       'اطلب هذه الأرقام من المسؤول. الجهاز هو هذا الجهاز؛ والكاشير يسجّل الدخول بشكل منفصل.';
+
+  @override
+  String get saleEnterBarcode => 'أدخل الباركود';
+
+  @override
+  String get saleAddCode => 'إضافة';
+
+  @override
+  String get saleQuantityTitle => 'الكمية';
+
+  @override
+  String get saleQuantitySet => 'تعيين';
+
+  @override
+  String get saleQuantityInvalid => 'أدخل رقمًا صحيحًا من 1 إلى 9999';
+
+  @override
+  String saleItemsCount(int count) {
+    return '$count أصناف';
+  }
 }
