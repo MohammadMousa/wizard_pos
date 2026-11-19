@@ -1,12 +1,12 @@
 /// A payment method available to a store in a given mode.
-/// provider: REDIRECT (external URL, browser launch), TERMINAL (POS reader),
-///           SIMULATED (dev mock). The QR-based kinds belong to the kiosk app.
+/// provider: CASH (taken at the till), REDIRECT (external URL, browser
+///           launch), TERMINAL (POS reader), SIMULATED (dev mock).
 /// offlineCapable: TERMINAL = true (POS has own connectivity), REDIRECT = false, SIMULATED = true
 class PaymentMethod {
   final int id;
   final String key;
   final Map<String, dynamic>? displayName;
-  final String provider; // REDIRECT | TERMINAL | SIMULATED
+  final String provider; // CASH | REDIRECT | TERMINAL | SIMULATED
   final bool offlineCapable;
   final int sortOrder;
 

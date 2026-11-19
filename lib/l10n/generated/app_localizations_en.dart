@@ -903,4 +903,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String saleItemsCount(int count) {
     return '$count items';
   }
+
+  @override
+  String get cashTitle => 'Cash payment';
+
+  @override
+  String get cashTotalDue => 'Total due';
+
+  @override
+  String get cashReceived => 'Cash received';
+
+  @override
+  String get cashChange => 'Change';
+
+  @override
+  String get cashExact => 'Exact';
+
+  @override
+  String get cashConfirm => 'Take payment';
+
+  @override
+  String get cashShort => 'Less than the total';
+
+  @override
+  String get cashChangeDueTitle => 'Change due';
+
+  @override
+  String cashChangeDueBody(String amount) {
+    return 'Give the customer $amount';
+  }
 }

@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../screens/cart_screen.dart';
 import '../screens/invoice_screen.dart';
 import '../screens/login_screen.dart';
-import '../screens/pay_screen.dart';
 import '../screens/search_screen.dart';
 import '../screens/settings_screen.dart';
 import '../screens/success_screen.dart';
@@ -66,7 +65,6 @@ class Routes {
   static const home = '/';
   static const login = '/login';
   static const invoice = '/invoice';
-  static const pay = '/pay';
   static const success = '/success';
   static const settings = '/settings';
   static const search = '/search';
@@ -104,9 +102,6 @@ Route<dynamic> onGenerateRoute(RouteSettings settings) {
         page = orderId != null
             ? InvoiceScreen(orderId: orderId)
             : const CartScreen();
-        break;
-      case Routes.pay:
-        page = const PayScreen();
         break;
       case Routes.success:
         page = const SuccessScreen();

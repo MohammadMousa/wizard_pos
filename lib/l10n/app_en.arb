@@ -388,5 +388,21 @@
         "type": "int"
       }
     }
+  },
+  "cashTitle": "Cash payment",
+  "cashTotalDue": "Total due",
+  "cashReceived": "Cash received",
+  "cashChange": "Change",
+  "cashExact": "Exact",
+  "cashConfirm": "Take payment",
+  "cashShort": "Less than the total",
+  "cashChangeDueTitle": "Change due",
+  "cashChangeDueBody": "Give the customer {amount}",
+  "@cashChangeDueBody": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
   }
 }

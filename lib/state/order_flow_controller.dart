@@ -287,6 +287,27 @@ class OrderFlowController extends ChangeNotifier {
     }
   }
 
+  /// Takes a cash payment: [tendered] is what the customer handed over (the
+  /// server refuses less than the total and works out the change).
+  Future<PayResult> payCash(double tendered) async {
+    if (orderId == null) {
+      throw StateError('payCash() called before checkout()');
+    }
+    _setBusy(true);
+    try {
+      lastPayResult =
+          await _api.pay(orderId!, method: 'cash', tendered: tendered);
+      order = lastPayResult!.order;
+      lastError = null;
+      return lastPayResult!;
+    } on ApiException catch (e) {
+      lastError = e.message;
+      rethrow;
+    } finally {
+      _setBusy(false);
+    }
+  }
+
   Future<WahaOrder> refreshOrder() async {
     if (orderId == null) {
       throw StateError('refreshOrder() called before checkout()');

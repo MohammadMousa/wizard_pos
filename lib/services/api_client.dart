@@ -544,13 +544,16 @@ class ApiClient {
   }
 
   // POST /api/orders/{id}/pay — Kiosk simulated
-  Future<PayResult> pay(String orderId, {String? simulateOutcome}) async {
+  Future<PayResult> pay(String orderId,
+      {String? simulateOutcome, String? method, double? tendered}) async {
     final resp = await _send(
       () => _http.post(
         _uri('/api/orders/$orderId/pay'),
         headers: _headers(),
         body: jsonEncode({
           if (simulateOutcome != null) 'simulateOutcome': simulateOutcome,
+          if (method != null) 'method': method,
+          if (tendered != null) 'tendered': tendered,
         }),
       ),
     );
@@ -560,6 +563,8 @@ class ApiClient {
     final msg = _extractMessage(resp);
     if (resp.statusCode == 404) throw OrderNotFoundException(404, msg);
     if (resp.statusCode == 409) throw OrderAlreadyPaidException(409, msg);
+    // 400: e.g. cash received is less than the total, or cash is not
+    // enabled for this branch — the message says which.
     throw UnknownApiException(resp.statusCode, msg);
   }
 

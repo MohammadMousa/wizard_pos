@@ -374,5 +374,21 @@
         "type": "int"
       }
     }
+  },
+  "cashTitle": "الدفع نقدًا",
+  "cashTotalDue": "المبلغ المطلوب",
+  "cashReceived": "المبلغ المستلم",
+  "cashChange": "الباقي",
+  "cashExact": "المبلغ بالضبط",
+  "cashConfirm": "استلام الدفعة",
+  "cashShort": "أقل من الإجمالي",
+  "cashChangeDueTitle": "الباقي للعميل",
+  "cashChangeDueBody": "أعطِ العميل {amount}",
+  "@cashChangeDueBody": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
   }
 }

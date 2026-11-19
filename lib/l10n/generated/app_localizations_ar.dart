@@ -900,4 +900,33 @@ class AppLocalizationsAr extends AppLocalizations {
   String saleItemsCount(int count) {
     return '$count أصناف';
   }
+
+  @override
+  String get cashTitle => 'الدفع نقدًا';
+
+  @override
+  String get cashTotalDue => 'المبلغ المطلوب';
+
+  @override
+  String get cashReceived => 'المبلغ المستلم';
+
+  @override
+  String get cashChange => 'الباقي';
+
+  @override
+  String get cashExact => 'المبلغ بالضبط';
+
+  @override
+  String get cashConfirm => 'استلام الدفعة';
+
+  @override
+  String get cashShort => 'أقل من الإجمالي';
+
+  @override
+  String get cashChangeDueTitle => 'الباقي للعميل';
+
+  @override
+  String cashChangeDueBody(String amount) {
+    return 'أعطِ العميل $amount';
+  }
 }

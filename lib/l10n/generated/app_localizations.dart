@@ -1783,6 +1783,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} items'**
   String saleItemsCount(int count);
+
+  /// No description provided for @cashTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash payment'**
+  String get cashTitle;
+
+  /// No description provided for @cashTotalDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Total due'**
+  String get cashTotalDue;
+
+  /// No description provided for @cashReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash received'**
+  String get cashReceived;
+
+  /// No description provided for @cashChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get cashChange;
+
+  /// No description provided for @cashExact.
+  ///
+  /// In en, this message translates to:
+  /// **'Exact'**
+  String get cashExact;
+
+  /// No description provided for @cashConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Take payment'**
+  String get cashConfirm;
+
+  /// No description provided for @cashShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Less than the total'**
+  String get cashShort;
+
+  /// No description provided for @cashChangeDueTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change due'**
+  String get cashChangeDueTitle;
+
+  /// No description provided for @cashChangeDueBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Give the customer {amount}'**
+  String cashChangeDueBody(String amount);
 }
 
 class _AppLocalizationsDelegate

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -11,7 +12,10 @@ import '../models/order.dart';
 import '../models/payment_method.dart';
 import '../router/app_router.dart';
 import '../services/api_client.dart';
+import '../services/api_exceptions.dart';
+import '../utils/money.dart';
 import '../state/auth_service.dart';
+import '../widgets/cash_payment_dialog.dart';
 import '../state/locale_service.dart';
 import '../state/order_flow_controller.dart';
 import '../services/trace_log.dart';
@@ -109,9 +113,13 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
       const mode = 'NORMAL';
       final storeId =
           authService.sessionStoreId ?? storeConfigService.storeId;
-      _methods = await context
+      final all = await context
           .read<ApiClient>()
           .getPaymentMethods(mode: mode, storeId: storeId);
+      // The simulated method is a demo mock — a real till never offers it.
+      _methods = kReleaseMode
+          ? all.where((m) => m.provider != 'SIMULATED').toList()
+          : all;
     } catch (_) {
       // Show methods as empty — user will see "no methods" state
     }
@@ -168,6 +176,68 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
       if (mounted) setState(() => _phase = _Phase.loaded);
     } finally {
       flow.setPaymentInProgress(false);
+    }
+  }
+
+  // ── Cash payment ─────────────────────────────────────────────────────────────
+
+  Future<void> _payCash() async {
+    if (_phase == _Phase.paying) return;
+    final order = _order;
+    if (order == null) return;
+    final l10n = AppLocalizations.of(context)!;
+    final tendered = await showCashPaymentDialog(context,
+        total: order.total, currency: order.currency);
+    if (tendered == null || !mounted) return;
+    setState(() => _phase = _Phase.paying);
+    final flow = context.read<OrderFlowController>();
+    try {
+      final result = await flow.payCash(tendered);
+      if (!mounted) return;
+      if (result.paid) {
+        _onPaid(result.order);
+        final change = result.changeDue ?? 0;
+        if (change > 0) {
+          await showDialog<void>(
+            context: context,
+            barrierDismissible: false,
+            builder: (ctx) => AlertDialog(
+              title: Text(l10n.cashChangeDueTitle),
+              content: Text(
+                l10n.cashChangeDueBody(formatMoney(change, order.currency)),
+                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+              ),
+              actions: [
+                FilledButton(
+                    onPressed: () => Navigator.of(ctx).pop(),
+                    child: Text(l10n.commonOk)),
+              ],
+            ),
+          );
+        }
+      } else {
+        setState(() {
+          _phase = _Phase.loaded;
+          _declined = true;
+          _declineDetail = result.detail;
+        });
+      }
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _phase = _Phase.loaded);
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          content: Text(e.message),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: Text(l10n.commonOk))
+          ],
+        ),
+      );
+    } catch (_) {
+      if (mounted) setState(() => _phase = _Phase.loaded);
     }
   }
 
@@ -341,6 +411,8 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
     final Future<void> future;
     if (method.provider == 'SIMULATED') {
       future = _paySimulated(outcome: 'SUCCESS');
+    } else if (method.provider == 'CASH') {
+      future = _payCash();
     } else {
       // wizard_pos only has the browser-redirect flow (the card terminal
       // and the QR kinds belong to the kiosk app).
@@ -425,6 +497,7 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
 
   IconData _iconForMethod(PaymentMethod method) {
     if (method.provider == 'TERMINAL') return Icons.contactless_outlined;
+    if (method.provider == 'CASH') return Icons.payments_outlined;
     return switch (method.key) {
       'simulated' => Icons.phone_android_outlined,
       'stripe' => Icons.credit_card,
@@ -632,6 +705,8 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
                                   'Invoice: manual pick ${method.key} (${method.provider})');
                               if (method.provider == 'SIMULATED') {
                                 _showPaymentSheet(method);
+                              } else if (method.provider == 'CASH') {
+                                _handleMethod(method);
                               } else {
                                 _payWithRedirect(method);
                               }
