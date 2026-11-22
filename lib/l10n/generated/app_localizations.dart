@@ -2383,6 +2383,396 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tap to change the weight'**
   String get weightTapToEdit;
+
+  /// No description provided for @catalogProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Products'**
+  String get catalogProducts;
+
+  /// No description provided for @catalogAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get catalogAll;
+
+  /// No description provided for @catalogSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan a barcode or search by name (press Enter to add a barcode)'**
+  String get catalogSearchHint;
+
+  /// No description provided for @catalogNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'No products found'**
+  String get catalogNothing;
+
+  /// No description provided for @catalogOutOfReach.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load products'**
+  String get catalogOutOfReach;
+
+  /// No description provided for @catalogCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera'**
+  String get catalogCamera;
+
+  /// No description provided for @payDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment'**
+  String get payDialogTitle;
+
+  /// No description provided for @payPaidTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sale complete'**
+  String get payPaidTitle;
+
+  /// No description provided for @payItemsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Items'**
+  String get payItemsCount;
+
+  /// No description provided for @payAllocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment'**
+  String get payAllocation;
+
+  /// No description provided for @payMethodLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Method'**
+  String get payMethodLabel;
+
+  /// No description provided for @payAmountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get payAmountLabel;
+
+  /// No description provided for @payCompleteSale.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete sale'**
+  String get payCompleteSale;
+
+  /// No description provided for @payReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt'**
+  String get payReceipt;
+
+  /// No description provided for @payNewSale.
+  ///
+  /// In en, this message translates to:
+  /// **'New sale'**
+  String get payNewSale;
+
+  /// No description provided for @holdTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold cart'**
+  String get holdTooltip;
+
+  /// No description provided for @holdTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold this cart'**
+  String get holdTitle;
+
+  /// No description provided for @holdNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Note, e.g. customer name (optional)'**
+  String get holdNoteHint;
+
+  /// No description provided for @holdConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold'**
+  String get holdConfirm;
+
+  /// No description provided for @holdDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Cart put on hold'**
+  String get holdDone;
+
+  /// No description provided for @heldTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Held carts'**
+  String get heldTitle;
+
+  /// No description provided for @heldEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No held carts'**
+  String get heldEmpty;
+
+  /// No description provided for @heldResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get heldResume;
+
+  /// No description provided for @heldDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get heldDelete;
+
+  /// No description provided for @heldSwapBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The current cart will be put on hold so you can resume this one.'**
+  String get heldSwapBody;
+
+  /// No description provided for @heldItemsWord.
+  ///
+  /// In en, this message translates to:
+  /// **'items'**
+  String get heldItemsWord;
+
+  /// No description provided for @customerAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add customer'**
+  String get customerAdd;
+
+  /// No description provided for @customerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer'**
+  String get customerTitle;
+
+  /// No description provided for @customerSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Name, phone or username'**
+  String get customerSearchHint;
+
+  /// No description provided for @customerTypeMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Type at least 2 characters'**
+  String get customerTypeMore;
+
+  /// No description provided for @customerNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No customer found'**
+  String get customerNoMatch;
+
+  /// No description provided for @customerRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove customer'**
+  String get customerRemove;
+
+  /// No description provided for @payPartTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Part taken'**
+  String get payPartTaken;
+
+  /// No description provided for @payPaidSoFar.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid so far'**
+  String get payPaidSoFar;
+
+  /// No description provided for @payRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'Still due'**
+  String get payRemaining;
+
+  /// No description provided for @payPartNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Taken. Still due:'**
+  String get payPartNote;
+
+  /// No description provided for @payGiveChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Give change:'**
+  String get payGiveChange;
+
+  /// No description provided for @customerNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Add customer'**
+  String get customerNew;
+
+  /// No description provided for @customerName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get customerName;
+
+  /// No description provided for @customerPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone'**
+  String get customerPhone;
+
+  /// No description provided for @customerEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get customerEmail;
+
+  /// No description provided for @customerContactHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A valid email or a phone number (8+ digits) is needed, so no fake customers are entered.'**
+  String get customerContactHint;
+
+  /// No description provided for @customerSaveUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Save and use'**
+  String get customerSaveUse;
+
+  /// No description provided for @customerDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get customerDetails;
+
+  /// No description provided for @customerOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Orders'**
+  String get customerOrders;
+
+  /// No description provided for @customerSpent.
+  ///
+  /// In en, this message translates to:
+  /// **'Total spent'**
+  String get customerSpent;
+
+  /// No description provided for @customerLast.
+  ///
+  /// In en, this message translates to:
+  /// **'Last order'**
+  String get customerLast;
+
+  /// No description provided for @customerRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent orders'**
+  String get customerRecent;
+
+  /// No description provided for @customerNoOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'No orders yet'**
+  String get customerNoOrders;
+
+  /// No description provided for @customerExisting.
+  ///
+  /// In en, this message translates to:
+  /// **'This customer already exists - selected.'**
+  String get customerExisting;
+
+  /// No description provided for @payWaitQr.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask the customer to scan the code and pay'**
+  String get payWaitQr;
+
+  /// No description provided for @payWaitCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Present the card on the reader'**
+  String get payWaitCard;
+
+  /// No description provided for @payWaitMobile.
+  ///
+  /// In en, this message translates to:
+  /// **'The customer opens the link on their phone to pay'**
+  String get payWaitMobile;
+
+  /// No description provided for @payWaitAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for payment of'**
+  String get payWaitAmount;
+
+  /// No description provided for @payWaitCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel this payment'**
+  String get payWaitCancel;
+
+  /// No description provided for @payWaitFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The payment was not completed.'**
+  String get payWaitFailed;
+
+  /// No description provided for @payWaitStartFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not start this payment'**
+  String get payWaitStartFailed;
+
+  /// No description provided for @payHowToPay.
+  ///
+  /// In en, this message translates to:
+  /// **'How will the customer pay?'**
+  String get payHowToPay;
+
+  /// No description provided for @payCustomerLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer'**
+  String get payCustomerLabel;
+
+  /// No description provided for @payWalkIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Walk-in customer'**
+  String get payWalkIn;
+
+  /// No description provided for @payAddPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Add payment'**
+  String get payAddPayment;
+
+  /// No description provided for @payAmountFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get payAmountFor;
+
+  /// No description provided for @topShiftOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift open'**
+  String get topShiftOpen;
+
+  /// No description provided for @topShiftClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'No shift open'**
+  String get topShiftClosed;
+
+  /// No description provided for @toastAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Added'**
+  String get toastAdded;
 }
 
 class _AppLocalizationsDelegate

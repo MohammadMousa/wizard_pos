@@ -30,6 +30,7 @@ class LocalPrefs {
     return prefs;
   }
 
+  static const _kHeld = 'wizard.held_sales';
   static const _kMode = 'wizard.browsing_mode';
   static const _kStoreId = 'wizard.store_id';
   static const _kDefaultStoreId = 'wizard.default_store_id';
@@ -41,6 +42,10 @@ class LocalPrefs {
   static const _kBeforeCountdown = 'wizard.kiosk_before_countdown_s';
   static const _kAfterWarn = 'wizard.kiosk_after_warn_s';
   static const _kAfterCountdown = 'wizard.kiosk_after_countdown_s';
+
+  /// Carts put on hold at this till (items only — no credentials, no money).
+  static String? get heldSales => _p.getString(_kHeld);
+  static Future<void> setHeldSales(String value) => _p.setString(_kHeld, value);
 
   static String? get mode => _p.getString(_kMode);
   static Future<void> setMode(String value) => _p.setString(_kMode, value);

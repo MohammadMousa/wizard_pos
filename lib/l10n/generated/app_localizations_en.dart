@@ -1240,4 +1240,203 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get weightTapToEdit => 'Tap to change the weight';
+
+  @override
+  String get catalogProducts => 'Products';
+
+  @override
+  String get catalogAll => 'All';
+
+  @override
+  String get catalogSearchHint =>
+      'Scan a barcode or search by name (press Enter to add a barcode)';
+
+  @override
+  String get catalogNothing => 'No products found';
+
+  @override
+  String get catalogOutOfReach => 'Could not load products';
+
+  @override
+  String get catalogCamera => 'Camera';
+
+  @override
+  String get payDialogTitle => 'Payment';
+
+  @override
+  String get payPaidTitle => 'Sale complete';
+
+  @override
+  String get payItemsCount => 'Items';
+
+  @override
+  String get payAllocation => 'Payment';
+
+  @override
+  String get payMethodLabel => 'Method';
+
+  @override
+  String get payAmountLabel => 'Amount';
+
+  @override
+  String get payCompleteSale => 'Complete sale';
+
+  @override
+  String get payReceipt => 'Receipt';
+
+  @override
+  String get payNewSale => 'New sale';
+
+  @override
+  String get holdTooltip => 'Hold cart';
+
+  @override
+  String get holdTitle => 'Hold this cart';
+
+  @override
+  String get holdNoteHint => 'Note, e.g. customer name (optional)';
+
+  @override
+  String get holdConfirm => 'Hold';
+
+  @override
+  String get holdDone => 'Cart put on hold';
+
+  @override
+  String get heldTitle => 'Held carts';
+
+  @override
+  String get heldEmpty => 'No held carts';
+
+  @override
+  String get heldResume => 'Resume';
+
+  @override
+  String get heldDelete => 'Delete';
+
+  @override
+  String get heldSwapBody =>
+      'The current cart will be put on hold so you can resume this one.';
+
+  @override
+  String get heldItemsWord => 'items';
+
+  @override
+  String get customerAdd => 'Add customer';
+
+  @override
+  String get customerTitle => 'Customer';
+
+  @override
+  String get customerSearchHint => 'Name, phone or username';
+
+  @override
+  String get customerTypeMore => 'Type at least 2 characters';
+
+  @override
+  String get customerNoMatch => 'No customer found';
+
+  @override
+  String get customerRemove => 'Remove customer';
+
+  @override
+  String get payPartTaken => 'Part taken';
+
+  @override
+  String get payPaidSoFar => 'Paid so far';
+
+  @override
+  String get payRemaining => 'Still due';
+
+  @override
+  String get payPartNote => 'Taken. Still due:';
+
+  @override
+  String get payGiveChange => 'Give change:';
+
+  @override
+  String get customerNew => 'Add customer';
+
+  @override
+  String get customerName => 'Name';
+
+  @override
+  String get customerPhone => 'Phone';
+
+  @override
+  String get customerEmail => 'Email';
+
+  @override
+  String get customerContactHint =>
+      'A valid email or a phone number (8+ digits) is needed, so no fake customers are entered.';
+
+  @override
+  String get customerSaveUse => 'Save and use';
+
+  @override
+  String get customerDetails => 'Details';
+
+  @override
+  String get customerOrders => 'Orders';
+
+  @override
+  String get customerSpent => 'Total spent';
+
+  @override
+  String get customerLast => 'Last order';
+
+  @override
+  String get customerRecent => 'Recent orders';
+
+  @override
+  String get customerNoOrders => 'No orders yet';
+
+  @override
+  String get customerExisting => 'This customer already exists - selected.';
+
+  @override
+  String get payWaitQr => 'Ask the customer to scan the code and pay';
+
+  @override
+  String get payWaitCard => 'Present the card on the reader';
+
+  @override
+  String get payWaitMobile =>
+      'The customer opens the link on their phone to pay';
+
+  @override
+  String get payWaitAmount => 'Waiting for payment of';
+
+  @override
+  String get payWaitCancel => 'Cancel this payment';
+
+  @override
+  String get payWaitFailed => 'The payment was not completed.';
+
+  @override
+  String get payWaitStartFailed => 'Could not start this payment';
+
+  @override
+  String get payHowToPay => 'How will the customer pay?';
+
+  @override
+  String get payCustomerLabel => 'Customer';
+
+  @override
+  String get payWalkIn => 'Walk-in customer';
+
+  @override
+  String get payAddPayment => 'Add payment';
+
+  @override
+  String get payAmountFor => 'Amount';
+
+  @override
+  String get topShiftOpen => 'Shift open';
+
+  @override
+  String get topShiftClosed => 'No shift open';
+
+  @override
+  String get toastAdded => 'Added';
 }

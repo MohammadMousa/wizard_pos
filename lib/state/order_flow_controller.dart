@@ -7,6 +7,7 @@ import '../models/cart_item.dart';
 import '../models/order.dart';
 import '../models/pay_result.dart';
 import '../models/quote.dart';
+import '../models/pos_user.dart';
 import '../models/product.dart';
 import '../services/api_client.dart';
 import '../services/api_exceptions.dart';
@@ -74,13 +75,15 @@ class OrderFlowController extends ChangeNotifier {
           ? null
           : storeConfigService.storeId; // null if no store configured yet
 
-  /// Username is never sent explicitly anymore — every mode now resolves
-  /// identity through AuthService (Kiosk via a provisioned login,
-  /// Shopping via an auto-registered guest account, Normal via a real
-  /// login gated at checkout). If checkout is somehow reached without a
-  /// session, the backend's "username is required" 400 is the honest
-  /// outcome — surfacing a real error beats sending a fabricated identity.
-  String? get _sessionAwareUsername => null;
+  /// The optional customer on this sale (an ordinary user of the company).
+  /// Null for a walk-in sale; the server then records no customer.
+  PosUser? customer;
+
+  Future<void> setCustomer(PosUser? value) async {
+    customer = value;
+    notifyListeners();
+    if (cart.isNotEmpty) await _refreshQuote();
+  }
 
   String? get _authToken => authService.isLoggedIn ? authService.token : null;
 
@@ -101,7 +104,7 @@ class OrderFlowController extends ChangeNotifier {
     final Product product;
     _setBusy(true);
     try {
-      product = await _api.getProductByBarcode(barcode, storeId);
+      product = await _api.getProductByBarcode(barcode, storeId, token: _authToken);
     } on ProductNotFoundException {
       // Same chokepoint reasoning as the success sound in _addOrIncrement:
       // every caller (real scanner, camera scan) goes through scanBarcode,
@@ -219,7 +222,8 @@ class OrderFlowController extends ChangeNotifier {
       quote = await _api.quote(cart,
           storeId: _sessionAwareStoreId,
           token: _authToken,
-          couponCode: couponCode);
+          couponCode: couponCode,
+          username: customer?.username);
       lastError = null;
     } on CouponRejectedException catch (e) {
       // The code no longer works for this cart: drop it and price the cart
@@ -228,7 +232,9 @@ class OrderFlowController extends ChangeNotifier {
       couponRejectedCode = e.code;
       try {
         quote = await _api.quote(cart,
-            storeId: _sessionAwareStoreId, token: _authToken);
+            storeId: _sessionAwareStoreId,
+            token: _authToken,
+            username: customer?.username);
         lastError = null;
       } on ApiException catch (e2) {
         lastError = e2.message;
@@ -279,7 +285,7 @@ class OrderFlowController extends ChangeNotifier {
         orderId!,
         cart,
         storeId: _sessionAwareStoreId,
-        username: _sessionAwareUsername,
+        username: customer?.username,
         token: _authToken,
         couponCode: couponCode,
       );
@@ -331,14 +337,19 @@ class OrderFlowController extends ChangeNotifier {
 
   /// Takes a cash payment: [tendered] is what the customer handed over (the
   /// server refuses less than the total and works out the change).
-  Future<PayResult> payCash(double tendered) async {
+  /// Takes cash for the order. [amount] is one part of a split payment; left
+  /// out, the cash covers everything still unpaid.
+  Future<PayResult> payCash(double tendered, {double? amount}) async {
     if (orderId == null) {
       throw StateError('payCash() called before checkout()');
     }
     _setBusy(true);
     try {
       lastPayResult = await _api.pay(orderId!,
-          method: 'cash', tendered: tendered, token: _authToken);
+          method: 'cash',
+          tendered: tendered,
+          amount: amount,
+          token: _authToken);
       order = lastPayResult!.order;
       lastError = null;
       return lastPayResult!;
@@ -403,10 +414,10 @@ class OrderFlowController extends ChangeNotifier {
   /// cart is then NOT restored — that would sell the same goods twice), and
   /// any other [ApiException] if the server could not be reached; in both
   /// cases nothing changes here.
-  Future<void> reopenCart() async {
+  Future<void> reopenCart({bool skipCancel = false}) async {
     final oid = orderId;
     final token = _authToken;
-    if (oid != null && token != null) {
+    if (!skipCancel && oid != null && token != null) {
       try {
         await _api.cancelOrder(token, oid);
       } on OrderNotFoundException {
@@ -434,6 +445,7 @@ class OrderFlowController extends ChangeNotifier {
   /// silently the way this does.
   void reset() {
     cart.clear();
+    customer = null;
     quote = null;
     couponCode = null;
     couponRejectedCode = null;
@@ -444,12 +456,30 @@ class OrderFlowController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Puts a held cart back as the current cart and prices it again.
+  void restoreCart(List<CartItem> items, {String? coupon, PosUser? customer}) {
+    cart
+      ..clear()
+      ..addAll(items);
+    quote = null;
+    couponCode = coupon;
+    this.customer = customer;
+    couponRejectedCode = null;
+    orderId = null;
+    order = null;
+    lastPayResult = null;
+    lastError = null;
+    notifyListeners();
+    unawaited(_refreshQuote());
+  }
+
   /// Clears just the cart/quote — distinct from reset(). Used by "Clear
   /// All" on the camera scan screen, before any order has been placed
   /// (orderId/order intentionally left alone; if an order somehow already
   /// exists this isn't the right call — reset() is).
   void clearCart() {
     cart.clear();
+    customer = null;
     quote = null;
     couponCode = null;
     couponRejectedCode = null;

@@ -9,12 +9,21 @@ class PayResult {
   /// Cash only: the money to give back (0 when exact); null for other methods.
   final double? changeDue;
 
+  /// Split payments: what is paid on the order so far and what is still due.
+  final double? amountPaid;
+  final double? remaining;
+
+  /// A part was taken but the order is not complete yet.
+  bool get partial => status == 'PARTIAL';
+
   const PayResult({
     required this.paid,
     required this.status,
     this.detail,
     required this.order,
     this.changeDue,
+    this.amountPaid,
+    this.remaining,
   });
 
   factory PayResult.fromJson(Map<String, dynamic> json) => PayResult(
@@ -23,5 +32,7 @@ class PayResult {
         detail: json['detail'] as String?,
         order: WahaOrder.fromJson(json['order'] as Map<String, dynamic>),
         changeDue: (json['changeDue'] as num?)?.toDouble(),
+        amountPaid: (json['amountPaid'] as num?)?.toDouble(),
+        remaining: (json['remaining'] as num?)?.toDouble(),
       );
 }

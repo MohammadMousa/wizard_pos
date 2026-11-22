@@ -11,6 +11,7 @@ import '../models/category.dart';
 import '../models/order.dart';
 import '../models/pay_result.dart';
 import '../models/payment_method.dart';
+import '../models/pos_user.dart';
 import '../models/product.dart';
 import '../models/product_page.dart';
 import '../models/quote.dart';
@@ -396,11 +397,15 @@ class ApiClient {
   // ---- Products ------------------------------------------------------
 
   // GET /api/products/barcode/{barcode}?storeId={id}
-  Future<Product> getProductByBarcode(String barcode, int storeId) async {
+  Future<Product> getProductByBarcode(String barcode, int storeId,
+      {String? token}) async {
     final resp = await _send(
-      () => _http.get(_uri(
-        '/api/products/barcode/${Uri.encodeComponent(barcode)}',
-      ).replace(queryParameters: {'storeId': '$storeId'})),
+      () => _http.get(
+        _uri(
+          '/api/products/barcode/${Uri.encodeComponent(barcode)}',
+        ).replace(queryParameters: {'storeId': '$storeId'}),
+        headers: _headers(token: token),
+      ),
     );
     if (resp.statusCode == 200) {
       return Product.fromJson(jsonDecode(resp.body) as Map<String, dynamic>);
@@ -466,11 +471,13 @@ class ApiClient {
   }
 
   // GET /api/categories?storeId=
-  Future<List<Category>> getCategories({required int storeId}) async {
+  Future<List<Category>> getCategories(
+      {required int storeId, String? token}) async {
     final resp = await _send(
       () => _http.get(
         _uri('/api/categories')
             .replace(queryParameters: {'storeId': '$storeId'}),
+        headers: _headers(token: token),
       ),
     );
     if (resp.statusCode == 200) {
@@ -483,8 +490,9 @@ class ApiClient {
   }
 
   // GET /api/products/{id}
-  Future<Product> getProductDetail(int id) async {
-    final resp = await _send(() => _http.get(_uri('/api/products/$id')));
+  Future<Product> getProductDetail(int id, {String? token}) async {
+    final resp = await _send(() =>
+        _http.get(_uri('/api/products/$id'), headers: _headers(token: token)));
     if (resp.statusCode == 200) {
       return Product.fromJson(jsonDecode(resp.body) as Map<String, dynamic>);
     }
@@ -497,13 +505,14 @@ class ApiClient {
 
   // GET /api/payment-methods?storeId=&mode=
   Future<List<PaymentMethod>> getPaymentMethods(
-      {required String mode, int? storeId}) async {
+      {required String mode, int? storeId, String? token}) async {
     final resp = await _send(
       () => _http.get(
         _uri('/api/payment-methods').replace(queryParameters: {
           'mode': mode,
           if (storeId != null) 'storeId': '$storeId',
         }),
+        headers: _headers(token: token),
       ),
     );
     if (resp.statusCode == 200) {
@@ -592,7 +601,7 @@ class ApiClient {
         body: jsonEncode({
           if (storeId != null) 'storeId': storeId,
           if (couponCode != null) 'couponCode': couponCode,
-          if (couponCode != null && username != null) 'username': username,
+          if (username != null && username.isNotEmpty) 'username': username,
           'items': items.map((e) => e.toOrderLine()).toList(),
         }),
       ),
@@ -622,7 +631,7 @@ class ApiClient {
         body: jsonEncode({
           if (storeId != null) 'storeId': storeId,
           'orderId': orderId,
-          if (username != null) 'username': username,
+          if (username != null && username.isNotEmpty) 'username': username,
           if (couponCode != null) 'couponCode': couponCode,
           'items': items.map((e) => e.toOrderLine()).toList(),
         }),
@@ -678,6 +687,7 @@ class ApiClient {
       {String? simulateOutcome,
       String? method,
       double? tendered,
+      double? amount,
       String? token}) async {
     final resp = await _send(
       () => _http.post(
@@ -687,6 +697,8 @@ class ApiClient {
           if (simulateOutcome != null) 'simulateOutcome': simulateOutcome,
           if (method != null) 'method': method,
           if (tendered != null) 'tendered': tendered,
+          // One part of a split payment; left out = everything still unpaid.
+          if (amount != null) 'amount': amount,
         }),
       ),
     );
@@ -701,17 +713,82 @@ class ApiClient {
     throw UnknownApiException(resp.statusCode, msg);
   }
 
+  // GET /api/pos/users?q= — find a customer (2+ characters; needs a cashier
+  // signed in on a terminal).
+  Future<List<PosUser>> searchPosUsers(String q, {String? token}) async {
+    final resp = await _send(
+      () => _http.get(
+        _uri('/api/pos/users').replace(queryParameters: {'q': q}),
+        headers: _headers(token: token),
+      ),
+    );
+    if (resp.statusCode == 200) {
+      return (jsonDecode(resp.body) as List<dynamic>)
+          .map((e) => PosUser.fromJson(e as Map<String, dynamic>))
+          .toList();
+    }
+    throw UnknownApiException(resp.statusCode, _extractMessage(resp));
+  }
+
+  // POST /api/pos/users — create a customer. A duplicate (409) returns the
+  // customer that already exists, so the cashier can simply use it.
+  Future<PosUser> createPosUser(
+      {required String name, String? phone, String? email, String? token}) async {
+    final resp = await _send(
+      () => _http.post(
+        _uri('/api/pos/users'),
+        headers: _headers(token: token),
+        body: jsonEncode({
+          'name': name,
+          if (phone != null && phone.isNotEmpty) 'phone': phone,
+          if (email != null && email.isNotEmpty) 'email': email,
+        }),
+      ),
+    );
+    if (resp.statusCode == 201 || resp.statusCode == 200) {
+      return PosUser.fromJson(jsonDecode(resp.body) as Map<String, dynamic>);
+    }
+    if (resp.statusCode == 409) {
+      try {
+        final c = (jsonDecode(resp.body) as Map<String, dynamic>)['customer'];
+        if (c is Map<String, dynamic>) return PosUser.fromJson(c);
+      } catch (_) {}
+    }
+    throw UnknownApiException(resp.statusCode, _extractMessage(resp));
+  }
+
+  // GET /api/pos/users/{username}/summary — sales history of a customer.
+  Future<PosUserSummary> getPosUserSummary(String username,
+      {String? token}) async {
+    final resp = await _send(
+      () => _http.get(
+        _uri('/api/pos/users/${Uri.encodeComponent(username)}/summary'),
+        headers: _headers(token: token),
+      ),
+    );
+    if (resp.statusCode == 200) {
+      return PosUserSummary.fromJson(
+          jsonDecode(resp.body) as Map<String, dynamic>);
+    }
+    throw UnknownApiException(resp.statusCode, _extractMessage(resp));
+  }
+
   // POST /api/orders/{id}/payment-session
   // providerMode: 'REDIRECT' (browser redirect).
   Future<PaymentSessionResult> createPaymentSession(String orderId,
       {required String provider,
       required String providerMode,
+      double? amount,
       String? token}) async {
     final resp = await _send(
       () => _http.post(
         _uri('/api/orders/$orderId/payment-session'),
         headers: _headers(token: token),
-        body: jsonEncode({'provider': provider, 'providerMode': providerMode}),
+        body: jsonEncode({
+          'provider': provider,
+          'providerMode': providerMode,
+          if (amount != null) 'amount': amount,
+        }),
       ),
     );
     if (resp.statusCode == 200) {
@@ -722,6 +799,47 @@ class ApiClient {
     if (resp.statusCode == 404) throw OrderNotFoundException(404, msg);
     if (resp.statusCode == 409) throw OrderAlreadyPaidException(409, msg);
     throw UnknownApiException(resp.statusCode, msg);
+  }
+
+  // POST /api/orders/{id}/terminal-session — asks the card reader for a part
+  // (or everything still unpaid when [amount] is null).
+  Future<TerminalSession> createTerminalSession(String orderId,
+      {double? amount, String? token}) async {
+    final resp = await _send(
+      () => _http.post(
+        _uri('/api/orders/$orderId/terminal-session'),
+        headers: _headers(token: token),
+        body: jsonEncode({if (amount != null) 'amount': amount}),
+      ),
+    );
+    if (resp.statusCode == 200) {
+      return TerminalSession.fromJson(
+          jsonDecode(resp.body) as Map<String, dynamic>);
+    }
+    final msg = _extractMessage(resp);
+    if (resp.statusCode == 409) throw OrderAlreadyPaidException(409, msg);
+    throw UnknownApiException(resp.statusCode, msg);
+  }
+
+  // GET /api/terminal-sessions/{id}
+  Future<TerminalSession> getTerminalSession(String id, {String? token}) async {
+    final resp = await _send(
+      () => _http.get(_uri('/api/terminal-sessions/$id'),
+          headers: _headers(token: token)),
+    );
+    if (resp.statusCode == 200) {
+      return TerminalSession.fromJson(
+          jsonDecode(resp.body) as Map<String, dynamic>);
+    }
+    throw UnknownApiException(resp.statusCode, _extractMessage(resp));
+  }
+
+  // POST /api/terminal-sessions/{id}/cancel
+  Future<void> cancelTerminalSession(String id, {String? token}) async {
+    await _send(
+      () => _http.post(_uri('/api/terminal-sessions/$id/cancel'),
+          headers: _headers(token: token)),
+    );
   }
 
   // GET /api/orders/{id}
@@ -1122,6 +1240,22 @@ class PaymentSessionResult {
 
   factory PaymentSessionResult.fromJson(Map<String, dynamic> json) =>
       PaymentSessionResult(redirectUrl: json['redirectUrl'] as String);
+}
+
+/// A card-reader request: PENDING until the card is tapped.
+class TerminalSession {
+  final String id;
+  final double amount;
+  final String status; // PENDING | CONFIRMED | CANCELLED | TIMEOUT
+
+  const TerminalSession(
+      {required this.id, required this.amount, required this.status});
+
+  factory TerminalSession.fromJson(Map<String, dynamic> json) => TerminalSession(
+        id: json['id'] as String,
+        amount: (json['amount'] as num?)?.toDouble() ?? 0,
+        status: (json['status'] as String?) ?? 'PENDING',
+      );
 }
 
 class AdminPaymentMethodView {

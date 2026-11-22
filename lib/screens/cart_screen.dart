@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/generated/app_localizations.dart';
+import '../models/pos_user.dart';
 import '../models/quote.dart';
 import '../router/app_router.dart';
 import 'camera_scan_screen.dart';
@@ -20,6 +21,10 @@ import '../utils/scan_actions.dart';
 import '../widgets/cart_line_tile.dart';
 import '../utils/locale_name.dart';
 import '../widgets/manual_code_dialog.dart';
+import '../state/held_sales_service.dart';
+import '../widgets/customer_picker.dart';
+import '../widgets/payment_dialog.dart';
+import '../widgets/product_catalog.dart';
 import '../widgets/weight_dialog.dart';
 
 class CartScreen extends StatefulWidget {
@@ -268,6 +273,150 @@ class _CartScreenState extends State<CartScreen> {
     if (entered != null) await flow.updateQuantity(productId, entered.toDouble());
   }
 
+  Future<void> _pickCustomer() async {
+    final picked = await showCustomerPicker(context);
+    if (picked == null || !mounted) return;
+    await context.read<OrderFlowController>().setCustomer(picked);
+  }
+
+  /// Puts the current cart aside (with an optional note) for the next customer.
+  Future<void> _holdCart() async {
+    final l10n = AppLocalizations.of(context)!;
+    final flow = context.read<OrderFlowController>();
+    if (flow.cart.isEmpty) return;
+    final controller = TextEditingController();
+    final note = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.holdTitle),
+        content: SizedBox(
+          width: 360,
+          child: TextField(
+            controller: controller,
+            autofocus: true,
+            decoration: InputDecoration(hintText: l10n.holdNoteHint),
+            onSubmitted: (v) => Navigator.of(ctx).pop(v),
+          ),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: Text(l10n.commonCancel)),
+          FilledButton(
+              onPressed: () => Navigator.of(ctx).pop(controller.text),
+              child: Text(l10n.holdConfirm)),
+        ],
+      ),
+    );
+    if (note == null || !mounted) return;
+    _holdNow(flow, note);
+    _snack(l10n.holdDone);
+  }
+
+  void _holdNow(OrderFlowController flow, String note) {
+    heldSalesService.hold(
+      items: flow.cart,
+      note: note,
+      coupon: flow.couponCode,
+      customer: flow.customer,
+      total: flow.quote?.total ?? 0,
+      currency: context.read<StoreConfigService>().storeCurrency,
+    );
+    flow.clearCart();
+  }
+
+  /// The list of held carts: resume one or delete it.
+  Future<void> _showHeld() async {
+    final l10n = AppLocalizations.of(context)!;
+    final flow = context.read<OrderFlowController>();
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => ListenableBuilder(
+        listenable: heldSalesService,
+        builder: (ctx, _) {
+          final sales = heldSalesService.sales;
+          return AlertDialog(
+            title: Text(l10n.heldTitle),
+            content: SizedBox(
+              width: 420,
+              child: sales.isEmpty
+                  ? Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 24),
+                      child: Center(child: Text(l10n.heldEmpty)),
+                    )
+                  : ListView(
+                      shrinkWrap: true,
+                      children: [
+                        for (final h in sales)
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(
+                                h.note.isEmpty
+                                    ? formatMoney(h.total, h.currency)
+                                    : '${h.note} · ${formatMoney(h.total, h.currency)}',
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w600)),
+                            subtitle: Text(
+                                '${TimeOfDay.fromDateTime(h.heldAt).format(ctx)} · ${h.items.length} ${l10n.heldItemsWord}'),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton(
+                                  tooltip: l10n.heldDelete,
+                                  icon: const Icon(Icons.delete_outline),
+                                  onPressed: () => heldSalesService.remove(h.id),
+                                ),
+                                FilledButton(
+                                  onPressed: () async {
+                                    final ok = await _confirmSwap(flow);
+                                    if (!ok) return;
+                                    if (ctx.mounted) Navigator.of(ctx).pop();
+                                    heldSalesService.remove(h.id);
+                                    flow.restoreCart(h.items,
+                                        coupon: h.coupon, customer: h.customer);
+                                  },
+                                  child: Text(l10n.heldResume),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+            ),
+            actions: [
+              TextButton(
+                  onPressed: () => Navigator.of(ctx).pop(),
+                  child: Text(l10n.commonOk)),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  /// Resuming over a cart that has items puts those items on hold first.
+  Future<bool> _confirmSwap(OrderFlowController flow) async {
+    if (flow.cart.isEmpty) return true;
+    final l10n = AppLocalizations.of(context)!;
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        content: Text(l10n.heldSwapBody),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: Text(l10n.commonCancel)),
+          FilledButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: Text(l10n.holdConfirm)),
+        ],
+      ),
+    );
+    if (go != true || !mounted) return false;
+    _holdNow(flow, '');
+    return true;
+  }
+
   /// Signs the cashier out and returns to the sign-in screen. The cart is
   /// emptied: it belongs to the cashier who built it.
   Future<void> _signOut() async {
@@ -304,11 +453,11 @@ class _CartScreenState extends State<CartScreen> {
     if (_creatingOrder) return;
     setState(() => _creatingOrder = true);
     final flow = context.read<OrderFlowController>();
-    final nav = Navigator.of(context);
     try {
       final order = await flow.checkout();
       if (!mounted) return;
-      nav.pushNamed(Routes.invoice, arguments: order.orderId);
+      // The money is taken in a pop-up right over the cart.
+      await showPaymentDialog(context, order: order);
     } on CouponRejectedException catch (e) {
       await flow.removeCoupon();
       _snack(_couponMessage(e.code));
@@ -346,9 +495,21 @@ class _CartScreenState extends State<CartScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(l10n.cartTitle),
-            if (authService.displayName != null)
-              Text(authService.displayName!,
-                  style: Theme.of(context).textTheme.bodySmall),
+            ListenableBuilder(
+              listenable: shiftService,
+              builder: (context, _) {
+                final store = context.read<StoreConfigService>().storeName;
+                final parts = [
+                  if (authService.displayName != null) authService.displayName!,
+                  if (store != null && store.isNotEmpty) store,
+                  if (shiftService.allowed && shiftService.loaded)
+                    shiftService.isOpen ? l10n.topShiftOpen : l10n.topShiftClosed,
+                ];
+                if (parts.isEmpty) return const SizedBox.shrink();
+                return Text(parts.join(' · '),
+                    style: Theme.of(context).textTheme.bodySmall);
+              },
+            ),
           ],
         ),
         actions: [
@@ -364,6 +525,18 @@ class _CartScreenState extends State<CartScreen> {
               tooltip: l10n.shiftTitle,
               onPressed: () => Navigator.of(context).pushNamed(Routes.shift),
             ),
+          ListenableBuilder(
+            listenable: heldSalesService,
+            builder: (context, _) => IconButton(
+              icon: Badge(
+                isLabelVisible: heldSalesService.count > 0,
+                label: Text('${heldSalesService.count}'),
+                child: const Icon(Icons.pause_circle_outline),
+              ),
+              tooltip: l10n.heldTitle,
+              onPressed: _showHeld,
+            ),
+          ),
           IconButton(
             icon: const Icon(Icons.keyboard_outlined),
             tooltip: l10n.saleEnterBarcode,
@@ -429,6 +602,11 @@ class _CartScreenState extends State<CartScreen> {
                       style: const TextStyle(color: Colors.red)),
                 )
               : const SizedBox.shrink();
+          final Widget customerBar = _CustomerBar(
+            customer: flow.customer,
+            onPick: _pickCustomer,
+            onClear: () => flow.setCustomer(null),
+          );
           final Widget listArea = Expanded(
             child: flow.cart.isEmpty
                 ? Center(
@@ -525,6 +703,7 @@ class _CartScreenState extends State<CartScreen> {
             // round buttons stay on screen with an empty cart (dimmed) so the
             // panel never changes shape.
             onCoupon: flow.cart.isNotEmpty ? _openCouponSheet : null,
+            onHold: flow.cart.isNotEmpty ? _holdCart : null,
             onRemoveCoupon: () =>
                 context.read<OrderFlowController>().removeCoupon(),
             onClear: flow.cart.isEmpty
@@ -542,21 +721,95 @@ class _CartScreenState extends State<CartScreen> {
           return GestureDetector(
             behavior: HitTestBehavior.translucent,
             child: wide
-                ? Row(
+                ? Column(
                     children: [
+                      shiftBanner,
+                      errorBanner,
                       Expanded(
-                        child: Column(children: [shiftBanner, errorBanner, listArea]),
-                      ),
-                      SizedBox(
-                        width: 460,
-                        child: Align(
-                            alignment: Alignment.bottomCenter, child: summary),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            // Selling side: fixed search + collapsible products.
+                            const Expanded(child: ProductCatalog()),
+                            // Cart side: lines, then totals and Pay.
+                            SizedBox(
+                              width: 460,
+                              child: Column(children: [customerBar, listArea, summary]),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   )
-                : Column(children: [shiftBanner, errorBanner, listArea, summary]),
+                : Column(children: [
+                    shiftBanner,
+                    errorBanner,
+                    const ProductCatalog(fill: false, initiallyExpanded: false),
+                    customerBar,
+                    listArea,
+                    summary,
+                  ]),
           );
         },
+      ),
+    );
+  }
+}
+
+/// The optional customer on the sale: tap to pick one, X to remove.
+class _CustomerBar extends StatelessWidget {
+  final PosUser? customer;
+  final VoidCallback onPick;
+  final VoidCallback onClear;
+  const _CustomerBar(
+      {required this.customer, required this.onPick, required this.onClear});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
+    final c = customer;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+      child: Card(
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onPick,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: Row(
+              children: [
+                Icon(c == null ? Icons.person_add_alt_1_outlined : Icons.person,
+                    color: scheme.primary),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: c == null
+                      ? Text(l10n.customerAdd,
+                          style: const TextStyle(fontWeight: FontWeight.w600))
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(c.label,
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w700)),
+                            if (c.phone != null && c.phone!.isNotEmpty)
+                              Text(c.phone!,
+                                  style: TextStyle(
+                                      fontSize: 12, color: scheme.outline)),
+                          ],
+                        ),
+                ),
+                if (c != null)
+                  IconButton(
+                    tooltip: l10n.customerRemove,
+                    visualDensity: VisualDensity.compact,
+                    icon: const Icon(Icons.close, size: 20),
+                    onPressed: onClear,
+                  ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -577,6 +830,7 @@ class _CartSummaryCard extends StatefulWidget {
   final bool canCheckout;
   final bool zeroDue;
   final VoidCallback? onCoupon;
+  final VoidCallback? onHold;
   final VoidCallback onRemoveCoupon;
   final VoidCallback? onClear;
   final VoidCallback onCheckout;
@@ -594,6 +848,7 @@ class _CartSummaryCard extends StatefulWidget {
     required this.canCheckout,
     required this.zeroDue,
     required this.onCoupon,
+    required this.onHold,
     required this.onRemoveCoupon,
     required this.onClear,
     required this.onCheckout,
@@ -778,6 +1033,13 @@ class _CartSummaryCardState extends State<_CartSummaryCard> {
                         icon: Icons.local_offer_outlined,
                         tooltip: l10n.couponButtonTooltip,
                         onPressed: widget.onCoupon,
+                      ),
+                      const SizedBox(width: 10),
+                      _circleButton(
+                        color: Theme.of(context).colorScheme.secondary,
+                        icon: Icons.pause,
+                        tooltip: l10n.holdTooltip,
+                        onPressed: widget.onHold,
                       ),
                       const SizedBox(width: 10),
                       Expanded(

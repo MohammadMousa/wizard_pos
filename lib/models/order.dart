@@ -25,6 +25,12 @@ class WahaOrder {
   final AppliedOffer? invoiceOffer;
   final AppliedCoupon? coupon;
 
+  /// Money already taken on this order (split payments); 0 until a part is paid.
+  final double amountPaid;
+
+  /// The customer's name on the invoice, when one was chosen.
+  final String? customerName;
+
   const WahaOrder({
     required this.orderId,
     this.wasCreated,
@@ -45,6 +51,8 @@ class WahaOrder {
     this.discountAmount = 0.0,
     this.invoiceOffer,
     this.coupon,
+    this.amountPaid = 0.0,
+    this.customerName,
   });
 
   factory WahaOrder.fromJson(Map<String, dynamic> json) => WahaOrder(
@@ -69,5 +77,7 @@ class WahaOrder {
         discountAmount: (json['discountAmount'] as num?)?.toDouble() ?? 0.0,
         invoiceOffer: AppliedOffer.fromJson(json['invoiceOffer']),
         coupon: AppliedCoupon.fromJson(json['coupon']),
+        amountPaid: (json['amountPaid'] as num?)?.toDouble() ?? 0.0,
+        customerName: json['customerName'] as String?,
       );
 }

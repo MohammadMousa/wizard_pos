@@ -51,7 +51,10 @@ class CartLineTile extends StatelessWidget {
       color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       margin: const EdgeInsets.symmetric(vertical: 6),
-      child: Padding(
+      child: ConstrainedBox(
+        // Every line keeps a comfortable touch height, even a one-line item.
+        constraints: const BoxConstraints(minHeight: 96),
+        child: Padding(
         padding: const EdgeInsets.all(12),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -154,6 +157,7 @@ class CartLineTile extends StatelessWidget {
             ),
           ],
         ),
+      ),
       ),
     );
   }

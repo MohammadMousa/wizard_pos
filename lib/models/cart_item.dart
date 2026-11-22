@@ -23,6 +23,23 @@ class CartItem {
     this.soldByWeight = false,
   }) : quantity = quantity.toDouble();
 
+  /// For holding a cart on the device (names and images only, no money).
+  Map<String, dynamic> toJson() => {
+        'productId': productId,
+        'name': name,
+        'imageResourceId': imageResourceId,
+        'quantity': quantity,
+        'soldByWeight': soldByWeight,
+      };
+
+  factory CartItem.fromJson(Map<String, dynamic> j) => CartItem(
+        productId: j['productId'] as int,
+        name: (j['name'] as Map?)?.cast<String, dynamic>() ?? {},
+        imageResourceId: j['imageResourceId'] as int?,
+        quantity: (j['quantity'] as num?) ?? 1,
+        soldByWeight: j['soldByWeight'] as bool? ?? false,
+      );
+
   Map<String, dynamic> toOrderLine() => {
         'productId': productId,
         'quantity': orderQuantity(quantity),

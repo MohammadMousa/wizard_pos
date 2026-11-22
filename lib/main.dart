@@ -9,6 +9,8 @@ import 'package:provider/provider.dart';
 import 'config/app_config.dart';
 import 'l10n/generated/app_localizations.dart';
 import 'router/app_router.dart';
+import 'state/held_sales_service.dart';
+import 'theme/brand.dart';
 import 'services/api_client.dart';
 import 'services/app_messenger.dart';
 import 'services/app_info.dart';
@@ -47,6 +49,7 @@ void main() {
       await AudioPlayer.global.setAudioContext(AudioContext());
     }
     await LocalPrefs.init();
+    heldSalesService.load();
     await AppInfo.init();
     await AppConfig.initConnection();
     await AppConfig.loadRuntimeConfig();
@@ -141,10 +144,7 @@ class WizardPosApp extends StatelessWidget {
           return MaterialApp(
             title: 'Wizard POS',
             debugShowCheckedModeBanner: false,
-            theme: ThemeData(
-              colorSchemeSeed: const Color(0xFF6B1A2A),
-              useMaterial3: true,
-            ),
+            theme: buildBrandTheme(Brightness.light),
             locale: locale,
             supportedLocales: const [Locale('en'), Locale('ar')],
             localizationsDelegates: const [

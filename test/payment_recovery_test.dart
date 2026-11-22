@@ -56,7 +56,7 @@ class FakeApi extends ApiClient {
 
   @override
   Future<List<PaymentMethod>> getPaymentMethods(
-          {required String mode, int? storeId}) async =>
+          {required String mode, int? storeId, String? token}) async =>
       const [
         PaymentMethod(
             id: 1,
@@ -72,6 +72,7 @@ class FakeApi extends ApiClient {
       {String? simulateOutcome,
       String? method,
       double? tendered,
+      double? amount,
       String? token}) async {
     payToken = token;
     if (payError != null) {

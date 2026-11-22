@@ -1235,4 +1235,201 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get weightTapToEdit => 'اضغط لتغيير الوزن';
+
+  @override
+  String get catalogProducts => 'المنتجات';
+
+  @override
+  String get catalogAll => 'الكل';
+
+  @override
+  String get catalogSearchHint =>
+      'امسح باركود أو ابحث بالاسم (Enter لإضافة باركود)';
+
+  @override
+  String get catalogNothing => 'لا توجد منتجات';
+
+  @override
+  String get catalogOutOfReach => 'تعذّر تحميل المنتجات';
+
+  @override
+  String get catalogCamera => 'الكاميرا';
+
+  @override
+  String get payDialogTitle => 'الدفع';
+
+  @override
+  String get payPaidTitle => 'تم البيع';
+
+  @override
+  String get payItemsCount => 'عدد الأصناف';
+
+  @override
+  String get payAllocation => 'الدفع';
+
+  @override
+  String get payMethodLabel => 'الطريقة';
+
+  @override
+  String get payAmountLabel => 'المبلغ';
+
+  @override
+  String get payCompleteSale => 'إتمام البيع';
+
+  @override
+  String get payReceipt => 'الإيصال';
+
+  @override
+  String get payNewSale => 'بيع جديد';
+
+  @override
+  String get holdTooltip => 'تعليق السلة';
+
+  @override
+  String get holdTitle => 'تعليق هذه السلة';
+
+  @override
+  String get holdNoteHint => 'ملاحظة، مثل اسم العميل (اختياري)';
+
+  @override
+  String get holdConfirm => 'تعليق';
+
+  @override
+  String get holdDone => 'تم تعليق السلة';
+
+  @override
+  String get heldTitle => 'السلال المعلّقة';
+
+  @override
+  String get heldEmpty => 'لا توجد سلال معلّقة';
+
+  @override
+  String get heldResume => 'استئناف';
+
+  @override
+  String get heldDelete => 'حذف';
+
+  @override
+  String get heldSwapBody => 'ستُعلَّق السلة الحالية لتتمكن من استئناف هذه.';
+
+  @override
+  String get heldItemsWord => 'صنف';
+
+  @override
+  String get customerAdd => 'إضافة عميل';
+
+  @override
+  String get customerTitle => 'العميل';
+
+  @override
+  String get customerSearchHint => 'الاسم أو الهاتف أو اسم المستخدم';
+
+  @override
+  String get customerTypeMore => 'اكتب حرفين على الأقل';
+
+  @override
+  String get customerNoMatch => 'لا يوجد عميل';
+
+  @override
+  String get customerRemove => 'إزالة العميل';
+
+  @override
+  String get payPartTaken => 'تم استلام جزء';
+
+  @override
+  String get payPaidSoFar => 'المدفوع حتى الآن';
+
+  @override
+  String get payRemaining => 'المتبقي';
+
+  @override
+  String get payPartNote => 'تم. المتبقي:';
+
+  @override
+  String get payGiveChange => 'الباقي للعميل:';
+
+  @override
+  String get customerNew => 'إضافة عميل';
+
+  @override
+  String get customerName => 'الاسم';
+
+  @override
+  String get customerPhone => 'الهاتف';
+
+  @override
+  String get customerEmail => 'البريد الإلكتروني';
+
+  @override
+  String get customerContactHint =>
+      'يلزم بريد إلكتروني صحيح أو رقم هاتف (8 أرقام على الأقل) حتى لا تُدخل بيانات وهمية.';
+
+  @override
+  String get customerSaveUse => 'حفظ واستخدام';
+
+  @override
+  String get customerDetails => 'التفاصيل';
+
+  @override
+  String get customerOrders => 'عدد الطلبات';
+
+  @override
+  String get customerSpent => 'إجمالي المشتريات';
+
+  @override
+  String get customerLast => 'آخر طلب';
+
+  @override
+  String get customerRecent => 'آخر الطلبات';
+
+  @override
+  String get customerNoOrders => 'لا توجد طلبات بعد';
+
+  @override
+  String get customerExisting => 'العميل موجود مسبقاً - تم اختياره.';
+
+  @override
+  String get payWaitQr => 'اطلب من العميل مسح الرمز والدفع';
+
+  @override
+  String get payWaitCard => 'قدّم البطاقة على القارئ';
+
+  @override
+  String get payWaitMobile => 'يفتح العميل الرابط على هاتفه ليدفع';
+
+  @override
+  String get payWaitAmount => 'بانتظار دفع';
+
+  @override
+  String get payWaitCancel => 'إلغاء هذه الدفعة';
+
+  @override
+  String get payWaitFailed => 'لم تكتمل الدفعة.';
+
+  @override
+  String get payWaitStartFailed => 'تعذّر بدء هذه الدفعة';
+
+  @override
+  String get payHowToPay => 'كيف سيدفع العميل؟';
+
+  @override
+  String get payCustomerLabel => 'العميل';
+
+  @override
+  String get payWalkIn => 'عميل عابر';
+
+  @override
+  String get payAddPayment => 'إضافة دفعة';
+
+  @override
+  String get payAmountFor => 'المبلغ';
+
+  @override
+  String get topShiftOpen => 'الوردية مفتوحة';
+
+  @override
+  String get topShiftClosed => 'لا توجد وردية مفتوحة';
+
+  @override
+  String get toastAdded => 'تمت إضافة';
 }

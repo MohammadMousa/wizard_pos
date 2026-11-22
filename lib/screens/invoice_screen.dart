@@ -113,7 +113,10 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
       final storeId = authService.sessionStoreId ?? storeConfigService.storeId;
       final all = await context
           .read<ApiClient>()
-          .getPaymentMethods(mode: mode, storeId: storeId);
+          .getPaymentMethods(
+              mode: mode,
+              storeId: storeId,
+              token: authService.isLoggedIn ? authService.token : null);
       // The simulated method is a demo mock — a real till never offers it.
       _methods = kReleaseMode
           ? all.where((m) => m.provider != 'SIMULATED').toList()

@@ -9,6 +9,8 @@ class ProductImage extends StatelessWidget {
   final double? height;
   final BoxFit fit;
   final BorderRadius? borderRadius;
+  /// Shown as a coloured letter tile when the product has no picture.
+  final String? label;
 
   const ProductImage({
     super.key,
@@ -17,6 +19,7 @@ class ProductImage extends StatelessWidget {
     this.height,
     this.fit = BoxFit.cover,
     this.borderRadius,
+    this.label,
   });
 
   @override
@@ -52,6 +55,25 @@ class ProductImage extends StatelessWidget {
             color: scheme.primary.withValues(alpha: 0.35)),
       ],
     );
+
+    if (imageResourceId == null && (label ?? '').trim().isNotEmpty) {
+      final text = label!.trim();
+      final hue = (text.runes.fold<int>(7, (a, r) => (a * 31 + r) & 0xFFFF) % 360)
+          .toDouble();
+      final bg = HSLColor.fromAHSL(1, hue, 0.45, 0.88).toColor();
+      final fg = HSLColor.fromAHSL(1, hue, 0.55, 0.32).toColor();
+      return Container(
+        width: w,
+        height: h,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: bg, borderRadius: br),
+        child: Text(String.fromCharCode(text.runes.first).toUpperCase(),
+            style: TextStyle(
+                fontSize: (w * 0.4).clamp(20.0, 44.0),
+                fontWeight: FontWeight.w800,
+                color: fg)),
+      );
+    }
 
     if (imageResourceId == null) {
       return SizedBox(width: w, height: h, child: placeholder);

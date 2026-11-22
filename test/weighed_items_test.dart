@@ -210,12 +210,12 @@ void main() {
       expect(find.text('Cheese'), findsOneWidget);
       expect(find.text('20.00 per kg'), findsOneWidget);
 
-      await tester.enterText(find.byType(TextField), '0');
+      await tester.enterText(find.descendant(of: find.byType(Dialog), matching: find.byType(TextField)), '0');
       await tester.tap(find.text('Add'));
       await tester.pump();
       expect(find.text('Enter a weight from 0.001 to 9999.999'), findsOneWidget);
 
-      await tester.enterText(find.byType(TextField), '0,75');
+      await tester.enterText(find.descendant(of: find.byType(Dialog), matching: find.byType(TextField)), '0,75');
       await tester.tap(find.text('Add'));
       await tester.pumpAndSettle();
       expect(result, 0.75);
@@ -254,7 +254,7 @@ void main() {
       await tester.tap(find.text('0.75 kg'));
       await tester.pumpAndSettle();
       expect(find.text('Weight'), findsOneWidget);
-      await tester.enterText(find.byType(TextField), '1.2');
+      await tester.enterText(find.descendant(of: find.byType(Dialog), matching: find.byType(TextField)), '1.2');
       await tester.tap(find.text('Add'));
       await tester.pumpAndSettle();
       expect(flow.cart.first.quantity, 1.2);

@@ -9,6 +9,7 @@ class PaymentMethod {
   final String provider; // CASH | REDIRECT | TERMINAL | SIMULATED
   final bool offlineCapable;
   final int sortOrder;
+  final String? paymentUrl; // PAYMENT_URL: web base the invoice link is built on
 
   const PaymentMethod({
     required this.id,
@@ -17,6 +18,7 @@ class PaymentMethod {
     required this.provider,
     required this.offlineCapable,
     required this.sortOrder,
+    this.paymentUrl,
   });
 
   factory PaymentMethod.fromJson(Map<String, dynamic> json) => PaymentMethod(
@@ -26,5 +28,6 @@ class PaymentMethod {
         provider: json['provider'] as String,
         offlineCapable: json['offlineCapable'] as bool? ?? false,
         sortOrder: json['sortOrder'] as int? ?? 0,
+        paymentUrl: json['paymentUrl'] as String?,
       );
 }

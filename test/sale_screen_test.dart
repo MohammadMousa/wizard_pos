@@ -58,7 +58,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Quantity'), findsOneWidget);
 
-    await tester.enterText(find.byType(TextField), '24');
+    await tester.enterText(find.descendant(of: find.byType(Dialog), matching: find.byType(TextField)), '24');
     await tester.tap(find.text('Set'));
     await tester.pumpAndSettle();
     expect(flow.cart.single.quantity, 24);
@@ -68,21 +68,23 @@ void main() {
     final flow = await _pump(tester, const Size(500, 900));
     await tester.tap(find.text('1').first);
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), '0');
+    await tester.enterText(find.descendant(of: find.byType(Dialog), matching: find.byType(TextField)), '0');
     await tester.tap(find.text('Set'));
     await tester.pumpAndSettle();
     expect(find.text('Enter a whole number from 1 to 9999'), findsOneWidget);
     expect(flow.cart.single.quantity, 1);
   });
 
-  testWidgets('wide screen shows the items and the Pay button side by side',
+  testWidgets('wide screen puts the products on the left, the cart and Pay on the right',
       (tester) async {
     await _pump(tester, const Size(1280, 800));
     expect(find.text('Cola'), findsOneWidget);
     expect(find.text('Pay'), findsOneWidget);
+    final search = tester.getTopLeft(find.byType(TextField).first);
     final cola = tester.getTopLeft(find.text('Cola'));
     final pay = tester.getTopLeft(find.text('Pay'));
-    expect(pay.dx, greaterThan(cola.dx + 400));
+    expect(cola.dx, greaterThan(search.dx + 400)); // cart is in the right panel
+    expect(pay.dy, greaterThan(cola.dy)); // Pay sits under the items
   });
 
   testWidgets('narrow screen stacks the Pay button under the items',
