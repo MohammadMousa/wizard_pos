@@ -36,6 +36,7 @@ class AuthService extends ChangeNotifier {
     if (config.isNotEmpty) {
       storeConfigService
           .setPricesExcludeVat(config['prices_exclude_vat'] == 'true');
+      storeConfigService.setVatEnabled(config['vatEnabled']);
     }
     final appNameJson = config['appName'];
     if (appNameJson != null && appNameJson.isNotEmpty) {
@@ -77,6 +78,9 @@ class AuthService extends ChangeNotifier {
       } catch (_) {}
     }
 
+    // Whether this company charges VAT, straight from the sign-in answer.
+    storeConfigService.setVatEnabled(session.vatEnabled);
+
     // Cache resolved permissions (UX only — the backend enforces them).
     permissionService.update(session.permissions);
   }
@@ -84,22 +88,57 @@ class AuthService extends ChangeNotifier {
   /// Signs a cashier in on this terminal. Throws [StateError] if the device
   /// has no terminal configured yet (the login screen prevents that). The PIN
   /// is passed straight through and never kept.
-  Future<void> login(ApiClient api, String username, String pin) async {
-    final terminal = LocalPrefs.terminalId;
-    final org = LocalPrefs.organizationId;
-    if (terminal == null || org == null) {
-      throw StateError('Terminal is not set up');
-    }
+  ///
+  /// With a terminal credential on the device, only the username and PIN go
+  /// out (the credential header says which terminal and company). Without one
+  /// this is the first sign-in on the device: it also sends the device id and
+  /// name (and the company code on a multi-company server) and the server
+  /// registers the terminal in the cashier's branch.
+  Future<void> login(ApiClient api, String username, String pin,
+      {String? companyCode}) async {
     final device = await DeviceInfoService.load();
+    final hasCredential = LocalPrefs.terminalToken != null;
     final session = await api.posLogin(username, pin,
-        organizationId: org,
-        terminalId: terminal,
+        companyCode: hasCredential ? null : companyCode,
+        deviceId: hasCredential ? null : LocalPrefs.deviceId,
+        deviceName: hasCredential ? null : _deviceName(device),
         sessionProperties: {'mode': 'NORMAL', ...device});
+    if (session.terminalToken != null) {
+      await LocalPrefs.saveTerminal(
+        token: session.terminalToken!,
+        terminalId: session.terminalId,
+        organizationId: session.organizationId,
+        terminalNo: session.terminalNo,
+        companyName: session.companyName,
+        branchName: session.storeName,
+      );
+      if (companyCode != null && companyCode.isNotEmpty) {
+        await LocalPrefs.setCompanyCode(companyCode);
+      }
+    } else if (session.storeName != null && LocalPrefs.branchName == null) {
+      await LocalPrefs.setBranchName(session.storeName!);
+    }
     await storeConfigService.resetForServerChange();
     _applySession(session, tokenOverride: session.token);
     await LocalPrefs.setAuthToken(session.token!);
     notifyListeners();
     await resolveDefaultStore(api);
+  }
+
+  static String _deviceName(Map<String, String> device) {
+    final model = device['model'];
+    if (model != null && model.isNotEmpty) return model;
+    return device['os'] ?? 'POS';
+  }
+
+  /// This device's terminal was revoked or deactivated: forget it and the
+  /// cashier session, so the next screen is the activation one.
+  Future<void> forgetTerminal() async {
+    _clearSessionMemory();
+    await LocalPrefs.clearAuthToken();
+    await LocalPrefs.clearTerminal();
+    await storeConfigService.resetForServerChange();
+    notifyListeners();
   }
 
   /// Explicit sign-out. The local session is cleared first; a server-side
@@ -186,6 +225,7 @@ class AuthService extends ChangeNotifier {
       if (config.isNotEmpty) {
         storeConfigService
             .setPricesExcludeVat(config['prices_exclude_vat'] == 'true');
+        storeConfigService.setVatEnabled(config['vatEnabled']);
       }
     } catch (_) {
       // Network hiccup — nothing to do.

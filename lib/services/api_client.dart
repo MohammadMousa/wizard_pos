@@ -11,6 +11,8 @@ import '../models/category.dart';
 import '../models/order.dart';
 import '../models/pay_result.dart';
 import '../models/payment_method.dart';
+import '../data/local_catalog.dart';
+import '../data/offline_catalog.dart';
 import '../models/pos_user.dart';
 import '../models/product.dart';
 import '../models/product_page.dart';
@@ -18,6 +20,8 @@ import '../models/quote.dart';
 import '../models/store.dart';
 import 'api_exceptions.dart';
 import 'app_info.dart';
+import 'local_prefs.dart';
+import '../state/store_config_service.dart';
 
 class ApiClient {
   final http.Client _http;
@@ -76,10 +80,47 @@ class ApiClient {
     }
   }
 
+  /// Called when the server says this terminal's credential is revoked,
+  /// disabled or unknown (401 TERMINAL_REVOKED on any call). main wires it to
+  /// forget the terminal and show the activation screen.
+  static void Function()? onTerminalRevoked;
+
+  /// The device's terminal credential goes on every call to the app's own
+  /// server — never to a candidate server being probed (`_baseUrl` set).
+  String? get _terminalToken {
+    if (_baseUrl != null) return null;
+    try {
+      return LocalPrefs.terminalToken;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Map<String, String> _headers({String? token}) => {
         'Content-Type': 'application/json',
         if (token != null) 'Authorization': 'Bearer $token',
+        if (_terminalToken != null) 'X-Terminal-Token': _terminalToken!,
       };
+
+  /// `{"error": "CODE", "message": "..."}` from the terminal calls.
+  String? _errorCode(http.Response resp) {
+    try {
+      final body = jsonDecode(resp.body);
+      return body is Map ? body['error'] as String? : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// A revoked terminal is the same answer on every call: tell the app, then
+  /// fail this call.
+  void _checkRevoked(http.Response resp) {
+    if (resp.statusCode == 401 && _baseUrl == null && _errorCode(resp) == 'TERMINAL_REVOKED') {
+      onTerminalRevoked?.call();
+      throw TerminalSetupException(
+          401, _extractMessage(resp), 'TERMINAL_REVOKED');
+    }
+  }
 
   /// Every non-2xx body is {"message": "..."}. Pulls that out, falling back
   /// to a generic string if the body doesn't parse.
@@ -148,15 +189,28 @@ class ApiClient {
   // aren't exceptions here, each caller's own statusCode check handles
   // them; this only covers connection/timeout-class failures.
   Future<http.Response> _send(Future<http.Response> Function() request) async {
+    final http.Response resp;
     try {
-      return await request().timeout(const Duration(seconds: 8));
-    } catch (_) {
+      resp = await request().timeout(const Duration(seconds: 8));
+    } catch (first) {
+      // With a saved copy to fall back on there is no point waiting twice.
+      if (offlineCatalog.ready) throw NetworkException(first);
       try {
-        return await request().timeout(const Duration(seconds: 8));
+        return await _sendChecked(request);
       } catch (e) {
+        if (e is TerminalSetupException) rethrow;
         throw NetworkException(e);
       }
     }
+    _checkRevoked(resp);
+    return resp;
+  }
+
+  Future<http.Response> _sendChecked(
+      Future<http.Response> Function() request) async {
+    final resp = await request().timeout(const Duration(seconds: 8));
+    _checkRevoked(resp);
+    return resp;
   }
 
   // ---- Auth --------------------------------------------------------
@@ -166,8 +220,11 @@ class ApiClient {
   // device; the cashier types only a username and PIN. The PIN is sent and
   // forgotten — never stored.
   Future<AuthSession> posLogin(String username, String pinCode,
-      {required int organizationId,
-      required int terminalId,
+      {int? organizationId,
+      int? terminalId,
+      String? companyCode,
+      String? deviceId,
+      String? deviceName,
       Map<String, String>? sessionProperties}) async {
     final resp = await _send(
       () => _http.post(
@@ -176,8 +233,14 @@ class ApiClient {
         body: jsonEncode({
           'username': username,
           'pinCode': pinCode,
-          'organizationId': organizationId,
-          'terminalId': terminalId,
+          if (organizationId != null) 'organizationId': organizationId,
+          if (terminalId != null) 'terminalId': terminalId,
+          // First sign-in on a device with no terminal credential: the
+          // server registers the terminal in the cashier's branch.
+          if (companyCode != null && companyCode.isNotEmpty)
+            'companyCode': companyCode,
+          if (deviceId != null) 'deviceId': deviceId,
+          if (deviceName != null) 'deviceName': deviceName,
           'appVersion': AppInfo.version,
           if (sessionProperties != null) 'sessionProperties': sessionProperties,
         }),
@@ -187,11 +250,62 @@ class ApiClient {
       return AuthSession.fromJson(jsonDecode(resp.body) as Map<String, dynamic>,
           usernameOverride: username);
     }
+    final code = _errorCode(resp);
+    if (code != null && _terminalCodes.contains(code)) {
+      throw TerminalSetupException(resp.statusCode, _extractMessage(resp), code);
+    }
     if (resp.statusCode == 403 || resp.statusCode == 409) {
       // Wrong terminal / cashier not assigned to its branch: a plain message.
       throw UnknownApiException(resp.statusCode, _extractMessage(resp));
     }
     throw _loginFailure(resp);
+  }
+
+  static const _terminalCodes = {
+    'CODE_INVALID',
+    'CODE_EXPIRED',
+    'CODE_USED',
+    'RATE_LIMITED',
+    'COMPANY_REQUIRED',
+    'ACCOUNT_BRANCH_AMBIGUOUS',
+    'ACCOUNT_BRANCH_MISSING',
+    'SELF_REGISTRATION_OFF',
+    'TERMINAL_REVOKED',
+    'TOO_MANY_TERMINALS',
+    'NO_FREE_DEVICE_NUMBER',
+  };
+
+  // POST /api/pos/activate (public) — trades a one-time device code from the
+  // portal for this terminal's credential.
+  Future<TerminalActivation> activateTerminal(String code,
+      {required String deviceId, required String deviceName}) async {
+    final resp = await _send(() => _http.post(
+          _uri('/api/pos/activate'),
+          headers: _headers(),
+          body: jsonEncode({
+            'code': code,
+            'deviceId': deviceId,
+            'deviceName': deviceName,
+            'appVersion': AppInfo.version,
+          }),
+        ));
+    if (resp.statusCode == 200) {
+      return TerminalActivation.fromJson(
+          jsonDecode(resp.body) as Map<String, dynamic>);
+    }
+    final err = _errorCode(resp);
+    throw TerminalSetupException(resp.statusCode, _extractMessage(resp),
+        err ?? (resp.statusCode == 429 ? 'RATE_LIMITED' : 'CODE_INVALID'));
+  }
+
+  // GET /api/public/deployment — one company on this server, or many.
+  Future<Deployment> getDeployment() async {
+    final resp = await _send(
+        () => _http.get(_uri('/api/public/deployment'), headers: _headers()));
+    if (resp.statusCode != 200) {
+      throw UnknownApiException(resp.statusCode, _extractMessage(resp));
+    }
+    return Deployment.fromJson(jsonDecode(resp.body) as Map<String, dynamic>);
   }
 
   // GET /api/pos/auth/me — validates the cached token on app start
@@ -396,8 +510,43 @@ class ApiClient {
 
   // ---- Products ------------------------------------------------------
 
+  // When the server cannot be reached and the till holds a complete saved
+  // copy, answer from it; otherwise the connection error stands.
+  Future<T> _orLocal<T>(Future<T> Function() online,
+      Future<T> Function(LocalCatalog c) local) async {
+    try {
+      final r = await online();
+      offlineCatalog.setOffline(false);
+      return r;
+    } on NetworkException {
+      if (!offlineCatalog.ready) rethrow;
+      offlineCatalog.setOffline(true);
+      return local(offlineCatalog.local);
+    }
+  }
+
+  // True for a sale made on this till while offline (kept in its own database,
+  // so the server knows nothing about it until it is sent).
+  Future<bool> _isLocalOrder(String orderId) async {
+    if (!offlineCatalog.ready) return false;
+    try {
+      return await offlineCatalog.orders.isLocal(orderId);
+    } catch (_) {
+      return false;
+    }
+  }
+
   // GET /api/products/barcode/{barcode}?storeId={id}
   Future<Product> getProductByBarcode(String barcode, int storeId,
+          {String? token}) =>
+      _orLocal(() => _getProductByBarcode(barcode, storeId, token: token),
+          (c) async {
+        final p = await c.findByBarcode(barcode);
+        if (p == null) throw ProductNotFoundException(404, 'Product not found');
+        return p;
+      });
+
+  Future<Product> _getProductByBarcode(String barcode, int storeId,
       {String? token}) async {
     final resp = await _send(
       () => _http.get(
@@ -418,6 +567,24 @@ class ApiClient {
 
   // GET /api/products?storeId=&page=&size=&categoryId=&sort=
   Future<ProductPage> getProducts({
+    int? storeId,
+    int page = 0,
+    int size = 50,
+    String? token,
+    int? categoryId,
+    String? sort,
+  }) =>
+      _orLocal(
+          () => _getProducts(
+              storeId: storeId,
+              page: page,
+              size: size,
+              token: token,
+              categoryId: categoryId,
+              sort: sort),
+          (c) => c.browse(categoryId: categoryId, page: page, size: size));
+
+  Future<ProductPage> _getProducts({
     int? storeId,
     int page = 0,
     int size = 50,
@@ -451,6 +618,18 @@ class ApiClient {
     int page = 0,
     int size = 50,
     String? token,
+  }) =>
+      _orLocal(
+          () => _searchProducts(
+              q: q, storeId: storeId, page: page, size: size, token: token),
+          (c) => c.search(q, page: page, size: size));
+
+  Future<ProductPage> _searchProducts({
+    required String q,
+    int? storeId,
+    int page = 0,
+    int size = 50,
+    String? token,
   }) async {
     final resp = await _send(
       () => _http.get(
@@ -472,6 +651,11 @@ class ApiClient {
 
   // GET /api/categories?storeId=
   Future<List<Category>> getCategories(
+          {required int storeId, String? token}) =>
+      _orLocal(() => _getCategories(storeId: storeId, token: token),
+          (c) => c.categories());
+
+  Future<List<Category>> _getCategories(
       {required int storeId, String? token}) async {
     final resp = await _send(
       () => _http.get(
@@ -490,7 +674,14 @@ class ApiClient {
   }
 
   // GET /api/products/{id}
-  Future<Product> getProductDetail(int id, {String? token}) async {
+  Future<Product> getProductDetail(int id, {String? token}) =>
+      _orLocal(() => _getProductDetail(id, token: token), (c) async {
+        final p = await c.productDetail(id);
+        if (p == null) throw ProductNotFoundException(404, 'Product not found');
+        return p;
+      });
+
+  Future<Product> _getProductDetail(int id, {String? token}) async {
     final resp = await _send(() =>
         _http.get(_uri('/api/products/$id'), headers: _headers(token: token)));
     if (resp.statusCode == 200) {
@@ -505,6 +696,12 @@ class ApiClient {
 
   // GET /api/payment-methods?storeId=&mode=
   Future<List<PaymentMethod>> getPaymentMethods(
+          {required String mode, int? storeId, String? token}) =>
+      _orLocal(
+          () => _getPaymentMethods(mode: mode, storeId: storeId, token: token),
+          (c) => c.cashMethods());
+
+  Future<List<PaymentMethod>> _getPaymentMethods(
       {required String mode, int? storeId, String? token}) async {
     final resp = await _send(
       () => _http.get(
@@ -590,6 +787,19 @@ class ApiClient {
 
   // POST /api/orders/quote
   Future<Quote> quote(List<CartItem> items,
+          {int? storeId,
+          String? token,
+          String? couponCode,
+          String? username}) =>
+      _orLocal(
+          () => _quote(items,
+              storeId: storeId,
+              token: token,
+              couponCode: couponCode,
+              username: username),
+          (c) => offlineCatalog.orders.quote(items));
+
+  Future<Quote> _quote(List<CartItem> items,
       {int? storeId,
       String? token,
       String? couponCode,
@@ -607,7 +817,9 @@ class ApiClient {
       ),
     );
     if (resp.statusCode == 200) {
-      return Quote.fromJson(jsonDecode(resp.body) as Map<String, dynamic>);
+      final j = jsonDecode(resp.body) as Map<String, dynamic>;
+      storeConfigService.setVatEnabled(j['vatEnabled']);
+      return Quote.fromJson(j);
     }
     final msg = _extractMessage(resp);
     _throwIfCouponRejected(resp, msg);
@@ -617,6 +829,23 @@ class ApiClient {
 
   // POST /api/orders
   Future<WahaOrder> createOrder(
+    String orderId,
+    List<CartItem> items, {
+    int? storeId,
+    String? username,
+    String? token,
+    String? couponCode,
+  }) =>
+      _orLocal(
+          () => _createOrder(orderId, items,
+              storeId: storeId,
+              username: username,
+              token: token,
+              couponCode: couponCode),
+          (c) => offlineCatalog.orders
+              .createOrder(orderId, items, username: username));
+
+  Future<WahaOrder> _createOrder(
     String orderId,
     List<CartItem> items, {
     int? storeId,
@@ -638,7 +867,9 @@ class ApiClient {
       ),
     );
     if (resp.statusCode == 200) {
-      return WahaOrder.fromJson(jsonDecode(resp.body) as Map<String, dynamic>);
+      final j = jsonDecode(resp.body) as Map<String, dynamic>;
+      storeConfigService.setVatEnabled(j['vatEnabled']);
+      return WahaOrder.fromJson(j);
     }
     final msg = _extractMessage(resp);
     _throwIfCouponRejected(resp, msg);
@@ -670,6 +901,9 @@ class ApiClient {
 
   // DELETE /api/orders/{id} — user cancellation (CREATED only)
   Future<void> cancelOrder(String token, String orderId) async {
+    if (await _isLocalOrder(orderId)) {
+      return offlineCatalog.orders.cancel(orderId);
+    }
     final resp = await _send(
       () => _http.delete(_uri('/api/orders/$orderId'),
           headers: _headers(token: token)),
@@ -689,6 +923,17 @@ class ApiClient {
       double? tendered,
       double? amount,
       String? token}) async {
+    if (await _isLocalOrder(orderId)) {
+      if (method != null && method != 'cash') {
+        throw UnknownApiException(
+            400, 'Only cash can be taken without a connection');
+      }
+      final r = await offlineCatalog.orders
+          .payCash(orderId, tendered: tendered, amount: amount);
+      if (r.paid) offlineCatalog.pushNow();
+      offlineCatalog.refreshCounts();
+      return r;
+    }
     final resp = await _send(
       () => _http.post(
         _uri('/api/orders/$orderId/pay'),
@@ -844,6 +1089,10 @@ class ApiClient {
 
   // GET /api/orders/{id}
   Future<WahaOrder> getOrder(String orderId) async {
+    if (await _isLocalOrder(orderId)) {
+      final o = await offlineCatalog.orders.getOrder(orderId);
+      if (o != null) return o;
+    }
     final resp = await _send(() => _http.get(_uri('/api/orders/$orderId')));
     if (resp.statusCode == 200) {
       return WahaOrder.fromJson(jsonDecode(resp.body) as Map<String, dynamic>);
@@ -1387,5 +1636,51 @@ class LandingPageInfo {
         store: json['store'] as String,
         resourceUrl: json['resource_url'] as String,
         contentHash: json['content_hash'] as String,
+      );
+}
+
+/// Answer of POST /api/pos/activate.
+class TerminalActivation {
+  final int terminalId;
+  final int? terminalNo;
+  final int organizationId;
+  final int? storeId;
+  final String? storeName;
+  final String? companyName;
+  final String terminalToken;
+  const TerminalActivation({
+    required this.terminalId,
+    required this.organizationId,
+    required this.terminalToken,
+    this.terminalNo,
+    this.storeId,
+    this.storeName,
+    this.companyName,
+  });
+
+  factory TerminalActivation.fromJson(Map<String, dynamic> j) =>
+      TerminalActivation(
+        terminalId: (j['terminalId'] as num).toInt(),
+        terminalNo: (j['terminalNo'] as num?)?.toInt(),
+        organizationId: (j['organizationId'] as num).toInt(),
+        storeId: (j['storeId'] as num?)?.toInt(),
+        storeName: j['storeName'] as String?,
+        companyName: j['companyName'] as String?,
+        terminalToken: j['terminalToken'] as String,
+      );
+}
+
+/// Answer of GET /api/public/deployment.
+class Deployment {
+  final bool singleTenant;
+  final bool setupRequired;
+  final String? companyName;
+  const Deployment(
+      {required this.singleTenant, required this.setupRequired, this.companyName});
+
+  factory Deployment.fromJson(Map<String, dynamic> j) => Deployment(
+        singleTenant: j['deploymentMode'] == 'single_tenant',
+        setupRequired: j['setupRequired'] == true,
+        companyName: j['companyName'] as String?,
       );
 }

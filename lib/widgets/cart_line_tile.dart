@@ -81,7 +81,7 @@ class CartLineTile extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     unitPrice != null
-                        ? '${formatMoney(unitPrice, currency)} ${item.soldByWeight ? l10n.perKg : l10n.perUnit} · ${storeConfigService.pricesExcludeVat ? l10n.priceExcVat : l10n.priceIncVat}'
+                        ? '${formatMoney(unitPrice, currency)} ${item.soldByWeight ? l10n.perKg : l10n.perUnit}${storeConfigService.vatEnabled ? ' · ${storeConfigService.pricesExcludeVat ? l10n.priceExcVat : l10n.priceIncVat}' : ''}'
                         : 'Calculating price…',
                     style: theme.textTheme.bodySmall
                         ?.copyWith(color: theme.colorScheme.outline),

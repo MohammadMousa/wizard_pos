@@ -75,3 +75,6 @@ devtools_options.yaml
 /config/*.json
 !/config/*.example.json
 android/keystore/
+
+# Generated Dart code (run: dart run build_runner build)
+*.g.dart

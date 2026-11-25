@@ -1432,4 +1432,150 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get toastAdded => 'تمت إضافة';
+
+  @override
+  String get offlineWorking =>
+      'لا يوجد اتصال: تُحفظ المبيعات على هذا الجهاز وتُرسل عند عودته';
+
+  @override
+  String get offlineWaitingSuffix => 'مبيعات دون اتصال بانتظار الإرسال';
+
+  @override
+  String get offlineSalesTitle => 'المبيعات دون اتصال';
+
+  @override
+  String get offlineStateWaiting => 'بانتظار الإرسال';
+
+  @override
+  String get offlineStateRefused => 'رفضها الخادم';
+
+  @override
+  String get offlineSendNow => 'أرسل الآن';
+
+  @override
+  String get offlineTryAgain => 'حاول مجدداً';
+
+  @override
+  String get offlineNone => 'لا توجد مبيعات بانتظار الإرسال';
+
+  @override
+  String get offlineRefusedHint =>
+      'أحِل هذه إلى المدير: لن يقبلها الخادم كما هي.';
+
+  @override
+  String get printInvoice => 'طباعة وتحميل الفاتورة';
+
+  @override
+  String get printReceipt => 'طباعة وتحميل الإيصال';
+
+  @override
+  String get printAfterSend =>
+      'الإيصال والفاتورة متاحان بعد إرسال هذا البيع إلى الخادم';
+
+  @override
+  String get activateTitle => 'تفعيل هذا الجهاز';
+
+  @override
+  String get activateHint =>
+      'اطلب الرمز من المدير: البوابة، ثم أجهزة نقاط البيع، ثم إضافة جهاز.';
+
+  @override
+  String get activateCodeLabel => 'رمز الجهاز';
+
+  @override
+  String get activateButton => 'تفعيل';
+
+  @override
+  String get activateScan => 'مسح رمز QR';
+
+  @override
+  String get activateScanTitle => 'امسح رمز QR الخاص بالجهاز';
+
+  @override
+  String get activateUseSignIn => 'تسجيل الدخول باسم المستخدم والرقم السري';
+
+  @override
+  String get activateUseCode => 'التفعيل برمز الجهاز';
+
+  @override
+  String get activateRevoked =>
+      'تم إلغاء تفعيل هذا الجهاز. اطلب من المدير تفعيله من جديد.';
+
+  @override
+  String get activateSelfOff =>
+      'هذه الشركة تفعّل الأجهزة برمز. اطلب رمزًا من المدير.';
+
+  @override
+  String get activateDone => 'تم تفعيل الجهاز';
+
+  @override
+  String get activateStart => 'ابدأ';
+
+  @override
+  String get activateErrInvalid => 'الرمز غير صحيح. تحقق منه وحاول مرة أخرى.';
+
+  @override
+  String get activateErrExpired =>
+      'انتهت صلاحية الرمز. اطلب رمزًا جديدًا من المدير.';
+
+  @override
+  String get activateErrUsed =>
+      'تم استخدام هذا الرمز من قبل. اطلب رمزًا جديدًا.';
+
+  @override
+  String get activateErrRate => 'محاولات كثيرة. انتظر بضع دقائق.';
+
+  @override
+  String get signInCompanyCode => 'رمز الشركة';
+
+  @override
+  String get signInCompanyRequired => 'أدخل رمز الشركة.';
+
+  @override
+  String signInWelcome(String company) {
+    return 'مرحبًا بك في $company';
+  }
+
+  @override
+  String get signInErrBranchAmbiguous =>
+      'هذا الحساب يعمل في أكثر من فرع. اطلب من المدير تصحيح الحساب.';
+
+  @override
+  String get signInErrBranchMissing =>
+      'هذا الحساب بلا فرع. اطلب من المدير تحديد فرع.';
+
+  @override
+  String get signInErrTooManyTerminals =>
+      'تم إنشاء أجهزة جديدة كثيرة بهذا الحساب. حاول لاحقًا.';
+
+  @override
+  String get signInErrNoNumber => 'لا يوجد رقم جهاز متاح. اطلب من المدير.';
+
+  @override
+  String get signInServerUnreachable => 'لا يمكن الوصول إلى الخادم.';
+
+  @override
+  String get signInRetry => 'حاول مرة أخرى';
+
+  @override
+  String get signInServerSettings => 'إعدادات الخادم';
+
+  @override
+  String get terminalInfoTitle => 'هذا الجهاز';
+
+  @override
+  String terminalInfoSummary(String company, String branch, String no) {
+    return '$company · $branch · الجهاز $no';
+  }
+
+  @override
+  String get terminalNotActivated =>
+      'لم يتم التفعيل بعد. سجّل الدخول أو استخدم رمز الجهاز.';
+
+  @override
+  String get terminalDeactivate => 'إلغاء تفعيل هذا الجهاز';
+
+  @override
+  String get terminalDeactivateConfirm =>
+      'سينسى هذا الجهاز تفعيله ويسجّل الخروج. تبقى المبيعات غير المرسلة على الجهاز. هل تتابع؟';
 }

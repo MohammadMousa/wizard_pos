@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../screens/activate_screen.dart';
 import '../screens/cart_screen.dart';
 import '../screens/invoice_screen.dart';
 import '../screens/login_screen.dart';
+import '../screens/offline_sales_screen.dart';
 import '../screens/returns_screen.dart';
 import '../screens/search_screen.dart';
 import '../screens/settings_screen.dart';
@@ -66,12 +68,14 @@ class Routes {
   /// The sale screen (cart) — or the sign-in screen while signed out.
   static const home = '/';
   static const login = '/login';
+  static const activate = '/activate';
   static const invoice = '/invoice';
   static const success = '/success';
   static const settings = '/settings';
   static const shift = '/shift';
   static const returns = '/returns';
   static const search = '/search';
+  static const offlineSales = '/offline-sales';
 
   /// Routes where a hardware barcode scan is accepted into the cart.
   static const scanEnabledRoutes = {home, search};
@@ -85,6 +89,7 @@ Route<dynamic> onGenerateRoute(RouteSettings settings) {
   // server are set up.
   final needsLogin = !authService.isLoggedIn &&
       name != Routes.login &&
+      name != Routes.activate &&
       name != Routes.settings;
   // Once signed in, Settings is for users who hold an edit permission.
   final settingsDenied = name == Routes.settings &&
@@ -100,6 +105,9 @@ Route<dynamic> onGenerateRoute(RouteSettings settings) {
     switch (name) {
       case Routes.login:
         page = const LoginScreen();
+        break;
+      case Routes.activate:
+        page = ActivateScreen(reason: settings.arguments as String?);
         break;
       case Routes.invoice:
         final orderId = settings.arguments as String?;
@@ -121,6 +129,9 @@ Route<dynamic> onGenerateRoute(RouteSettings settings) {
         break;
       case Routes.search:
         page = const SearchScreen();
+        break;
+      case Routes.offlineSales:
+        page = const OfflineSalesScreen();
         break;
       case Routes.home:
       default:

@@ -1369,17 +1369,20 @@ class _CollapsibleItemsState extends State<_CollapsibleItems> {
                     ),
                     const SizedBox(height: 4),
                   ],
-                  _SummaryRow(
-                    label: l10n.cartSubtotal,
-                    value: _formatPrice(widget.order.subtotal, widget.currency),
-                    scheme: scheme,
-                  ),
-                  const SizedBox(height: 4),
-                  _SummaryRow(
-                    label: l10n.cartTax,
-                    value: _formatPrice(widget.order.tax, widget.currency),
-                    scheme: scheme,
-                  ),
+                  if (storeConfigService.vatEnabled) ...[
+                    _SummaryRow(
+                      label: l10n.cartSubtotal,
+                      value:
+                          _formatPrice(widget.order.subtotal, widget.currency),
+                      scheme: scheme,
+                    ),
+                    const SizedBox(height: 4),
+                    _SummaryRow(
+                      label: l10n.cartTax,
+                      value: _formatPrice(widget.order.tax, widget.currency),
+                      scheme: scheme,
+                    ),
+                  ],
                   const Divider(height: 16),
                   _SummaryRow(
                     label: l10n.cartTotal,

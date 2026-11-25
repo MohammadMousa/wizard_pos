@@ -1439,4 +1439,152 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get toastAdded => 'Added';
+
+  @override
+  String get offlineWorking =>
+      'No connection: sales are saved on this till and sent when it returns';
+
+  @override
+  String get offlineWaitingSuffix => 'offline sales waiting to be sent';
+
+  @override
+  String get offlineSalesTitle => 'Offline sales';
+
+  @override
+  String get offlineStateWaiting => 'Waiting to send';
+
+  @override
+  String get offlineStateRefused => 'Refused by the server';
+
+  @override
+  String get offlineSendNow => 'Send now';
+
+  @override
+  String get offlineTryAgain => 'Try again';
+
+  @override
+  String get offlineNone => 'No offline sales waiting';
+
+  @override
+  String get offlineRefusedHint =>
+      'Take this to your manager: the server will not accept it as it is.';
+
+  @override
+  String get printInvoice => 'Print & download invoice';
+
+  @override
+  String get printReceipt => 'Print & download receipt';
+
+  @override
+  String get printAfterSend =>
+      'Receipt and invoice are available once this sale has been sent to the server';
+
+  @override
+  String get activateTitle => 'Activate this terminal';
+
+  @override
+  String get activateHint =>
+      'Ask your manager for a code: Portal, then POS Terminals, then Add terminal.';
+
+  @override
+  String get activateCodeLabel => 'Device code';
+
+  @override
+  String get activateButton => 'Activate';
+
+  @override
+  String get activateScan => 'Scan QR code';
+
+  @override
+  String get activateScanTitle => 'Scan the terminal QR code';
+
+  @override
+  String get activateUseSignIn => 'Sign in with username and PIN instead';
+
+  @override
+  String get activateUseCode => 'Activate with a device code';
+
+  @override
+  String get activateRevoked =>
+      'This terminal was deactivated. Ask your manager to activate it again.';
+
+  @override
+  String get activateSelfOff =>
+      'This company activates terminals with a code. Ask your manager for one.';
+
+  @override
+  String get activateDone => 'Terminal activated';
+
+  @override
+  String get activateStart => 'Start';
+
+  @override
+  String get activateErrInvalid =>
+      'That code isn\'t right. Check it and try again.';
+
+  @override
+  String get activateErrExpired =>
+      'This code has expired. Ask your manager for a new one.';
+
+  @override
+  String get activateErrUsed =>
+      'This code was already used. Ask for a new one.';
+
+  @override
+  String get activateErrRate => 'Too many tries. Wait a few minutes.';
+
+  @override
+  String get signInCompanyCode => 'Company code';
+
+  @override
+  String get signInCompanyRequired => 'Enter your company code.';
+
+  @override
+  String signInWelcome(String company) {
+    return 'Welcome to $company';
+  }
+
+  @override
+  String get signInErrBranchAmbiguous =>
+      'This account works in more than one branch. Ask your manager to fix the account.';
+
+  @override
+  String get signInErrBranchMissing =>
+      'This account has no branch. Ask your manager to assign one.';
+
+  @override
+  String get signInErrTooManyTerminals =>
+      'Too many new terminals were created with this account. Try again later.';
+
+  @override
+  String get signInErrNoNumber =>
+      'No free terminal number is left. Ask your manager.';
+
+  @override
+  String get signInServerUnreachable => 'Can\'t reach the server.';
+
+  @override
+  String get signInRetry => 'Try again';
+
+  @override
+  String get signInServerSettings => 'Server settings';
+
+  @override
+  String get terminalInfoTitle => 'This terminal';
+
+  @override
+  String terminalInfoSummary(String company, String branch, String no) {
+    return '$company · $branch · Terminal $no';
+  }
+
+  @override
+  String get terminalNotActivated =>
+      'Not activated yet. Sign in or use a device code.';
+
+  @override
+  String get terminalDeactivate => 'Deactivate this terminal';
+
+  @override
+  String get terminalDeactivateConfirm =>
+      'This device will forget its terminal and sign out. Sales not yet sent stay on the device. Continue?';
 }

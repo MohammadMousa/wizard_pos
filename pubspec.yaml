@@ -26,11 +26,15 @@ dependencies:
   cached_network_image: ^4.0.0
   package_info_plus: ^9.0.1
   device_info_plus: ^12.4.0
+  drift: ^2.35.3
+  drift_flutter: ^0.3.1
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^4.0.0
+  drift_dev: ^2.35.2
+  build_runner: ^2.15.1
 
 flutter:
   generate: true

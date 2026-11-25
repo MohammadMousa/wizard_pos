@@ -4,9 +4,11 @@ import 'package:provider/provider.dart';
 
 import '../config/app_config.dart';
 import '../l10n/generated/app_localizations.dart';
+import '../router/app_router.dart';
 import '../services/app_info.dart';
 import '../services/local_prefs.dart';
 import '../state/auth_service.dart';
+import '../state/dev_info_service.dart';
 import '../state/locale_service.dart';
 import '../state/store_config_service.dart';
 import '../widgets/server_connection_panel.dart';
@@ -68,8 +70,25 @@ Future<void> showSessionInfoDialog(BuildContext context) async {
 
 /// Settings: language, server connection, app version. Kept small on
 /// purpose — the cashier-facing terminal setup comes with the sign-in phase.
-class SettingsScreen extends StatelessWidget {
+class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
+
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  int _taps = 0;
+  bool _unlocked = LocalPrefs.devToolsUnlocked;
+
+  void _versionTap() {
+    if (_unlocked) return;
+    _taps++;
+    if (_taps >= 10) {
+      LocalPrefs.setDevToolsUnlocked(true);
+      setState(() => _unlocked = true);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -111,14 +130,30 @@ class SettingsScreen extends StatelessWidget {
                 const ServerConnectionPanel(),
                 const SizedBox(height: 24),
                 Center(
-                  child: Text(
-                    'wizard_pos ${AppInfo.version} (${AppInfo.buildNumber})',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: Theme.of(context).colorScheme.outline,
+                  child: GestureDetector(
+                    onTap: _versionTap,
+                    child: Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: Text(
+                        'wizard_pos ${AppInfo.version} (${AppInfo.buildNumber})',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Theme.of(context).colorScheme.outline,
+                        ),
+                      ),
                     ),
                   ),
                 ),
+                if (_unlocked)
+                  ListenableBuilder(
+                    listenable: devInfoService,
+                    builder: (context, _) => SwitchListTile(
+                      title: const Text('Show info strip (host, build, mode)'),
+                      subtitle: const Text('Developer tool. Tap the strip to wrap its text.'),
+                      value: devInfoService.showFooter,
+                      onChanged: devInfoService.setShowFooter,
+                    ),
+                  ),
               ],
             ),
           ),
@@ -128,85 +163,61 @@ class SettingsScreen extends StatelessWidget {
   }
 }
 
-/// One-time terminal setup: which POS terminal (and organization) this device
-/// is. Not secret; the cashier signs in separately on the login screen.
-class _TerminalSetupCard extends StatefulWidget {
+/// Read-only: which company, branch and terminal this device is. It is set
+/// by activation or the first sign-in, never typed here. Deactivating (only
+/// offered to a signed-in user who may open Settings) makes the device forget
+/// its terminal; sales not yet sent stay in its local database.
+class _TerminalSetupCard extends StatelessWidget {
   const _TerminalSetupCard();
 
-  @override
-  State<_TerminalSetupCard> createState() => _TerminalSetupCardState();
-}
-
-class _TerminalSetupCardState extends State<_TerminalSetupCard> {
-  final _terminal =
-      TextEditingController(text: LocalPrefs.terminalId?.toString() ?? '');
-  final _org =
-      TextEditingController(text: LocalPrefs.organizationId?.toString() ?? '');
-
-  @override
-  void dispose() {
-    _terminal.dispose();
-    _org.dispose();
-    super.dispose();
-  }
-
-  Future<void> _save() async {
+  Future<void> _deactivate(BuildContext context) async {
     final l10n = AppLocalizations.of(context)!;
-    final t = int.tryParse(_terminal.text.trim());
-    final o = int.tryParse(_org.text.trim());
-    final messenger = ScaffoldMessenger.of(context);
-    if (t == null || o == null || t <= 0 || o <= 0) {
-      await showDialog<void>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          content: Text(l10n.terminalInvalid),
-          actions: [
-            TextButton(
-                onPressed: () => Navigator.of(ctx).pop(), child: const Text('OK'))
-          ],
-        ),
-      );
-      return;
-    }
-    await LocalPrefs.setTerminal(terminalId: t, organizationId: o);
-    messenger.showSnackBar(SnackBar(content: Text(l10n.terminalSaved)));
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        content: Text(l10n.terminalDeactivateConfirm),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: Text(MaterialLocalizations.of(ctx).cancelButtonLabel)),
+          FilledButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: Text(l10n.terminalDeactivate)),
+        ],
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+    final nav = Navigator.of(context);
+    await authService.forgetTerminal();
+    nav.pushNamedAndRemoveUntil(Routes.activate, (r) => false);
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final activated = LocalPrefs.terminalToken != null;
+    final no = LocalPrefs.terminalNo ?? LocalPrefs.terminalId;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(l10n.terminalSetupTitle,
+        Text(l10n.terminalInfoTitle,
             style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 4),
-        Text(l10n.terminalSetupHint,
-            style: TextStyle(
-                fontSize: 12, color: Theme.of(context).colorScheme.outline)),
-        const SizedBox(height: 12),
-        TextField(
-          controller: _terminal,
-          keyboardType: TextInputType.number,
-          decoration: InputDecoration(
-              labelText: l10n.terminalIdLabel,
-              border: const OutlineInputBorder(),
-              isDense: true),
+        const SizedBox(height: 6),
+        Text(
+          activated
+              ? l10n.terminalInfoSummary(LocalPrefs.companyName ?? '',
+                  LocalPrefs.branchName ?? '', '${no ?? ''}')
+              : l10n.terminalNotActivated,
+          style: TextStyle(
+              fontSize: 13, color: Theme.of(context).colorScheme.outline),
         ),
-        const SizedBox(height: 10),
-        TextField(
-          controller: _org,
-          keyboardType: TextInputType.number,
-          decoration: InputDecoration(
-              labelText: l10n.organizationIdLabel,
-              border: const OutlineInputBorder(),
-              isDense: true),
-        ),
-        const SizedBox(height: 10),
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: FilledButton(onPressed: _save, child: Text(l10n.terminalSave)),
-        ),
+        if (activated && authService.isLoggedIn) ...[
+          const SizedBox(height: 10),
+          OutlinedButton(
+            onPressed: () => _deactivate(context),
+            child: Text(l10n.terminalDeactivate),
+          ),
+        ],
       ],
     );
   }

@@ -8,6 +8,7 @@ import '../models/pos_user.dart';
 import '../models/quote.dart';
 import '../router/app_router.dart';
 import 'camera_scan_screen.dart';
+import '../data/offline_catalog.dart';
 import '../services/api_client.dart';
 import '../services/api_exceptions.dart';
 import '../state/auth_service.dart';
@@ -50,6 +51,7 @@ class _CartScreenState extends State<CartScreen> {
     // the drawer.) Quietly ignored if the server cannot be reached.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) shiftService.refresh(context.read<ApiClient>());
+      offlineCatalog.syncNow();
     });
   }
 
@@ -593,6 +595,40 @@ class _CartScreenState extends State<CartScreen> {
                   ),
                 )
               : const SizedBox.shrink();
+          final Widget offlineBanner = ListenableBuilder(
+            listenable: offlineCatalog,
+            builder: (context, _) {
+              final waiting = offlineCatalog.pendingOrders + offlineCatalog.deadOrders;
+              if (!offlineCatalog.offline && waiting == 0) {
+                return const SizedBox.shrink();
+              }
+              return Material(
+                color: offlineCatalog.offline
+                    ? Colors.red.shade100
+                    : Colors.blue.shade50,
+                child: ListTile(
+                  dense: true,
+                  leading: Icon(
+                      offlineCatalog.offline
+                          ? Icons.cloud_off_outlined
+                          : Icons.cloud_upload_outlined,
+                      color: offlineCatalog.offline
+                          ? Colors.red.shade900
+                          : Colors.blue.shade900),
+                  title: Text(offlineCatalog.offline
+                      ? l10n.offlineWorking
+                      : '$waiting ${l10n.offlineWaitingSuffix}'),
+                  trailing: waiting > 0
+                      ? TextButton(
+                          onPressed: () => Navigator.of(context)
+                              .pushNamed(Routes.offlineSales),
+                          child: Text(l10n.offlineSalesTitle),
+                        )
+                      : null,
+                ),
+              );
+            },
+          );
           final Widget errorBanner = flow.lastError != null
               ? Container(
                   width: double.infinity,
@@ -724,6 +760,7 @@ class _CartScreenState extends State<CartScreen> {
                 ? Column(
                     children: [
                       shiftBanner,
+                      offlineBanner,
                       errorBanner,
                       Expanded(
                         child: Row(
@@ -743,6 +780,7 @@ class _CartScreenState extends State<CartScreen> {
                   )
                 : Column(children: [
                     shiftBanner,
+                    offlineBanner,
                     errorBanner,
                     const ProductCatalog(fill: false, initiallyExpanded: false),
                     customerBar,
@@ -1001,11 +1039,15 @@ class _CartSummaryCardState extends State<_CartSummaryCard> {
                           ),
                           const SizedBox(height: 4),
                         ],
-                        _SummaryRow(l10n.cartSubtotal, widget.subtotal,
-                            currency: widget.currency),
-                        const SizedBox(height: 4),
-                        _SummaryRow(l10n.cartTax, widget.tax,
-                            currency: widget.currency),
+                        // A company without VAT shows no subtotal/tax split:
+                        // it would only repeat the total.
+                        if (storeConfigService.vatEnabled) ...[
+                          _SummaryRow(l10n.cartSubtotal, widget.subtotal,
+                              currency: widget.currency),
+                          const SizedBox(height: 4),
+                          _SummaryRow(l10n.cartTax, widget.tax,
+                              currency: widget.currency),
+                        ],
                       ],
                     ),
                   ),

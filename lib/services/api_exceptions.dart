@@ -120,3 +120,18 @@ class NetworkException implements Exception {
   @override
   String toString() => 'Network error: $cause';
 }
+
+/// Signing in or activating this device was refused for a reason about the
+/// terminal itself. [code] is the server's error code (CODE_INVALID,
+/// CODE_EXPIRED, CODE_USED, RATE_LIMITED, COMPANY_REQUIRED,
+/// ACCOUNT_BRANCH_AMBIGUOUS, ACCOUNT_BRANCH_MISSING, SELF_REGISTRATION_OFF,
+/// TERMINAL_REVOKED, TOO_MANY_TERMINALS, NO_FREE_DEVICE_NUMBER). The screens
+/// turn the code into their own wording.
+class TerminalSetupException extends ApiException {
+  final String code;
+  const TerminalSetupException(super.statusCode, super.message, this.code);
+
+  /// These two send the cashier to the device-code screen.
+  bool get needsCodeActivation =>
+      code == 'SELF_REGISTRATION_OFF' || code == 'TERMINAL_REVOKED';
+}

@@ -647,5 +647,68 @@
   "payAmountFor": "Amount",
   "topShiftOpen": "Shift open",
   "topShiftClosed": "No shift open",
-  "toastAdded": "Added"
+  "toastAdded": "Added",
+  "offlineWorking": "No connection: sales are saved on this till and sent when it returns",
+  "offlineWaitingSuffix": "offline sales waiting to be sent",
+  "offlineSalesTitle": "Offline sales",
+  "offlineStateWaiting": "Waiting to send",
+  "offlineStateRefused": "Refused by the server",
+  "offlineSendNow": "Send now",
+  "offlineTryAgain": "Try again",
+  "offlineNone": "No offline sales waiting",
+  "offlineRefusedHint": "Take this to your manager: the server will not accept it as it is.",
+  "printInvoice": "Print & download invoice",
+  "printReceipt": "Print & download receipt",
+  "printAfterSend": "Receipt and invoice are available once this sale has been sent to the server",
+  "activateTitle": "Activate this terminal",
+  "activateHint": "Ask your manager for a code: Portal, then POS Terminals, then Add terminal.",
+  "activateCodeLabel": "Device code",
+  "activateButton": "Activate",
+  "activateScan": "Scan QR code",
+  "activateScanTitle": "Scan the terminal QR code",
+  "activateUseSignIn": "Sign in with username and PIN instead",
+  "activateUseCode": "Activate with a device code",
+  "activateRevoked": "This terminal was deactivated. Ask your manager to activate it again.",
+  "activateSelfOff": "This company activates terminals with a code. Ask your manager for one.",
+  "activateDone": "Terminal activated",
+  "activateStart": "Start",
+  "activateErrInvalid": "That code isn't right. Check it and try again.",
+  "activateErrExpired": "This code has expired. Ask your manager for a new one.",
+  "activateErrUsed": "This code was already used. Ask for a new one.",
+  "activateErrRate": "Too many tries. Wait a few minutes.",
+  "signInCompanyCode": "Company code",
+  "signInCompanyRequired": "Enter your company code.",
+  "signInWelcome": "Welcome to {company}",
+  "@signInWelcome": {
+    "placeholders": {
+      "company": {
+        "type": "String"
+      }
+    }
+  },
+  "signInErrBranchAmbiguous": "This account works in more than one branch. Ask your manager to fix the account.",
+  "signInErrBranchMissing": "This account has no branch. Ask your manager to assign one.",
+  "signInErrTooManyTerminals": "Too many new terminals were created with this account. Try again later.",
+  "signInErrNoNumber": "No free terminal number is left. Ask your manager.",
+  "signInServerUnreachable": "Can't reach the server.",
+  "signInRetry": "Try again",
+  "signInServerSettings": "Server settings",
+  "terminalInfoTitle": "This terminal",
+  "terminalInfoSummary": "{company} · {branch} · Terminal {no}",
+  "@terminalInfoSummary": {
+    "placeholders": {
+      "company": {
+        "type": "String"
+      },
+      "branch": {
+        "type": "String"
+      },
+      "no": {
+        "type": "String"
+      }
+    }
+  },
+  "terminalNotActivated": "Not activated yet. Sign in or use a device code.",
+  "terminalDeactivate": "Deactivate this terminal",
+  "terminalDeactivateConfirm": "This device will forget its terminal and sign out. Sales not yet sent stay on the device. Continue?"
 }

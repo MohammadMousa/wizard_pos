@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../config/connection_settings.dart' show CustomConnection;
@@ -47,6 +48,11 @@ class LocalPrefs {
   static String? get heldSales => _p.getString(_kHeld);
   static Future<void> setHeldSales(String value) => _p.setString(_kHeld, value);
 
+  /// Developer info strip at the bottom of every screen (host, build, mode).
+  static bool get showInfoFooter => _p.getBool('wizard.show_info_footer') ?? false;
+  static Future<void> setShowInfoFooter(bool v) =>
+      _p.setBool('wizard.show_info_footer', v);
+
   static String? get mode => _p.getString(_kMode);
   static Future<void> setMode(String value) => _p.setString(_kMode, value);
 
@@ -82,6 +88,74 @@ class LocalPrefs {
     await _p.setInt(_kTerminalId, terminalId);
     await _p.setInt(_kOrganizationId, organizationId);
   }
+
+  // The terminal credential the server gave this device (activation code or
+  // first sign-in). It is the device's identity, not the cashier's: the PIN is
+  // never stored. Kept next to the cashier token, in the same store.
+  static String? get terminalToken => _p.getString('wizard.terminal_token');
+  static int? get terminalNo => _p.getInt('wizard.terminal_no');
+  static String? get companyName => _p.getString('wizard.company_name');
+  static String? get branchName => _p.getString('wizard.branch_name');
+  static String? get companyCode => _p.getString('wizard.company_code');
+  static Future<void> setCompanyCode(String v) =>
+      _p.setString('wizard.company_code', v);
+  static String? get deploymentMode => _p.getString('wizard.deployment_mode');
+  static Future<void> setDeploymentMode(String v) =>
+      _p.setString('wizard.deployment_mode', v);
+
+  /// Random id of this install, sent so the server can recognise the device
+  /// when it signs in again.
+  static String get deviceId {
+    final saved = _p.getString('wizard.device_id');
+    if (saved != null) return saved;
+    final r = Random.secure();
+    final id = List.generate(16, (_) => r.nextInt(256))
+        .map((b) => b.toRadixString(16).padLeft(2, '0'))
+        .join();
+    _p.setString('wizard.device_id', id);
+    return id;
+  }
+
+  static Future<void> setBranchName(String v) =>
+      _p.setString('wizard.branch_name', v);
+
+  static Future<void> saveTerminal({
+    required String token,
+    int? terminalId,
+    int? organizationId,
+    int? terminalNo,
+    String? companyName,
+    String? branchName,
+  }) async {
+    await _p.setString('wizard.terminal_token', token);
+    if (terminalId != null) await _p.setInt(_kTerminalId, terminalId);
+    if (organizationId != null) {
+      await _p.setInt(_kOrganizationId, organizationId);
+    }
+    if (terminalNo != null) await _p.setInt('wizard.terminal_no', terminalNo);
+    if (companyName != null) await _p.setString('wizard.company_name', companyName);
+    if (branchName != null) await _p.setString('wizard.branch_name', branchName);
+  }
+
+  /// Forgets this device's terminal (revoked, or deactivated in Settings).
+  /// Unsent offline sales live in the local database and are not touched.
+  static Future<void> clearTerminal() async {
+    for (final k in [
+      'wizard.terminal_token',
+      'wizard.terminal_no',
+      'wizard.company_name',
+      'wizard.branch_name',
+      _kTerminalId,
+      _kOrganizationId,
+    ]) {
+      await _p.remove(k);
+    }
+  }
+
+  /// Whether this company charges VAT. Kept so the till still hides tax rows
+  /// when it starts offline. Null until the server has said.
+  static bool? get vatEnabled => _p.getBool('wizard.vat_enabled');
+  static Future<void> setVatEnabled(bool v) => _p.setBool('wizard.vat_enabled', v);
 
   static int? get defaultStoreId => _p.getInt(_kDefaultStoreId);
   static Future<void> setDefaultStoreId(int value) =>

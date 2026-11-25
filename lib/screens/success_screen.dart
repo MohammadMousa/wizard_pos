@@ -4,6 +4,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../l10n/generated/app_localizations.dart';
 import '../router/app_router.dart';
+import '../state/store_config_service.dart';
 import '../state/locale_service.dart';
 import '../state/order_flow_controller.dart';
 import '../utils/quantity.dart';
@@ -58,14 +59,16 @@ class SuccessScreen extends StatelessWidget {
                             trailing: Text(
                                 '-${order.coupon!.discountAmount.toStringAsFixed(2)}'),
                           ),
-                        ListTile(
-                          title: Text(l10n.cartSubtotal),
-                          trailing: Text(order.subtotal.toStringAsFixed(2)),
-                        ),
-                        ListTile(
-                          title: Text(l10n.cartTax),
-                          trailing: Text(order.tax.toStringAsFixed(2)),
-                        ),
+                        if (storeConfigService.vatEnabled) ...[
+                          ListTile(
+                            title: Text(l10n.cartSubtotal),
+                            trailing: Text(order.subtotal.toStringAsFixed(2)),
+                          ),
+                          ListTile(
+                            title: Text(l10n.cartTax),
+                            trailing: Text(order.tax.toStringAsFixed(2)),
+                          ),
+                        ],
                         ListTile(
                           title: Text(l10n.cartTotal),
                           trailing: Text(

@@ -31,6 +31,10 @@ class WahaOrder {
   /// The customer's name on the invoice, when one was chosen.
   final String? customerName;
 
+  /// The number a customer can quote before the server has numbered the sale
+  /// (offline sales). Null for ordinary online orders.
+  final String? orderReference;
+
   const WahaOrder({
     required this.orderId,
     this.wasCreated,
@@ -53,6 +57,7 @@ class WahaOrder {
     this.coupon,
     this.amountPaid = 0.0,
     this.customerName,
+    this.orderReference,
   });
 
   factory WahaOrder.fromJson(Map<String, dynamic> json) => WahaOrder(
@@ -79,5 +84,6 @@ class WahaOrder {
         coupon: AppliedCoupon.fromJson(json['coupon']),
         amountPaid: (json['amountPaid'] as num?)?.toDouble() ?? 0.0,
         customerName: json['customerName'] as String?,
+        orderReference: json['orderReference'] as String?,
       );
 }

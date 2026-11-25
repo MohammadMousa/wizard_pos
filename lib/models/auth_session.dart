@@ -14,6 +14,10 @@ class AuthSession {
   final String? currency;
   final Map<String, String>? properties; // system properties map
   final Set<String> permissions; // resolved permission names
+  final String? terminalToken; // only when this sign-in registered the device
+  final int? terminalNo;
+  final String? companyName;
+  final Object? vatEnabled; // bool from the server; null on an older one
 
   const AuthSession({
     this.token,
@@ -29,6 +33,10 @@ class AuthSession {
     this.currency,
     this.properties,
     this.permissions = const {},
+    this.terminalToken,
+    this.terminalNo,
+    this.companyName,
+    this.vatEnabled,
   });
 
   /// [usernameOverride] fills in `username` when the response has none (the
@@ -61,6 +69,10 @@ class AuthSession {
       currency: json['currency'] as String?,
       properties: properties,
       permissions: permissions,
+      terminalToken: json['terminalToken'] as String?,
+      terminalNo: intOf('terminalNo'),
+      companyName: json['companyName'] as String?,
+      vatEnabled: json['vatEnabled'],
     );
   }
 }

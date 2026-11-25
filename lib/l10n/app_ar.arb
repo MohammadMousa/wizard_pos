@@ -633,5 +633,68 @@
   "payAmountFor": "المبلغ",
   "topShiftOpen": "الوردية مفتوحة",
   "topShiftClosed": "لا توجد وردية مفتوحة",
-  "toastAdded": "تمت إضافة"
+  "toastAdded": "تمت إضافة",
+  "offlineWorking": "لا يوجد اتصال: تُحفظ المبيعات على هذا الجهاز وتُرسل عند عودته",
+  "offlineWaitingSuffix": "مبيعات دون اتصال بانتظار الإرسال",
+  "offlineSalesTitle": "المبيعات دون اتصال",
+  "offlineStateWaiting": "بانتظار الإرسال",
+  "offlineStateRefused": "رفضها الخادم",
+  "offlineSendNow": "أرسل الآن",
+  "offlineTryAgain": "حاول مجدداً",
+  "offlineNone": "لا توجد مبيعات بانتظار الإرسال",
+  "offlineRefusedHint": "أحِل هذه إلى المدير: لن يقبلها الخادم كما هي.",
+  "printInvoice": "طباعة وتحميل الفاتورة",
+  "printReceipt": "طباعة وتحميل الإيصال",
+  "printAfterSend": "الإيصال والفاتورة متاحان بعد إرسال هذا البيع إلى الخادم",
+  "activateTitle": "تفعيل هذا الجهاز",
+  "activateHint": "اطلب الرمز من المدير: البوابة، ثم أجهزة نقاط البيع، ثم إضافة جهاز.",
+  "activateCodeLabel": "رمز الجهاز",
+  "activateButton": "تفعيل",
+  "activateScan": "مسح رمز QR",
+  "activateScanTitle": "امسح رمز QR الخاص بالجهاز",
+  "activateUseSignIn": "تسجيل الدخول باسم المستخدم والرقم السري",
+  "activateUseCode": "التفعيل برمز الجهاز",
+  "activateRevoked": "تم إلغاء تفعيل هذا الجهاز. اطلب من المدير تفعيله من جديد.",
+  "activateSelfOff": "هذه الشركة تفعّل الأجهزة برمز. اطلب رمزًا من المدير.",
+  "activateDone": "تم تفعيل الجهاز",
+  "activateStart": "ابدأ",
+  "activateErrInvalid": "الرمز غير صحيح. تحقق منه وحاول مرة أخرى.",
+  "activateErrExpired": "انتهت صلاحية الرمز. اطلب رمزًا جديدًا من المدير.",
+  "activateErrUsed": "تم استخدام هذا الرمز من قبل. اطلب رمزًا جديدًا.",
+  "activateErrRate": "محاولات كثيرة. انتظر بضع دقائق.",
+  "signInCompanyCode": "رمز الشركة",
+  "signInCompanyRequired": "أدخل رمز الشركة.",
+  "signInWelcome": "مرحبًا بك في {company}",
+  "@signInWelcome": {
+    "placeholders": {
+      "company": {
+        "type": "String"
+      }
+    }
+  },
+  "signInErrBranchAmbiguous": "هذا الحساب يعمل في أكثر من فرع. اطلب من المدير تصحيح الحساب.",
+  "signInErrBranchMissing": "هذا الحساب بلا فرع. اطلب من المدير تحديد فرع.",
+  "signInErrTooManyTerminals": "تم إنشاء أجهزة جديدة كثيرة بهذا الحساب. حاول لاحقًا.",
+  "signInErrNoNumber": "لا يوجد رقم جهاز متاح. اطلب من المدير.",
+  "signInServerUnreachable": "لا يمكن الوصول إلى الخادم.",
+  "signInRetry": "حاول مرة أخرى",
+  "signInServerSettings": "إعدادات الخادم",
+  "terminalInfoTitle": "هذا الجهاز",
+  "terminalInfoSummary": "{company} · {branch} · الجهاز {no}",
+  "@terminalInfoSummary": {
+    "placeholders": {
+      "company": {
+        "type": "String"
+      },
+      "branch": {
+        "type": "String"
+      },
+      "no": {
+        "type": "String"
+      }
+    }
+  },
+  "terminalNotActivated": "لم يتم التفعيل بعد. سجّل الدخول أو استخدم رمز الجهاز.",
+  "terminalDeactivate": "إلغاء تفعيل هذا الجهاز",
+  "terminalDeactivateConfirm": "سينسى هذا الجهاز تفعيله ويسجّل الخروج. تبقى المبيعات غير المرسلة على الجهاز. هل تتابع؟"
 }

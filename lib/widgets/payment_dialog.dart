@@ -3,11 +3,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../config/app_config.dart';
 
 import '../l10n/generated/app_localizations.dart';
 import '../models/order.dart';
 import '../models/payment_method.dart';
-import '../router/app_router.dart';
 import '../services/api_client.dart';
 import '../services/api_exceptions.dart';
 import '../state/auth_service.dart';
@@ -451,9 +453,15 @@ class _PaymentDialogState extends State<_PaymentDialog> {
     Navigator.of(context).pop();
   }
 
-  void _openReceipt() {
-    Navigator.of(context)
-        .pushNamed(Routes.invoice, arguments: _order.orderId);
+  /// Opens the printable receipt or invoice in a new tab (system browser on
+  /// the tills), with the print / PDF / image toolbar.
+  void _openDoc(String kind) {
+    final lang = localeService.locale.languageCode;
+    final path = kind == 'receipt'
+        ? '/api/invoices/${_order.orderId}/receipt'
+        : '/api/invoices/${_order.orderId}';
+    launchUrl(Uri.parse('${AppConfig.apiBaseUrl}$path?toolbar=1&lang=$lang'),
+        webOnlyWindowName: '_blank');
   }
 
   @override
@@ -538,8 +546,11 @@ class _PaymentDialogState extends State<_PaymentDialog> {
           if (_order.discountAmount > 0)
             _summaryRow(l10n.cartDiscount,
                 '-${formatMoney(_order.discountAmount, _currency)}'),
-          _summaryRow(l10n.cartSubtotal, formatMoney(_order.subtotal, _currency)),
-          _summaryRow(l10n.cartTax, formatMoney(_order.tax, _currency)),
+          if (storeConfigService.vatEnabled) ...[
+            _summaryRow(
+                l10n.cartSubtotal, formatMoney(_order.subtotal, _currency)),
+            _summaryRow(l10n.cartTax, formatMoney(_order.tax, _currency)),
+          ],
           const Divider(height: 16),
           _summaryRow(l10n.cashTotalDue, formatMoney(_order.total, _currency),
               bold: _paidSoFar <= 0),
@@ -843,6 +854,8 @@ class _PaymentDialogState extends State<_PaymentDialog> {
 
   Widget _paidBody(AppLocalizations l10n, ColorScheme scheme) {
     final change = _changeGiven ?? 0;
+    // A sale the server has not numbered yet is not there to print from.
+    final canPrint = _order.displayId != null || _order.orderReference == null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -852,9 +865,12 @@ class _PaymentDialogState extends State<_PaymentDialog> {
           child: Text(formatMoney(_order.total, _currency),
               style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
         ),
-        if (_order.displayId != null)
+        if (_order.displayId != null || _order.orderReference != null)
           Center(
-            child: Text('#${_order.displayId}',
+            child: Text(
+                _order.displayId != null
+                    ? '#${_order.displayId}'
+                    : _order.orderReference!,
                 style: TextStyle(color: scheme.outline)),
           ),
         if (change > 0) ...[
@@ -879,26 +895,40 @@ class _PaymentDialogState extends State<_PaymentDialog> {
           ),
         ],
         const SizedBox(height: 20),
-        Row(
-          children: [
-            OutlinedButton.icon(
-              onPressed: _openReceipt,
-              style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
-              icon: const Icon(Icons.receipt_long_outlined),
-              label: Text(l10n.payReceipt),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: FilledButton.icon(
-                onPressed: _newSale,
-                style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
-                icon: const Icon(Icons.add_shopping_cart),
-                label: Text(l10n.payNewSale,
-                    style: const TextStyle(
-                        fontSize: 16, fontWeight: FontWeight.w700)),
+        if (canPrint)
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => _openDoc('receipt'),
+                  style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
+                  icon: const Icon(Icons.print_outlined),
+                  label: Text(l10n.printReceipt, textAlign: TextAlign.center),
+                ),
               ),
-            ),
-          ],
+              const SizedBox(width: 12),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => _openDoc('invoice'),
+                  style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
+                  icon: const Icon(Icons.description_outlined),
+                  label: Text(l10n.printInvoice, textAlign: TextAlign.center),
+                ),
+              ),
+            ],
+          )
+        else
+          Text(l10n.printAfterSend,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: scheme.outline, fontSize: 12)),
+        const SizedBox(height: 12),
+        FilledButton.icon(
+          onPressed: _newSale,
+          style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
+          icon: const Icon(Icons.add_shopping_cart),
+          label: Text(l10n.payNewSale,
+              style:
+                  const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
         ),
       ],
     );

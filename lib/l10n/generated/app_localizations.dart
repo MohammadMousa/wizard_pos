@@ -2773,6 +2773,264 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Added'**
   String get toastAdded;
+
+  /// No description provided for @offlineWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection: sales are saved on this till and sent when it returns'**
+  String get offlineWorking;
+
+  /// No description provided for @offlineWaitingSuffix.
+  ///
+  /// In en, this message translates to:
+  /// **'offline sales waiting to be sent'**
+  String get offlineWaitingSuffix;
+
+  /// No description provided for @offlineSalesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline sales'**
+  String get offlineSalesTitle;
+
+  /// No description provided for @offlineStateWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to send'**
+  String get offlineStateWaiting;
+
+  /// No description provided for @offlineStateRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'Refused by the server'**
+  String get offlineStateRefused;
+
+  /// No description provided for @offlineSendNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Send now'**
+  String get offlineSendNow;
+
+  /// No description provided for @offlineTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get offlineTryAgain;
+
+  /// No description provided for @offlineNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No offline sales waiting'**
+  String get offlineNone;
+
+  /// No description provided for @offlineRefusedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Take this to your manager: the server will not accept it as it is.'**
+  String get offlineRefusedHint;
+
+  /// No description provided for @printInvoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Print & download invoice'**
+  String get printInvoice;
+
+  /// No description provided for @printReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Print & download receipt'**
+  String get printReceipt;
+
+  /// No description provided for @printAfterSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt and invoice are available once this sale has been sent to the server'**
+  String get printAfterSend;
+
+  /// No description provided for @activateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Activate this terminal'**
+  String get activateTitle;
+
+  /// No description provided for @activateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask your manager for a code: Portal, then POS Terminals, then Add terminal.'**
+  String get activateHint;
+
+  /// No description provided for @activateCodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Device code'**
+  String get activateCodeLabel;
+
+  /// No description provided for @activateButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Activate'**
+  String get activateButton;
+
+  /// No description provided for @activateScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan QR code'**
+  String get activateScan;
+
+  /// No description provided for @activateScanTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the terminal QR code'**
+  String get activateScanTitle;
+
+  /// No description provided for @activateUseSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with username and PIN instead'**
+  String get activateUseSignIn;
+
+  /// No description provided for @activateUseCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Activate with a device code'**
+  String get activateUseCode;
+
+  /// No description provided for @activateRevoked.
+  ///
+  /// In en, this message translates to:
+  /// **'This terminal was deactivated. Ask your manager to activate it again.'**
+  String get activateRevoked;
+
+  /// No description provided for @activateSelfOff.
+  ///
+  /// In en, this message translates to:
+  /// **'This company activates terminals with a code. Ask your manager for one.'**
+  String get activateSelfOff;
+
+  /// No description provided for @activateDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Terminal activated'**
+  String get activateDone;
+
+  /// No description provided for @activateStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get activateStart;
+
+  /// No description provided for @activateErrInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'That code isn\'t right. Check it and try again.'**
+  String get activateErrInvalid;
+
+  /// No description provided for @activateErrExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'This code has expired. Ask your manager for a new one.'**
+  String get activateErrExpired;
+
+  /// No description provided for @activateErrUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'This code was already used. Ask for a new one.'**
+  String get activateErrUsed;
+
+  /// No description provided for @activateErrRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many tries. Wait a few minutes.'**
+  String get activateErrRate;
+
+  /// No description provided for @signInCompanyCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Company code'**
+  String get signInCompanyCode;
+
+  /// No description provided for @signInCompanyRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your company code.'**
+  String get signInCompanyRequired;
+
+  /// No description provided for @signInWelcome.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to {company}'**
+  String signInWelcome(String company);
+
+  /// No description provided for @signInErrBranchAmbiguous.
+  ///
+  /// In en, this message translates to:
+  /// **'This account works in more than one branch. Ask your manager to fix the account.'**
+  String get signInErrBranchAmbiguous;
+
+  /// No description provided for @signInErrBranchMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'This account has no branch. Ask your manager to assign one.'**
+  String get signInErrBranchMissing;
+
+  /// No description provided for @signInErrTooManyTerminals.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many new terminals were created with this account. Try again later.'**
+  String get signInErrTooManyTerminals;
+
+  /// No description provided for @signInErrNoNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'No free terminal number is left. Ask your manager.'**
+  String get signInErrNoNumber;
+
+  /// No description provided for @signInServerUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t reach the server.'**
+  String get signInServerUnreachable;
+
+  /// No description provided for @signInRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get signInRetry;
+
+  /// No description provided for @signInServerSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Server settings'**
+  String get signInServerSettings;
+
+  /// No description provided for @terminalInfoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This terminal'**
+  String get terminalInfoTitle;
+
+  /// No description provided for @terminalInfoSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{company} · {branch} · Terminal {no}'**
+  String terminalInfoSummary(String company, String branch, String no);
+
+  /// No description provided for @terminalNotActivated.
+  ///
+  /// In en, this message translates to:
+  /// **'Not activated yet. Sign in or use a device code.'**
+  String get terminalNotActivated;
+
+  /// No description provided for @terminalDeactivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Deactivate this terminal'**
+  String get terminalDeactivate;
+
+  /// No description provided for @terminalDeactivateConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'This device will forget its terminal and sign out. Sales not yet sent stay on the device. Continue?'**
+  String get terminalDeactivateConfirm;
 }
 
 class _AppLocalizationsDelegate

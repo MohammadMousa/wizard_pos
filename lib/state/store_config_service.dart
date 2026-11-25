@@ -98,6 +98,30 @@ class StoreConfigService extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// False for a company that is not VAT-registered: the app shows no tax
+  /// rows or wording at all. Comes from the server (`vatEnabled`) and is
+  /// remembered on the device for offline starts. Defaults to true.
+  bool? _vatEnabled;
+  bool get vatEnabled {
+    if (_vatEnabled != null) return _vatEnabled!;
+    try {
+      return LocalPrefs.vatEnabled ?? true;
+    } catch (_) {
+      return true;
+    }
+  }
+
+  /// Accepts a bool or the strings "true"/"false"; anything else is ignored.
+  void setVatEnabled(Object? raw) {
+    final bool? v = raw is bool ? raw : (raw == 'true' ? true : (raw == 'false' ? false : null));
+    if (v == null || v == _vatEnabled) return;
+    _vatEnabled = v;
+    try {
+      LocalPrefs.setVatEnabled(v);
+    } catch (_) {}
+    notifyListeners();
+  }
+
   void setAppName(Map<String, dynamic> nameMap) {
     _appName = nameMap;
     notifyListeners();

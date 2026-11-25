@@ -9,8 +9,10 @@ import 'package:provider/provider.dart';
 import 'config/app_config.dart';
 import 'l10n/generated/app_localizations.dart';
 import 'router/app_router.dart';
+import 'data/offline_catalog.dart';
 import 'state/held_sales_service.dart';
 import 'theme/brand.dart';
+import 'widgets/session_info_footer.dart';
 import 'services/api_client.dart';
 import 'services/app_messenger.dart';
 import 'services/app_info.dart';
@@ -50,6 +52,7 @@ void main() {
     }
     await LocalPrefs.init();
     heldSalesService.load();
+    offlineCatalog.refreshReady();
     await AppInfo.init();
     await AppConfig.initConnection();
     await AppConfig.loadRuntimeConfig();
@@ -66,6 +69,21 @@ void main() {
     // checkout/payment. See ApiClient._send's retry comment for the
     // symptom this and the warm-up together are meant to fix.
     final apiClient = ApiClient();
+    // A revoked terminal (401 TERMINAL_REVOKED on any call) is forgotten and
+    // the device goes to the activation screen with an explanation.
+    var handlingRevoked = false;
+    ApiClient.onTerminalRevoked = () async {
+      if (handlingRevoked) return;
+      handlingRevoked = true;
+      try {
+        await authService.forgetTerminal();
+        navigatorKey.currentState?.pushNamedAndRemoveUntil(
+            Routes.activate, (r) => false,
+            arguments: 'revoked');
+      } finally {
+        handlingRevoked = false;
+      }
+    };
     unawaited(
       apiClient.getConfig().catchError((_) => <String, String>{}),
     ); // fire-and-forget warm-up — pays the DNS/TCP/TLS cost now, not at checkout
@@ -159,8 +177,9 @@ class WizardPosApp extends StatelessWidget {
             onGenerateRoute: onGenerateRoute,
             // Covers every route while the server is unreachable at
             // startup; needs no Overlay so it can sit above the Navigator.
-            builder: (context, child) =>
-                ConnectionGateOverlay(child: child ?? const SizedBox.shrink()),
+            builder: (context, child) => SessionInfoFooter(
+                child: ConnectionGateOverlay(
+                    child: child ?? const SizedBox.shrink())),
             initialRoute: Routes.home,
           );
         },
