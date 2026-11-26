@@ -13,6 +13,24 @@ The Waha apps are separate projects:
 
 ---
 
+## Screenshots
+
+One sale on the cashier till, from the cart to the finished payment.
+
+![Sale screen in Arabic, with categories, products and the current sale](docs/screenshots/pos/sale-arabic.png)
+
+*The sale screen in Arabic, laid out right to left: categories, products and the current sale.*
+
+![Payment window with payment methods, number pad and the amount due](docs/screenshots/pos/payment.png)
+
+*Taking payment: choose a method, enter the amount and complete the sale.*
+
+![Finished sale with buttons for the receipt, the invoice and a new sale](docs/screenshots/pos/sale-complete.png)
+
+*Sale complete: print or download the receipt or invoice, then start the next sale.*
+
+---
+
 ## Stack
 
 - **Flutter / Dart** — Android, iOS, Web
@@ -143,17 +161,3 @@ Generated files go to `lib/l10n/generated/` — do not edit by hand. The active 
 - URL is `{API_BASE_URL}/api/resources/{imageResourceId}` — served directly from the backend
 
 Gallery images in the product detail sheet are loaded as a horizontal strip via the same widget.
-
----
-
-## Screenshots
-
-The customer app, in Arabic. All screens belong to wizard_pos; the dashboard and the kiosk have their own repositories.
-
-| Shopping mode: empty cart | Shopping mode: cart with a coupon |
-|---|---|
-| ![Empty cart](docs/screenshots/client/cart-shopping-empty.jpg) | ![Cart with coupon](docs/screenshots/client/cart-coupon-applied.jpg) |
-
-| Normal mode: checkout with delivery | Invoice with the coupon discount |
-|---|---|
-| ![Checkout](docs/screenshots/client/checkout-delivery-address.jpg) | ![Invoice](docs/screenshots/client/invoice-coupon.jpg) |
