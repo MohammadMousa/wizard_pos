@@ -43,13 +43,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get ctaContinueShopping => 'متابعة التسوق';
 
   @override
-  String get cartTitle => 'السلة';
+  String get cartTitle => 'عملية البيع الحالية';
 
   @override
-  String get cartEmptyTitle => 'السلة فارغة';
+  String get cartEmptyTitle => 'ابدأ عملية بيع';
 
   @override
-  String get cartEmptySubtitle => 'امسح منتجًا لإضافته هنا.';
+  String get cartEmptySubtitle => 'امسح الباركود أو اضغط على منتج.';
 
   @override
   String get cartSubtotal => 'المجموع الفرعي';
@@ -1243,8 +1243,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get catalogAll => 'الكل';
 
   @override
-  String get catalogSearchHint =>
-      'امسح باركود أو ابحث بالاسم (Enter لإضافة باركود)';
+  String get catalogSearchHint => 'امسح الباركود أو اكتب اسم المنتج';
 
   @override
   String get catalogNothing => 'لا توجد منتجات';
@@ -1578,4 +1577,134 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get terminalDeactivateConfirm =>
       'سينسى هذا الجهاز تفعيله ويسجّل الخروج. تبقى المبيعات غير المرسلة على الجهاز. هل تتابع؟';
+
+  @override
+  String get catalogPhotos => 'صور';
+
+  @override
+  String get catalogCompact => 'مضغوط';
+
+  @override
+  String saleNoMatch(String text) {
+    return 'لا نتيجة لـ «$text». تحقق من الباركود أو ابحث بالاسم.';
+  }
+
+  @override
+  String get saleRemove => 'إزالة';
+
+  @override
+  String get saleCharge => 'ادفع';
+
+  @override
+  String get saleHold => 'تعليق البيع';
+
+  @override
+  String get saleClear => 'مسح';
+
+  @override
+  String get saleCoupon => 'قسيمة';
+
+  @override
+  String get topSell => 'بيع';
+
+  @override
+  String get topHeld => 'المعلّقة';
+
+  @override
+  String get topReturns => 'المرتجعات';
+
+  @override
+  String get topShift => 'الوردية';
+
+  @override
+  String get topTheme => 'فاتح / داكن';
+
+  @override
+  String topTerminal(String number) {
+    return 'الجهاز $number';
+  }
+
+  @override
+  String get topTodayOrders => 'طلبات اليوم';
+
+  @override
+  String get discountTitle => 'خصم على هذا البيع';
+
+  @override
+  String discountLimit(String max) {
+    return 'حتى $max%';
+  }
+
+  @override
+  String get discountOther => 'نسبة أخرى';
+
+  @override
+  String get discountRemove => 'إزالة الخصم';
+
+  @override
+  String discountRow(String percent) {
+    return 'خصم الكاشير $percent%';
+  }
+
+  @override
+  String discountInvalid(String max) {
+    return 'أدخل رقمًا أكبر من 0 وحتى $max';
+  }
+
+  @override
+  String get discountErrNotAllowed => 'لا تملك صلاحية منح خصم';
+
+  @override
+  String get discountErrAboveLimit => 'النسبة أعلى من حد الخصم في الشركة';
+
+  @override
+  String get discountErrTotal => 'هذا الخصم لا يبقي مبلغًا للدفع';
+
+  @override
+  String get discountErrGeneric => 'تعذر تطبيق الخصم';
+
+  @override
+  String get orderStatusPaid => 'مدفوع';
+
+  @override
+  String get orderStatusUnpaid => 'غير مدفوع';
+
+  @override
+  String get orderStatusCancelled => 'ملغى';
+
+  @override
+  String get orderStatusFailed => 'فشل';
+
+  @override
+  String get orderReturned => 'مرتجع';
+
+  @override
+  String get orderPrint => 'طباعة';
+
+  @override
+  String get orderReceipt => 'إيصال';
+
+  @override
+  String get orderInvoice => 'فاتورة';
+
+  @override
+  String get ordersThisTill => 'هذا الجهاز';
+
+  @override
+  String get ordersBranch => 'الفرع كله';
+
+  @override
+  String get ordersNone => 'لا توجد طلبات اليوم';
+
+  @override
+  String get ordersOutOfReach => 'تعذر تحميل الطلبات. تحقق من الاتصال.';
+
+  @override
+  String get ordersMore => 'عرض المزيد';
+
+  @override
+  String get ordersRefresh => 'تحديث';
+
+  @override
+  String get ordersCash => 'نقدًا';
 }

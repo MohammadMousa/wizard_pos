@@ -46,6 +46,7 @@ class OrderFlowController extends ChangeNotifier {
   /// back from the payment screen gets the same items (and coupon) back.
   List<CartItem> _checkedOutItems = const [];
   String? _checkedOutCoupon;
+  double? _checkedOutDiscount;
 
   bool busy = false;
   String? lastError;
@@ -54,6 +55,12 @@ class OrderFlowController extends ChangeNotifier {
   /// order. Cleared the moment the server refuses it (the server never drops
   /// a coupon silently), and with the cart.
   String? couponCode;
+
+  /// The cashier's discount on the whole sale, in percent; null = none.
+  double? discountPercent;
+
+  /// DISCOUNT_* code of the last refusal, consumed like the coupon's.
+  String? _discountRejectedCode;
 
   /// COUPON_* code of the last refusal, so the cart can tell the customer
   /// why the coupon went away. Consumed by the cart screen.
@@ -200,6 +207,17 @@ class OrderFlowController extends ChangeNotifier {
     await _refreshQuote();
   }
 
+  /// Sets (or with null removes) the cashier discount and prices the cart
+  /// again. Returns null when accepted, or the code that refused it.
+  Future<String?> setDiscount(double? percent) async {
+    discountPercent = percent;
+    _discountRejectedCode = null;
+    await _refreshQuote();
+    final rejected = _discountRejectedCode;
+    _discountRejectedCode = null;
+    return rejected;
+  }
+
   Future<void> removeItem(int productId) async {
     cart.removeWhere((c) => c.productId == productId);
     await _refreshQuote();
@@ -214,31 +232,14 @@ class OrderFlowController extends ChangeNotifier {
     if (cart.isEmpty) {
       quote = null;
       couponCode = null;
+      discountPercent = null;
       notifyListeners();
       return;
     }
     _setBusy(true);
     try {
-      quote = await _api.quote(cart,
-          storeId: _sessionAwareStoreId,
-          token: _authToken,
-          couponCode: couponCode,
-          username: customer?.username);
+      quote = await _quoteDropping();
       lastError = null;
-    } on CouponRejectedException catch (e) {
-      // The code no longer works for this cart: drop it and price the cart
-      // again without it, so the customer never sees a stale total.
-      couponCode = null;
-      couponRejectedCode = e.code;
-      try {
-        quote = await _api.quote(cart,
-            storeId: _sessionAwareStoreId,
-            token: _authToken,
-            username: customer?.username);
-        lastError = null;
-      } on ApiException catch (e2) {
-        lastError = e2.message;
-      }
     } on ApiException catch (e) {
       lastError = e.message;
     } catch (e) {
@@ -249,6 +250,37 @@ class OrderFlowController extends ChangeNotifier {
       lastError = 'Could not refresh price';
     } finally {
       _setBusy(false);
+    }
+  }
+
+  /// Prices the cart. A coupon or discount the server no longer takes for
+  /// this cart is dropped (and remembered, so the cashier is told why) and
+  /// the cart is priced again, so a stale total is never on screen.
+  Future<Quote> _quoteDropping() async {
+    while (true) {
+      try {
+        return await _api.quote(cart,
+            storeId: _sessionAwareStoreId,
+            token: _authToken,
+            couponCode: couponCode,
+            discountPercent: discountPercent,
+            username: customer?.username);
+      } on DiscountRejectedException catch (e) {
+        if (discountPercent == null) rethrow;
+        discountPercent = null;
+        _discountRejectedCode = e.code;
+      } on CouponRejectedException catch (e) {
+        if (couponCode != null) {
+          couponCode = null;
+          couponRejectedCode = e.code;
+        } else if (discountPercent != null) {
+          // E.g. the discount leaves nothing to pay.
+          discountPercent = null;
+          _discountRejectedCode = e.code;
+        } else {
+          rethrow;
+        }
+      }
     }
   }
 
@@ -288,6 +320,7 @@ class OrderFlowController extends ChangeNotifier {
         username: customer?.username,
         token: _authToken,
         couponCode: couponCode,
+        discountPercent: discountPercent,
       );
       _checkedOutItems = [
         for (final c in cart)
@@ -299,9 +332,11 @@ class OrderFlowController extends ChangeNotifier {
               soldByWeight: c.soldByWeight)
       ];
       _checkedOutCoupon = couponCode;
+      _checkedOutDiscount = discountPercent;
       cart.clear();
       quote = null;
       couponCode = null;
+      discountPercent = null;
       lastError = null;
       return order!;
     } on ApiException catch (e) {
@@ -428,6 +463,7 @@ class OrderFlowController extends ChangeNotifier {
       ..clear()
       ..addAll(_checkedOutItems);
     couponCode = _checkedOutCoupon;
+    discountPercent = _checkedOutDiscount;
     orderId = null;
     order = null;
     lastPayResult = null;
@@ -448,6 +484,7 @@ class OrderFlowController extends ChangeNotifier {
     customer = null;
     quote = null;
     couponCode = null;
+    discountPercent = null;
     couponRejectedCode = null;
     orderId = null;
     order = null;
@@ -457,12 +494,14 @@ class OrderFlowController extends ChangeNotifier {
   }
 
   /// Puts a held cart back as the current cart and prices it again.
-  void restoreCart(List<CartItem> items, {String? coupon, PosUser? customer}) {
+  void restoreCart(List<CartItem> items,
+      {String? coupon, double? discount, PosUser? customer}) {
     cart
       ..clear()
       ..addAll(items);
     quote = null;
     couponCode = coupon;
+    discountPercent = discount;
     this.customer = customer;
     couponRejectedCode = null;
     orderId = null;
@@ -482,6 +521,7 @@ class OrderFlowController extends ChangeNotifier {
     customer = null;
     quote = null;
     couponCode = null;
+    discountPercent = null;
     couponRejectedCode = null;
     lastError = null;
     notifyListeners();

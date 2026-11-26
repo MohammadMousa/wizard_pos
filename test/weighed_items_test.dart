@@ -34,7 +34,8 @@ class FakeApi extends ApiClient {
 
   @override
   Future<Quote> quote(List<CartItem> items,
-      {int? storeId, String? token, String? couponCode, String? username}) async {
+      {int? storeId, String? token, String? couponCode,
+      double? discountPercent, String? username}) async {
     quoted.add([for (final i in items) i.toOrderLine()]);
     return Quote(
       subtotal: 15,

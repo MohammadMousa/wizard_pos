@@ -36,6 +36,25 @@ class AppliedCoupon {
   }
 }
 
+/// The cashier's discount on the whole sale. [amount] is already inside the
+/// total discount and the line discounts.
+class ManualDiscount {
+  final double percent;
+  final double amount;
+
+  const ManualDiscount({required this.percent, required this.amount});
+
+  static ManualDiscount? fromJson(dynamic json) {
+    if (json is! Map<String, dynamic>) return null;
+    final percent = json['percent'];
+    if (percent is! num || percent <= 0) return null;
+    return ManualDiscount(
+      percent: percent.toDouble(),
+      amount: (json['amount'] as num?)?.toDouble() ?? 0.0,
+    );
+  }
+}
+
 class QuoteLine {
   final int productId;
   final Map<String, dynamic> name; // {"ar": "...", "en": "..."}
@@ -79,6 +98,7 @@ class Quote {
   final double discountAmount;
   final AppliedOffer? invoiceOffer;
   final AppliedCoupon? coupon;
+  final ManualDiscount? manualDiscount;
 
   const Quote({
     required this.subtotal,
@@ -88,6 +108,7 @@ class Quote {
     this.discountAmount = 0.0,
     this.invoiceOffer,
     this.coupon,
+    this.manualDiscount,
   });
 
   factory Quote.fromJson(Map<String, dynamic> json) => Quote(
@@ -100,5 +121,6 @@ class Quote {
         discountAmount: (json['discountAmount'] as num?)?.toDouble() ?? 0.0,
         invoiceOffer: AppliedOffer.fromJson(json['invoiceOffer']),
         coupon: AppliedCoupon.fromJson(json['coupon']),
+        manualDiscount: ManualDiscount.fromJson(json['manualDiscount']),
       );
 }

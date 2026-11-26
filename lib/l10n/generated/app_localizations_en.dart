@@ -43,13 +43,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ctaContinueShopping => 'Continue Shopping';
 
   @override
-  String get cartTitle => 'Cart';
+  String get cartTitle => 'Current sale';
 
   @override
-  String get cartEmptyTitle => 'Cart is empty';
+  String get cartEmptyTitle => 'Start a sale';
 
   @override
-  String get cartEmptySubtitle => 'Scan a product to add it here.';
+  String get cartEmptySubtitle => 'Scan a barcode or tap a product.';
 
   @override
   String get cartSubtotal => 'Subtotal';
@@ -1248,8 +1248,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get catalogAll => 'All';
 
   @override
-  String get catalogSearchHint =>
-      'Scan a barcode or search by name (press Enter to add a barcode)';
+  String get catalogSearchHint => 'Scan a barcode or type a product name';
 
   @override
   String get catalogNothing => 'No products found';
@@ -1587,4 +1586,136 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get terminalDeactivateConfirm =>
       'This device will forget its terminal and sign out. Sales not yet sent stay on the device. Continue?';
+
+  @override
+  String get catalogPhotos => 'Photos';
+
+  @override
+  String get catalogCompact => 'Compact';
+
+  @override
+  String saleNoMatch(String text) {
+    return 'No match for “$text”. Check the barcode or search by name.';
+  }
+
+  @override
+  String get saleRemove => 'Remove';
+
+  @override
+  String get saleCharge => 'Charge';
+
+  @override
+  String get saleHold => 'Hold sale';
+
+  @override
+  String get saleClear => 'Clear';
+
+  @override
+  String get saleCoupon => 'Coupon';
+
+  @override
+  String get topSell => 'Sell';
+
+  @override
+  String get topHeld => 'Held';
+
+  @override
+  String get topReturns => 'Returns';
+
+  @override
+  String get topShift => 'Shift';
+
+  @override
+  String get topTheme => 'Light / dark';
+
+  @override
+  String topTerminal(String number) {
+    return 'Terminal $number';
+  }
+
+  @override
+  String get topTodayOrders => 'Today\'s orders';
+
+  @override
+  String get discountTitle => 'Discount on this sale';
+
+  @override
+  String discountLimit(String max) {
+    return 'Up to $max%';
+  }
+
+  @override
+  String get discountOther => 'Other percent';
+
+  @override
+  String get discountRemove => 'Remove discount';
+
+  @override
+  String discountRow(String percent) {
+    return 'Cashier discount $percent%';
+  }
+
+  @override
+  String discountInvalid(String max) {
+    return 'Enter a number above 0 and up to $max';
+  }
+
+  @override
+  String get discountErrNotAllowed => 'You are not allowed to give a discount';
+
+  @override
+  String get discountErrAboveLimit =>
+      'That is above the company\'s discount limit';
+
+  @override
+  String get discountErrTotal => 'This discount leaves nothing to pay';
+
+  @override
+  String get discountErrGeneric => 'The discount could not be applied';
+
+  @override
+  String get orderStatusPaid => 'Paid';
+
+  @override
+  String get orderStatusUnpaid => 'Not paid';
+
+  @override
+  String get orderStatusCancelled => 'Cancelled';
+
+  @override
+  String get orderStatusFailed => 'Failed';
+
+  @override
+  String get orderReturned => 'Returned';
+
+  @override
+  String get orderPrint => 'Print';
+
+  @override
+  String get orderReceipt => 'Receipt';
+
+  @override
+  String get orderInvoice => 'Invoice';
+
+  @override
+  String get ordersThisTill => 'This till';
+
+  @override
+  String get ordersBranch => 'Whole branch';
+
+  @override
+  String get ordersNone => 'No orders yet today';
+
+  @override
+  String get ordersOutOfReach =>
+      'Could not load the orders. Check the connection.';
+
+  @override
+  String get ordersMore => 'Show more';
+
+  @override
+  String get ordersRefresh => 'Refresh';
+
+  @override
+  String get ordersCash => 'Cash';
 }

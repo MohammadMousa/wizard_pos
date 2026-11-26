@@ -48,6 +48,15 @@ class LocalPrefs {
   static String? get heldSales => _p.getString(_kHeld);
   static Future<void> setHeldSales(String value) => _p.setString(_kHeld, value);
 
+  /// The cashier's look of the till: dark theme, and products without photos.
+  static bool get darkTheme => _p.getBool('wizard.dark_theme') ?? false;
+  static Future<void> setDarkTheme(bool value) =>
+      _p.setBool('wizard.dark_theme', value);
+  static bool get compactCatalog =>
+      _p.getBool('wizard.compact_catalog') ?? false;
+  static Future<void> setCompactCatalog(bool value) =>
+      _p.setBool('wizard.compact_catalog', value);
+
   /// Developer info strip at the bottom of every screen (host, build, mode).
   static bool get showInfoFooter => _p.getBool('wizard.show_info_footer') ?? false;
   static Future<void> setShowInfoFooter(bool v) =>
@@ -154,6 +163,12 @@ class LocalPrefs {
 
   /// Whether this company charges VAT. Kept so the till still hides tax rows
   /// when it starts offline. Null until the server has said.
+  /// The company's highest cashier discount, in percent (0 = off).
+  static int get maxDiscountPercent =>
+      _p.getInt('wizard.max_discount_percent') ?? 0;
+  static Future<void> setMaxDiscountPercent(int v) =>
+      _p.setInt('wizard.max_discount_percent', v);
+
   static bool? get vatEnabled => _p.getBool('wizard.vat_enabled');
   static Future<void> setVatEnabled(bool v) => _p.setBool('wizard.vat_enabled', v);
 

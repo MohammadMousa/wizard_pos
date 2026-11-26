@@ -80,6 +80,7 @@ class AuthService extends ChangeNotifier {
 
     // Whether this company charges VAT, straight from the sign-in answer.
     storeConfigService.setVatEnabled(session.vatEnabled);
+    storeConfigService.setMaxDiscountPercent(session.maxDiscountPercent);
 
     // Cache resolved permissions (UX only — the backend enforces them).
     permissionService.update(session.permissions);

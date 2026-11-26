@@ -743,7 +743,8 @@ class _PaymentDialogState extends State<_PaymentDialog> {
         ])
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: Row(children: [
+            // A number pad reads 7-8-9 in every language.
+            child: Row(textDirection: TextDirection.ltr, children: [
               for (final k in row) ...[
                 Expanded(
                   child: SizedBox(

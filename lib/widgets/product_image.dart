@@ -12,6 +12,10 @@ class ProductImage extends StatelessWidget {
   /// Shown as a coloured letter tile when the product has no picture.
   final String? label;
 
+  /// Shown instead of the generic placeholders when there is no picture or
+  /// it cannot be loaded.
+  final Widget? fallback;
+
   const ProductImage({
     super.key,
     required this.imageResourceId,
@@ -20,6 +24,7 @@ class ProductImage extends StatelessWidget {
     this.fit = BoxFit.cover,
     this.borderRadius,
     this.label,
+    this.fallback,
   });
 
   @override
@@ -55,6 +60,10 @@ class ProductImage extends StatelessWidget {
             color: scheme.primary.withValues(alpha: 0.35)),
       ],
     );
+
+    if (imageResourceId == null && fallback != null) {
+      return SizedBox(width: w, height: h, child: fallback);
+    }
 
     if (imageResourceId == null && (label ?? '').trim().isNotEmpty) {
       final text = label!.trim();
@@ -106,7 +115,7 @@ class ProductImage extends StatelessWidget {
           fit: fit,
           // Disk + memory cache — survives app restarts
           placeholder: (_, __) => loadingWidget,
-          errorWidget: (_, __, ___) => placeholder,
+          errorWidget: (_, __, ___) => fallback ?? placeholder,
         ),
       ),
     );

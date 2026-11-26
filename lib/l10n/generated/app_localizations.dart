@@ -167,19 +167,19 @@ abstract class AppLocalizations {
   /// No description provided for @cartTitle.
   ///
   /// In en, this message translates to:
-  /// **'Cart'**
+  /// **'Current sale'**
   String get cartTitle;
 
   /// No description provided for @cartEmptyTitle.
   ///
   /// In en, this message translates to:
-  /// **'Cart is empty'**
+  /// **'Start a sale'**
   String get cartEmptyTitle;
 
   /// No description provided for @cartEmptySubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Scan a product to add it here.'**
+  /// **'Scan a barcode or tap a product.'**
   String get cartEmptySubtitle;
 
   /// No description provided for @cartSubtotal.
@@ -2399,7 +2399,7 @@ abstract class AppLocalizations {
   /// No description provided for @catalogSearchHint.
   ///
   /// In en, this message translates to:
-  /// **'Scan a barcode or search by name (press Enter to add a barcode)'**
+  /// **'Scan a barcode or type a product name'**
   String get catalogSearchHint;
 
   /// No description provided for @catalogNothing.
@@ -3031,6 +3031,246 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This device will forget its terminal and sign out. Sales not yet sent stay on the device. Continue?'**
   String get terminalDeactivateConfirm;
+
+  /// No description provided for @catalogPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos'**
+  String get catalogPhotos;
+
+  /// No description provided for @catalogCompact.
+  ///
+  /// In en, this message translates to:
+  /// **'Compact'**
+  String get catalogCompact;
+
+  /// No description provided for @saleNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No match for “{text}”. Check the barcode or search by name.'**
+  String saleNoMatch(String text);
+
+  /// No description provided for @saleRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get saleRemove;
+
+  /// No description provided for @saleCharge.
+  ///
+  /// In en, this message translates to:
+  /// **'Charge'**
+  String get saleCharge;
+
+  /// No description provided for @saleHold.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold sale'**
+  String get saleHold;
+
+  /// No description provided for @saleClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get saleClear;
+
+  /// No description provided for @saleCoupon.
+  ///
+  /// In en, this message translates to:
+  /// **'Coupon'**
+  String get saleCoupon;
+
+  /// No description provided for @topSell.
+  ///
+  /// In en, this message translates to:
+  /// **'Sell'**
+  String get topSell;
+
+  /// No description provided for @topHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'Held'**
+  String get topHeld;
+
+  /// No description provided for @topReturns.
+  ///
+  /// In en, this message translates to:
+  /// **'Returns'**
+  String get topReturns;
+
+  /// No description provided for @topShift.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift'**
+  String get topShift;
+
+  /// No description provided for @topTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Light / dark'**
+  String get topTheme;
+
+  /// No description provided for @topTerminal.
+  ///
+  /// In en, this message translates to:
+  /// **'Terminal {number}'**
+  String topTerminal(String number);
+
+  /// No description provided for @topTodayOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s orders'**
+  String get topTodayOrders;
+
+  /// No description provided for @discountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discount on this sale'**
+  String get discountTitle;
+
+  /// No description provided for @discountLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to {max}%'**
+  String discountLimit(String max);
+
+  /// No description provided for @discountOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other percent'**
+  String get discountOther;
+
+  /// No description provided for @discountRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove discount'**
+  String get discountRemove;
+
+  /// No description provided for @discountRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Cashier discount {percent}%'**
+  String discountRow(String percent);
+
+  /// No description provided for @discountInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number above 0 and up to {max}'**
+  String discountInvalid(String max);
+
+  /// No description provided for @discountErrNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'You are not allowed to give a discount'**
+  String get discountErrNotAllowed;
+
+  /// No description provided for @discountErrAboveLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'That is above the company\'s discount limit'**
+  String get discountErrAboveLimit;
+
+  /// No description provided for @discountErrTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'This discount leaves nothing to pay'**
+  String get discountErrTotal;
+
+  /// No description provided for @discountErrGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'The discount could not be applied'**
+  String get discountErrGeneric;
+
+  /// No description provided for @orderStatusPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get orderStatusPaid;
+
+  /// No description provided for @orderStatusUnpaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Not paid'**
+  String get orderStatusUnpaid;
+
+  /// No description provided for @orderStatusCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get orderStatusCancelled;
+
+  /// No description provided for @orderStatusFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get orderStatusFailed;
+
+  /// No description provided for @orderReturned.
+  ///
+  /// In en, this message translates to:
+  /// **'Returned'**
+  String get orderReturned;
+
+  /// No description provided for @orderPrint.
+  ///
+  /// In en, this message translates to:
+  /// **'Print'**
+  String get orderPrint;
+
+  /// No description provided for @orderReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt'**
+  String get orderReceipt;
+
+  /// No description provided for @orderInvoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice'**
+  String get orderInvoice;
+
+  /// No description provided for @ordersThisTill.
+  ///
+  /// In en, this message translates to:
+  /// **'This till'**
+  String get ordersThisTill;
+
+  /// No description provided for @ordersBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole branch'**
+  String get ordersBranch;
+
+  /// No description provided for @ordersNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No orders yet today'**
+  String get ordersNone;
+
+  /// No description provided for @ordersOutOfReach.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the orders. Check the connection.'**
+  String get ordersOutOfReach;
+
+  /// No description provided for @ordersMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more'**
+  String get ordersMore;
+
+  /// No description provided for @ordersRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get ordersRefresh;
+
+  /// No description provided for @ordersCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash'**
+  String get ordersCash;
 }
 
 class _AppLocalizationsDelegate

@@ -26,6 +26,7 @@ import 'state/shift_service.dart';
 import 'state/startup_connection.dart';
 import 'widgets/connection_gate_overlay.dart';
 import 'state/store_config_service.dart';
+import 'state/theme_service.dart';
 
 void main() {
   // Diagnostic-only: catches any uncaught Dart error anywhere in the app
@@ -51,6 +52,7 @@ void main() {
       await AudioPlayer.global.setAudioContext(AudioContext());
     }
     await LocalPrefs.init();
+    themeService.load();
     heldSalesService.load();
     offlineCatalog.refreshReady();
     await AppInfo.init();
@@ -152,6 +154,7 @@ class WizardPosApp extends StatelessWidget {
         ChangeNotifierProvider.value(value: authService),
         ChangeNotifierProvider.value(value: permissionService),
         ChangeNotifierProvider.value(value: shiftService),
+        ChangeNotifierProvider.value(value: themeService),
       ],
       // Builder, not MaterialApp directly — MaterialApp needs a context
       // BELOW MultiProvider's providers to `watch` LocaleService for the
@@ -159,10 +162,14 @@ class WizardPosApp extends StatelessWidget {
       child: Builder(
         builder: (context) {
           final locale = context.watch<LocaleService>().locale;
+          final themeMode = context.watch<ThemeService>().mode;
+          final arabic = locale.languageCode == 'ar';
           return MaterialApp(
             title: 'Wizard POS',
             debugShowCheckedModeBanner: false,
-            theme: buildBrandTheme(Brightness.light),
+            theme: buildBrandTheme(Brightness.light, arabic: arabic),
+            darkTheme: buildBrandTheme(Brightness.dark, arabic: arabic),
+            themeMode: themeMode,
             locale: locale,
             supportedLocales: const [Locale('en'), Locale('ar')],
             localizationsDelegates: const [

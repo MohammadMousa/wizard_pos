@@ -29,6 +29,12 @@ class Dec {
 
   BigInt _up(int s) => unscaled * BigInt.from(10).pow(s - scale);
 
+  /// This value in whole cents (rounded half-up to 2 places first).
+  BigInt get cents => roundHalfUp(2).unscaled;
+
+  /// An amount of whole cents as a 2-place number. Not negative.
+  static Dec fromCents(BigInt cents) => Dec._(cents, 2);
+
   /// Rounds half-up to [digits] places (exactly the server's rule).
   Dec roundHalfUp(int digits) {
     if (scale <= digits) return Dec._(_up(digits), digits);

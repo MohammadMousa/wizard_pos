@@ -79,10 +79,10 @@ void main() {
       (tester) async {
     await _pump(tester, const Size(1280, 800));
     expect(find.text('Cola'), findsOneWidget);
-    expect(find.text('Pay'), findsOneWidget);
+    expect(find.text('Charge'), findsOneWidget);
     final search = tester.getTopLeft(find.byType(TextField).first);
     final cola = tester.getTopLeft(find.text('Cola'));
-    final pay = tester.getTopLeft(find.text('Pay'));
+    final pay = tester.getTopLeft(find.text('Charge'));
     expect(cola.dx, greaterThan(search.dx + 400)); // cart is in the right panel
     expect(pay.dy, greaterThan(cola.dy)); // Pay sits under the items
   });
@@ -91,7 +91,7 @@ void main() {
       (tester) async {
     await _pump(tester, const Size(500, 900));
     final cola = tester.getTopLeft(find.text('Cola'));
-    final pay = tester.getTopLeft(find.text('Pay'));
+    final pay = tester.getTopLeft(find.text('Charge'));
     expect(pay.dy, greaterThan(cola.dy));
   });
 

@@ -14,6 +14,7 @@ class HeldSale {
   final String note;
   final List<CartItem> items;
   final String? coupon;
+  final double? discountPercent;
   final PosUser? customer;
 
   /// What the cart came to when it was held, for the list only.
@@ -29,6 +30,7 @@ class HeldSale {
     required this.total,
     required this.currency,
     this.customer,
+    this.discountPercent,
   });
 
   Map<String, dynamic> toJson() => {
@@ -37,6 +39,7 @@ class HeldSale {
         'note': note,
         'items': [for (final i in items) i.toJson()],
         'coupon': coupon,
+        'discountPercent': discountPercent,
         'customer': customer?.toJson(),
         'total': total,
         'currency': currency,
@@ -51,6 +54,7 @@ class HeldSale {
             CartItem.fromJson((i as Map).cast<String, dynamic>())
         ],
         coupon: j['coupon'] as String?,
+        discountPercent: (j['discountPercent'] as num?)?.toDouble(),
         customer: j['customer'] == null
             ? null
             : PosUser.fromJson((j['customer'] as Map).cast<String, dynamic>()),
@@ -97,6 +101,7 @@ class HeldSalesService extends ChangeNotifier {
     required double total,
     required String? currency,
     PosUser? customer,
+    double? discountPercent,
   }) {
     _sales.insert(
       0,
@@ -116,6 +121,7 @@ class HeldSalesService extends ChangeNotifier {
             )
         ],
         coupon: coupon,
+        discountPercent: discountPercent,
         customer: customer,
         total: total,
         currency: currency,

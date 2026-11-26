@@ -30,6 +30,13 @@ class CouponRejectedException extends ApiException {
   const CouponRejectedException(super.statusCode, super.message, this.code);
 }
 
+/// The server refused the cashier discount: DISCOUNT_INVALID,
+/// DISCOUNT_NOT_ALLOWED or DISCOUNT_ABOVE_LIMIT.
+class DiscountRejectedException extends ApiException {
+  final String code;
+  const DiscountRejectedException(super.statusCode, super.message, this.code);
+}
+
 /// 404 on GET/POST against an order id that doesn't exist.
 class OrderNotFoundException extends ApiException {
   const OrderNotFoundException(super.statusCode, super.message);

@@ -18,6 +18,7 @@ class AuthSession {
   final int? terminalNo;
   final String? companyName;
   final Object? vatEnabled; // bool from the server; null on an older one
+  final int? maxDiscountPercent; // the company's cashier discount limit
 
   const AuthSession({
     this.token,
@@ -37,6 +38,7 @@ class AuthSession {
     this.terminalNo,
     this.companyName,
     this.vatEnabled,
+    this.maxDiscountPercent,
   });
 
   /// [usernameOverride] fills in `username` when the response has none (the
@@ -73,6 +75,7 @@ class AuthSession {
       terminalNo: intOf('terminalNo'),
       companyName: json['companyName'] as String?,
       vatEnabled: json['vatEnabled'],
+      maxDiscountPercent: intOf('maxManualDiscountPercent'),
     );
   }
 }

@@ -116,6 +116,8 @@ class OfflineCatalog extends ChangeNotifier {
       final cfg = await fetchDeviceConfig(base, token);
       await saveDeviceSettings(db, cfg);
       storeConfigService.setVatEnabled(cfg['vatEnabled']);
+      storeConfigService
+          .setMaxDiscountPercent(cfg['maxManualDiscountPercent']);
       _products = await db.localProducts.count().getSingle();
       _ready = await local.isReady();
       _lastError = null;

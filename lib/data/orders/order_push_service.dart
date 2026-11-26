@@ -98,6 +98,8 @@ class OrderPushService {
       'subtotalAmount': double.parse(o.subtotalAmount),
       'taxAmount': double.parse(o.taxAmount),
       'totalAmount': double.parse(o.totalAmount),
+      if (o.discountPercent != null)
+        'manualDiscountPercent': double.parse(o.discountPercent!),
       'createdAt': o.createdAt,
       'items': [
         for (final i in items)

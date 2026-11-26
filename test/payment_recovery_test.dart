@@ -92,7 +92,8 @@ class FakeApi extends ApiClient {
           {int? storeId,
           String? username,
           String? token,
-          String? couponCode}) async =>
+          String? couponCode,
+          double? discountPercent}) async =>
       WahaOrder.fromJson(orderJson('CREATED'));
 
   @override
@@ -100,6 +101,7 @@ class FakeApi extends ApiClient {
           {int? storeId,
           String? token,
           String? couponCode,
+      double? discountPercent,
           String? username}) async =>
       Quote(subtotal: 1, tax: 0, total: 1, items: const []);
 

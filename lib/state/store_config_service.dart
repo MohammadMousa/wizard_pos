@@ -102,6 +102,29 @@ class StoreConfigService extends ChangeNotifier {
   /// rows or wording at all. Comes from the server (`vatEnabled`) and is
   /// remembered on the device for offline starts. Defaults to true.
   bool? _vatEnabled;
+  int? _maxDiscount;
+
+  /// The company's highest cashier discount in percent; 0 hides the button.
+  int get maxDiscountPercent {
+    if (_maxDiscount != null) return _maxDiscount!;
+    try {
+      return LocalPrefs.maxDiscountPercent;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  /// Null (an older server) keeps what was known.
+  void setMaxDiscountPercent(Object? raw) {
+    final v = raw is num ? raw.toInt() : int.tryParse('${raw ?? ''}');
+    if (v == null || v == _maxDiscount) return;
+    _maxDiscount = v;
+    try {
+      LocalPrefs.setMaxDiscountPercent(v);
+    } catch (_) {}
+    notifyListeners();
+  }
+
   bool get vatEnabled {
     if (_vatEnabled != null) return _vatEnabled!;
     try {

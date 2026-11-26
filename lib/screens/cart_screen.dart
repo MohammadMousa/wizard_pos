@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/generated/app_localizations.dart';
@@ -11,12 +12,15 @@ import 'camera_scan_screen.dart';
 import '../data/offline_catalog.dart';
 import '../services/api_client.dart';
 import '../services/api_exceptions.dart';
+import '../services/local_prefs.dart';
 import '../state/auth_service.dart';
 import '../state/permission_service.dart';
 import '../state/shift_service.dart';
 import '../state/locale_service.dart';
 import '../state/order_flow_controller.dart';
 import '../state/store_config_service.dart';
+import '../state/theme_service.dart';
+import '../theme/brand.dart';
 import '../utils/money.dart';
 import '../utils/scan_actions.dart';
 import '../widgets/cart_line_tile.dart';
@@ -27,6 +31,10 @@ import '../widgets/customer_picker.dart';
 import '../widgets/payment_dialog.dart';
 import '../widgets/product_catalog.dart';
 import '../widgets/weight_dialog.dart';
+import '../widgets/dashed.dart';
+import '../widgets/discount_dialog.dart';
+import '../utils/quantity.dart';
+import '../widgets/pos_top_bar.dart';
 
 class CartScreen extends StatefulWidget {
   const CartScreen({super.key});
@@ -41,12 +49,14 @@ class _CartScreenState extends State<CartScreen> {
   final Set<int> _flashingIds = {};
   Timer? _flashTimer;
   late final OrderFlowController _flow;
+  final FocusNode _searchFocus = FocusNode();
 
   @override
   void initState() {
     super.initState();
     _flow = context.read<OrderFlowController>();
     _flow.addListener(_onFlowChanged);
+    HardwareKeyboard.instance.addHandler(_onKey);
     // Is a shift open on this terminal? (Only asked of cashiers who may work
     // the drawer.) Quietly ignored if the server cannot be reached.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -89,7 +99,112 @@ class _CartScreenState extends State<CartScreen> {
     _flow.removeListener(_onFlowChanged);
     _scrollController.dispose();
     _flashTimer?.cancel();
+    HardwareKeyboard.instance.removeHandler(_onKey);
+    _searchFocus.dispose();
     super.dispose();
+  }
+
+  /// Keyboard tills: F2 charge, F3 discount, F4 hold, F6 coupon, F8 clear,
+  /// "/" search.
+  /// Only while the sale screen itself is on top (no dialog over it).
+  bool _onKey(KeyEvent event) {
+    if (event is! KeyDownEvent || !mounted) return false;
+    if (!(ModalRoute.of(context)?.isCurrent ?? false)) return false;
+    final key = event.logicalKey;
+    final hasItems = _flow.cart.isNotEmpty;
+    if (key == LogicalKeyboardKey.f2) {
+      if (_canCheckout(_flow)) _payInCart();
+    } else if (key == LogicalKeyboardKey.f3) {
+      if (hasItems && _mayDiscount) _openDiscount();
+    } else if (key == LogicalKeyboardKey.f6) {
+      if (hasItems) _openCouponSheet();
+    } else if (key == LogicalKeyboardKey.f4) {
+      if (hasItems) _holdCart();
+    } else if (key == LogicalKeyboardKey.f8) {
+      if (hasItems) _clearCart();
+    } else if (event.character == '/') {
+      final typing =
+          FocusManager.instance.primaryFocus?.context?.widget is EditableText;
+      if (typing) return false;
+      _searchFocus.requestFocus();
+    } else {
+      return false;
+    }
+    return true;
+  }
+
+  bool _canCheckout(OrderFlowController flow) {
+    final quote = flow.quote;
+    return flow.cart.isNotEmpty &&
+        !flow.busy &&
+        !_creatingOrder &&
+        !(quote != null && quote.total <= 0);
+  }
+
+  void _clearCart() {
+    _flow.clearCart();
+    goHome(Navigator.of(context));
+  }
+
+  /// "Terminal 2 · Main Branch", from what activation or sign-in saved.
+  String? _terminalLabel(AppLocalizations l10n) {
+    String? number, branch;
+    try {
+      number = LocalPrefs.terminalNo?.toString();
+      branch = LocalPrefs.branchName;
+    } catch (_) {
+      // storage not ready (tests)
+    }
+    branch ??= context.read<StoreConfigService>().storeName;
+    final parts = [
+      if (number != null && number.isNotEmpty) l10n.topTerminal(number),
+      if (branch != null && branch.isNotEmpty) branch,
+    ];
+    return parts.isEmpty ? null : parts.join(' · ');
+  }
+
+  PreferredSizeWidget _topBar(AppLocalizations l10n) {
+    void open(String route) => Navigator.of(context).pushNamed(route);
+    return PreferredSize(
+      preferredSize: const Size.fromHeight(56),
+      child: ListenableBuilder(
+        listenable:
+            Listenable.merge([heldSalesService, shiftService, offlineCatalog]),
+        builder: (context, _) => PosTopBar(
+          terminalLabel: _terminalLabel(l10n),
+          online: !offlineCatalog.offline,
+          cashierName: authService.displayName,
+          shiftLabel: shiftService.allowed && shiftService.loaded
+              ? (shiftService.isOpen ? l10n.topShiftOpen : l10n.topShiftClosed)
+              : null,
+          tabs: [
+            TopTab(l10n.topHeld, _showHeld, badge: heldSalesService.count),
+            if (permissionService.can('CREATE_RETURNS'))
+              TopTab(l10n.topReturns, () => open(Routes.returns)),
+            if (permissionService.can('PROCESS_ORDERS'))
+              TopTab(l10n.topTodayOrders, () => open(Routes.todayOrders)),
+            if (shiftService.allowed)
+              TopTab(l10n.topShift, () => open(Routes.shift)),
+          ],
+          tools: [
+            TopTool(Icons.contrast, l10n.topTheme, themeService.toggle),
+            TopTool(Icons.language_outlined, l10n.settingsLanguage, () {
+              localeService.setLocale(
+                  localeService.locale.languageCode == 'en'
+                      ? const Locale('ar')
+                      : const Locale('en'));
+            }),
+            TopTool(Icons.keyboard_outlined, l10n.saleEnterBarcode,
+                _enterBarcode),
+            TopTool(Icons.search, l10n.searchTitle, () => open(Routes.search)),
+            if (permissionService.canOpenDevTools)
+              TopTool(Icons.settings_outlined, 'Settings',
+                  () => open(Routes.settings)),
+          ],
+          onSignOut: _signOut,
+        ),
+      ),
+    );
   }
 
   bool _creatingOrder = false;
@@ -210,6 +325,36 @@ class _CartScreenState extends State<CartScreen> {
         : _couponMessage(rejected));
   }
 
+  /// The button is shown only to a cashier the company lets give discounts.
+  /// The server checks again.
+  bool get _mayDiscount =>
+      permissionService.can('APPLY_DISCOUNT') &&
+      storeConfigService.maxDiscountPercent > 0;
+
+  String _discountMessage(String code) {
+    final l = AppLocalizations.of(context)!;
+    switch (code) {
+      case 'DISCOUNT_NOT_ALLOWED':
+        return l.discountErrNotAllowed;
+      case 'DISCOUNT_ABOVE_LIMIT':
+        return l.discountErrAboveLimit;
+      case 'ORDER_TOTAL_NOT_POSITIVE':
+        return l.discountErrTotal;
+      default:
+        return l.discountErrGeneric;
+    }
+  }
+
+  Future<void> _openDiscount() async {
+    final flow = context.read<OrderFlowController>();
+    final choice = await showDiscountDialog(context,
+        max: storeConfigService.maxDiscountPercent,
+        current: flow.discountPercent);
+    if (choice == null || !mounted) return;
+    final rejected = await flow.setDiscount(choice.percent);
+    if (rejected != null && mounted) _snack(_discountMessage(rejected));
+  }
+
   /// Typed barcode (no scanner, or a label that will not scan).
   Future<void> _enterBarcode() async {
     final l10n = AppLocalizations.of(context)!;
@@ -320,6 +465,7 @@ class _CartScreenState extends State<CartScreen> {
       items: flow.cart,
       note: note,
       coupon: flow.couponCode,
+      discountPercent: flow.discountPercent,
       customer: flow.customer,
       total: flow.quote?.total ?? 0,
       currency: context.read<StoreConfigService>().storeCurrency,
@@ -375,7 +521,9 @@ class _CartScreenState extends State<CartScreen> {
                                     if (ctx.mounted) Navigator.of(ctx).pop();
                                     heldSalesService.remove(h.id);
                                     flow.restoreCart(h.items,
-                                        coupon: h.coupon, customer: h.customer);
+                                        coupon: h.coupon,
+                                        discount: h.discountPercent,
+                                        customer: h.customer);
                                   },
                                   child: Text(l10n.heldResume),
                                 ),
@@ -460,6 +608,9 @@ class _CartScreenState extends State<CartScreen> {
       if (!mounted) return;
       // The money is taken in a pop-up right over the cart.
       await showPaymentDialog(context, order: order);
+    } on DiscountRejectedException catch (e) {
+      await flow.setDiscount(null);
+      _snack(_discountMessage(e.code));
     } on CouponRejectedException catch (e) {
       await flow.removeCoupon();
       _snack(_couponMessage(e.code));
@@ -491,87 +642,10 @@ class _CartScreenState extends State<CartScreen> {
     final currency = context.watch<StoreConfigService>().storeCurrency ??
         flow.order?.currency;
 
+    final colors = PosColors.of(context);
+
     return Scaffold(
-      appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(l10n.cartTitle),
-            ListenableBuilder(
-              listenable: shiftService,
-              builder: (context, _) {
-                final store = context.read<StoreConfigService>().storeName;
-                final parts = [
-                  if (authService.displayName != null) authService.displayName!,
-                  if (store != null && store.isNotEmpty) store,
-                  if (shiftService.allowed && shiftService.loaded)
-                    shiftService.isOpen ? l10n.topShiftOpen : l10n.topShiftClosed,
-                ];
-                if (parts.isEmpty) return const SizedBox.shrink();
-                return Text(parts.join(' · '),
-                    style: Theme.of(context).textTheme.bodySmall);
-              },
-            ),
-          ],
-        ),
-        actions: [
-          if (permissionService.can('CREATE_RETURNS'))
-            IconButton(
-              icon: const Icon(Icons.assignment_return_outlined),
-              tooltip: l10n.returnsTitle,
-              onPressed: () => Navigator.of(context).pushNamed(Routes.returns),
-            ),
-          if (shiftService.allowed)
-            IconButton(
-              icon: const Icon(Icons.account_balance_wallet_outlined),
-              tooltip: l10n.shiftTitle,
-              onPressed: () => Navigator.of(context).pushNamed(Routes.shift),
-            ),
-          ListenableBuilder(
-            listenable: heldSalesService,
-            builder: (context, _) => IconButton(
-              icon: Badge(
-                isLabelVisible: heldSalesService.count > 0,
-                label: Text('${heldSalesService.count}'),
-                child: const Icon(Icons.pause_circle_outline),
-              ),
-              tooltip: l10n.heldTitle,
-              onPressed: _showHeld,
-            ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.keyboard_outlined),
-            tooltip: l10n.saleEnterBarcode,
-            onPressed: _enterBarcode,
-          ),
-          IconButton(
-            icon: const Icon(Icons.search),
-            tooltip: l10n.searchTitle,
-            onPressed: () => Navigator.of(context).pushNamed(Routes.search),
-          ),
-          if (permissionService.canOpenDevTools)
-            IconButton(
-              icon: const Icon(Icons.settings_outlined),
-              tooltip: 'Settings',
-              onPressed: () => Navigator.of(context).pushNamed(Routes.settings),
-            ),
-          IconButton(
-            icon: const Icon(Icons.language_outlined),
-            tooltip: l10n.settingsLanguage,
-            onPressed: () {
-              final next = localeService.locale.languageCode == 'en'
-                  ? const Locale('ar')
-                  : const Locale('en');
-              localeService.setLocale(next);
-            },
-          ),
-          IconButton(
-            icon: const Icon(Icons.logout),
-            tooltip: l10n.cashierSignOut,
-            onPressed: _signOut,
-          ),
-        ],
-      ),
+      appBar: _topBar(l10n),
       body: LayoutBuilder(
         builder: (context, constraints) {
           // A laptop or all-in-one terminal: items on the left, totals and
@@ -581,11 +655,13 @@ class _CartScreenState extends State<CartScreen> {
                   shiftService.loaded &&
                   !shiftService.isOpen)
               ? Material(
-                  color: Colors.orange.shade100,
+                  color: Theme.of(context).colorScheme.secondaryContainer,
                   child: ListTile(
                     dense: true,
                     leading: Icon(Icons.info_outline,
-                        color: Colors.orange.shade900),
+                        color: Theme.of(context)
+                            .colorScheme
+                            .onSecondaryContainer),
                     title: Text(l10n.shiftBannerNone),
                     trailing: TextButton(
                       onPressed: () =>
@@ -602,19 +678,18 @@ class _CartScreenState extends State<CartScreen> {
               if (!offlineCatalog.offline && waiting == 0) {
                 return const SizedBox.shrink();
               }
+              final tone = offlineCatalog.offline ? colors.bad : colors.ink;
               return Material(
                 color: offlineCatalog.offline
-                    ? Colors.red.shade100
-                    : Colors.blue.shade50,
+                    ? colors.badBg
+                    : Theme.of(context).colorScheme.primaryContainer,
                 child: ListTile(
                   dense: true,
                   leading: Icon(
                       offlineCatalog.offline
                           ? Icons.cloud_off_outlined
                           : Icons.cloud_upload_outlined,
-                      color: offlineCatalog.offline
-                          ? Colors.red.shade900
-                          : Colors.blue.shade900),
+                      color: tone),
                   title: Text(offlineCatalog.offline
                       ? l10n.offlineWorking
                       : '$waiting ${l10n.offlineWaitingSuffix}'),
@@ -632,13 +707,13 @@ class _CartScreenState extends State<CartScreen> {
           final Widget errorBanner = flow.lastError != null
               ? Container(
                   width: double.infinity,
-                  color: Colors.red.shade50,
+                  color: colors.badBg,
                   padding: const EdgeInsets.all(12),
                   child: Text(flow.lastError!,
-                      style: const TextStyle(color: Colors.red)),
+                      style: TextStyle(color: colors.bad)),
                 )
               : const SizedBox.shrink();
-          final Widget customerBar = _CustomerBar(
+          final Widget cartHead = _CartHead(
             customer: flow.customer,
             onPick: _pickCustomer,
             onClear: () => flow.setCustomer(null),
@@ -646,40 +721,26 @@ class _CartScreenState extends State<CartScreen> {
           final Widget listArea = Expanded(
             child: flow.cart.isEmpty
                 ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(32),
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(20),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.shopping_cart_outlined,
-                              size: 72,
-                              color: Theme.of(context).colorScheme.outline),
-                          const SizedBox(height: 16),
-                          Text(
-                            l10n.cartEmptyTitle,
-                            style: Theme.of(context).textTheme.titleMedium,
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            l10n.cartEmptySubtitle,
-                            style: TextStyle(
-                                color: Theme.of(context).colorScheme.outline),
-                          ),
-                          const SizedBox(height: 20),
-                          OutlinedButton.icon(
-                            icon: const Icon(Icons.search),
-                            label: Text(l10n.searchTitle),
-                            onPressed: () =>
-                                Navigator.of(context).pushNamed(Routes.search),
-                          ),
+                          Text(l10n.cartEmptyTitle,
+                              style: Brand.display(context, size: 17)),
+                          const SizedBox(height: 4),
+                          Text(l10n.cartEmptySubtitle,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: colors.ink2)),
                         ],
                       ),
                     ),
                   )
-                : ListView.builder(
+                : ListView.separated(
                     controller: _scrollController,
                     padding:
                         const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                    separatorBuilder: (_, __) => const Divider(),
                     itemCount: flow.cart.length,
                     itemBuilder: (context, i) {
                       final item = flow.cart[i];
@@ -700,11 +761,8 @@ class _CartScreenState extends State<CartScreen> {
                         curve: Curves.easeOut,
                         decoration: BoxDecoration(
                           color: flashing
-                              ? Theme.of(context)
-                                  .colorScheme
-                                  .primaryContainer
-                                  .withValues(alpha: 0.55)
-                              : Colors.transparent,
+                              ? colors.saffron.withValues(alpha: 0.24)
+                              : colors.saffron.withValues(alpha: 0),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: CartLineTile(
@@ -721,72 +779,90 @@ class _CartScreenState extends State<CartScreen> {
                     },
                   ),
           );
-          final Widget summary = _CartSummaryCard(
+          final Widget summary = _CartTotals(
             subtotal: quote?.subtotal ?? 0.0,
             tax: quote?.tax ?? 0.0,
             total: quote?.total ?? 0.0,
             discount: quote?.discountAmount ?? 0.0,
             coupon: quote?.coupon,
+            manual: quote?.manualDiscount,
+            discountActive: flow.discountPercent != null,
+            onDiscount: !_mayDiscount
+                ? null
+                : (flow.cart.isNotEmpty ? _openDiscount : () {}),
+            discountEnabled: flow.cart.isNotEmpty,
+            onRemoveDiscount: () =>
+                context.read<OrderFlowController>().setDiscount(null),
             currency: currency,
-            l10n: l10n,
             // A cart the offers bring down to nothing due is not an order.
             zeroDue: quote != null && flow.cart.isNotEmpty && quote.total <= 0,
-            canCheckout: flow.cart.isNotEmpty &&
-                !flow.busy &&
-                !_creatingOrder &&
-                !(quote != null && quote.total <= 0),
-            // Coupons are entered right here in the cart, in every mode. Both
-            // round buttons stay on screen with an empty cart (dimmed) so the
-            // panel never changes shape.
+            canCheckout: _canCheckout(flow),
+            // All the actions stay on screen with an empty cart (dimmed) so
+            // the panel never changes shape. Key hints only on wide tills.
+            showKeys: wide,
             onCoupon: flow.cart.isNotEmpty ? _openCouponSheet : null,
             onHold: flow.cart.isNotEmpty ? _holdCart : null,
             onRemoveCoupon: () =>
                 context.read<OrderFlowController>().removeCoupon(),
-            onClear: flow.cart.isEmpty
-                ? null
-                : () {
-                    context.read<OrderFlowController>().clearCart();
-                    goHome(Navigator.of(context));
-                  },
+            onClear: flow.cart.isEmpty ? null : _clearCart,
             // The order is created right here — no delivery step — and the
             // flow goes straight to payment.
-            checkoutLabel: l10n.checkoutButton,
             onCheckout: _payInCart,
-            initiallyExpanded: wide,
+          );
+          final Widget receipt = Material(
+            color: colors.sheet,
+            clipBehavior: Clip.antiAlias,
+            borderRadius: const BorderRadiusDirectional.only(
+              topStart: Radius.circular(26),
+              topEnd: Radius.circular(12),
+              bottomStart: Radius.circular(12),
+              bottomEnd: Radius.circular(12),
+            ),
+            child: Column(children: [cartHead, listArea, summary]),
           );
           return GestureDetector(
             behavior: HitTestBehavior.translucent,
-            child: wide
-                ? Column(
-                    children: [
-                      shiftBanner,
-                      offlineBanner,
-                      errorBanner,
-                      Expanded(
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            // Selling side: fixed search + collapsible products.
-                            const Expanded(child: ProductCatalog()),
-                            // Cart side: lines, then totals and Pay.
-                            SizedBox(
-                              width: 460,
-                              child: Column(children: [customerBar, listArea, summary]),
-                            ),
-                          ],
-                        ),
+            child: Column(
+              children: [
+                shiftBanner,
+                offlineBanner,
+                errorBanner,
+                if (wide)
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(
+                              child:
+                                  ProductCatalog(searchFocus: _searchFocus)),
+                          const SizedBox(width: 14),
+                          // The sale: lines, then totals and Charge.
+                          SizedBox(
+                              width: constraints.maxWidth >= 1180 ? 396 : 350,
+                              child: receipt),
+                        ],
                       ),
-                    ],
+                    ),
                   )
-                : Column(children: [
-                    shiftBanner,
-                    offlineBanner,
-                    errorBanner,
-                    const ProductCatalog(fill: false, initiallyExpanded: false),
-                    customerBar,
-                    listArea,
-                    summary,
-                  ]),
+                else ...[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
+                    child: ProductCatalog(
+                        searchFocus: _searchFocus,
+                        fill: false,
+                        initiallyExpanded: false),
+                  ),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+                      child: receipt,
+                    ),
+                  ),
+                ],
+              ],
+            ),
           );
         },
       ),
@@ -794,136 +870,172 @@ class _CartScreenState extends State<CartScreen> {
   }
 }
 
-/// The optional customer on the sale: tap to pick one, X to remove.
-class _CustomerBar extends StatelessWidget {
+/// The top of the receipt: its title, and the optional customer on the sale
+/// (tap to pick one, X to remove).
+class _CartHead extends StatelessWidget {
   final PosUser? customer;
   final VoidCallback onPick;
   final VoidCallback onClear;
-  const _CustomerBar(
+  const _CartHead(
       {required this.customer, required this.onPick, required this.onClear});
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final scheme = Theme.of(context).colorScheme;
+    final colors = PosColors.of(context);
     final c = customer;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
-      child: Card(
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onPick,
+    final button = Material(
+      color: c == null ? Colors.transparent : colors.sheet2,
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: onPick,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            padding: const EdgeInsetsDirectional.only(start: 12, end: 4),
             child: Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(c == null ? Icons.person_add_alt_1_outlined : Icons.person,
-                    color: scheme.primary),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: c == null
-                      ? Text(l10n.customerAdd,
-                          style: const TextStyle(fontWeight: FontWeight.w600))
-                      : Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(c.label,
-                                style: const TextStyle(
-                                    fontWeight: FontWeight.w700)),
-                            if (c.phone != null && c.phone!.isNotEmpty)
-                              Text(c.phone!,
-                                  style: TextStyle(
-                                      fontSize: 12, color: scheme.outline)),
-                          ],
-                        ),
-                ),
-                if (c != null)
+                if (c == null)
+                  Flexible(
+                    child: Padding(
+                      padding: const EdgeInsetsDirectional.only(end: 8),
+                      child: Text(l10n.customerAdd,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: colors.ink2)),
+                    ),
+                  )
+                else ...[
+                  Flexible(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(c.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                fontSize: 13, fontWeight: FontWeight.w700)),
+                        if (c.phone != null && c.phone!.isNotEmpty)
+                          Text(c.phone!,
+                              style: TextStyle(
+                                  fontSize: 11, color: colors.ink3)),
+                      ],
+                    ),
+                  ),
                   IconButton(
                     tooltip: l10n.customerRemove,
                     visualDensity: VisualDensity.compact,
-                    icon: const Icon(Icons.close, size: 20),
+                    icon: const Icon(Icons.close, size: 18),
                     onPressed: onClear,
                   ),
+                ],
               ],
             ),
           ),
         ),
       ),
     );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(18, 14, 18, 6),
+      child: Row(
+        children: [
+          Expanded(
+            child:
+                Text(l10n.cartTitle, style: Brand.display(context, size: 20)),
+          ),
+          const SizedBox(width: 10),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 190),
+            child: c == null
+                ? DashedBorder(color: colors.ink3, child: button)
+                : button,
+          ),
+        ],
+      ),
+    );
   }
 }
 
-// ── Summary card — collapsed shows only the grand total; subtotal/tax only
-// show once expanded. Always rendered (even on an empty cart, as 0.00) so
-// the layout never jumps between empty and non-empty states. ──────────────
-
-class _CartSummaryCard extends StatefulWidget {
+/// The bottom of the receipt: the totals, the labelled actions and the one
+/// main button, Charge.
+class _CartTotals extends StatelessWidget {
   final double subtotal;
   final double discount;
   final AppliedCoupon? coupon;
+  final ManualDiscount? manual;
+
+  /// null: this cashier may not give discounts, so there is no button.
+  final VoidCallback? onDiscount;
+  final bool discountEnabled;
+  final bool discountActive;
+  final VoidCallback onRemoveDiscount;
   final double tax;
   final double total;
   final String? currency;
-  final AppLocalizations l10n;
   final bool canCheckout;
   final bool zeroDue;
+  final bool showKeys;
   final VoidCallback? onCoupon;
   final VoidCallback? onHold;
   final VoidCallback onRemoveCoupon;
   final VoidCallback? onClear;
   final VoidCallback onCheckout;
-  final String checkoutLabel;
-  final bool initiallyExpanded;
 
-  const _CartSummaryCard({
+  const _CartTotals({
     required this.subtotal,
     required this.discount,
     required this.coupon,
+    required this.manual,
+    required this.onDiscount,
+    required this.discountEnabled,
+    required this.discountActive,
+    required this.onRemoveDiscount,
     required this.tax,
     required this.total,
     required this.currency,
-    required this.l10n,
     required this.canCheckout,
     required this.zeroDue,
+    required this.showKeys,
     required this.onCoupon,
     required this.onHold,
     required this.onRemoveCoupon,
     required this.onClear,
     required this.onCheckout,
-    required this.checkoutLabel,
-    this.initiallyExpanded = false,
   });
 
-  @override
-  State<_CartSummaryCard> createState() => _CartSummaryCardState();
-}
-
-class _CartSummaryCardState extends State<_CartSummaryCard> {
-  late bool _expanded = widget.initiallyExpanded;
-
-  // Wide/landscape screens: the card stops growing past this and centers
-  // instead, so the header and buttons don't stretch edge-to-edge forever.
-  static const _maxWidth = 480.0;
-
-  Widget _circleButton({
-    required Color color,
-    required IconData icon,
-    required String tooltip,
-    required VoidCallback? onPressed,
-  }) {
-    return Tooltip(
-      message: tooltip,
-      child: Material(
-        color: onPressed == null ? color.withValues(alpha: 0.4) : color,
-        shape: const CircleBorder(),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: onPressed,
-          child: SizedBox(
-            width: 52,
-            height: 52,
-            child: Icon(icon, color: Colors.white, size: 26),
-          ),
+  Widget _action(BuildContext context, String label, String shortcut,
+      VoidCallback? onTap,
+      {bool danger = false, bool active = false}) {
+    final c = PosColors.of(context);
+    return Expanded(
+      child: OutlinedButton(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: danger ? c.bad : c.ink,
+          backgroundColor: active ? c.saffron.withValues(alpha: 0.22) : null,
+          side: BorderSide(color: active ? c.saffron : c.rule),
+          minimumSize: const Size(0, 50),
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+        ),
+        onPressed: onTap,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                    fontSize: 13, fontWeight: FontWeight.w600)),
+            if (showKeys)
+              Text(shortcut,
+                  textDirection: TextDirection.ltr,
+                  style: const TextStyle(fontSize: 10)),
+          ],
         ),
       ),
     );
@@ -931,195 +1043,172 @@ class _CartSummaryCardState extends State<_CartSummaryCard> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final l10n = widget.l10n;
-    final coupon = widget.coupon;
-    // The coupon's share is already inside the total discount; show the
-    // offers' part and the coupon's part as separate rows.
-    final offersDiscount = coupon == null
-        ? widget.discount
-        : widget.discount - coupon.discountAmount;
+    final l10n = AppLocalizations.of(context)!;
+    final c = PosColors.of(context);
+    final coupon = this.coupon;
+    final manual = this.manual;
+    // The coupon's and the cashier's shares are already inside the total
+    // discount; show the offers' part and theirs as separate rows.
+    final offersDiscount = discount -
+        (coupon?.discountAmount ?? 0) -
+        (manual?.amount ?? 0);
 
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: _maxWidth),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-          child: Card(
-            elevation: 0,
-            color: scheme.surfaceContainerHighest.withValues(alpha: 0.4),
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            clipBehavior: Clip.antiAlias,
-            child: Column(
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          DashedRule(color: c.rule),
+          const SizedBox(height: 8),
+          if (offersDiscount > 0.004)
+            _SummaryRow(l10n.cartDiscount, -offersDiscount,
+                currency: currency),
+          if (coupon != null)
+            _RemovableDiscountRow(
+              label: '${l10n.couponRowLabel} ${coupon.code}',
+              amount: coupon.discountAmount,
+              currency: currency,
+              tooltip: l10n.couponRemove,
+              onRemove: onRemoveCoupon,
+            ),
+          if (manual != null)
+            _RemovableDiscountRow(
+              label: l10n.discountRow(formatQuantity(manual.percent)),
+              amount: manual.amount,
+              currency: currency,
+              tooltip: l10n.discountRemove,
+              onRemove: onRemoveDiscount,
+            ),
+          // The discounts come first: the subtotal already has them taken
+          // off. A company without VAT shows no subtotal/tax split, which
+          // would only repeat the total.
+          if (storeConfigService.vatEnabled) ...[
+            _SummaryRow(l10n.cartSubtotal, subtotal, currency: currency),
+            _SummaryRow(l10n.cartTax, tax, currency: currency),
+          ],
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                InkWell(
-                  onTap: () => setState(() => _expanded = !_expanded),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 16, vertical: 14),
-                    child: Row(
-                      children: [
-                        Text(
-                          l10n.cartTotal,
-                          style: TextStyle(
-                              color: scheme.outline,
-                              fontWeight: FontWeight.w600),
-                        ),
-                        const Spacer(),
-                        Text(
-                          _fmt(widget.total, widget.currency),
-                          style: Theme.of(context)
-                              .textTheme
-                              .titleLarge
-                              ?.copyWith(fontWeight: FontWeight.w800),
-                        ),
-                        const SizedBox(width: 8),
-                        Icon(
-                          _expanded ? Icons.expand_less : Icons.expand_more,
-                          color: scheme.outline,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                if (coupon != null)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 8, 8),
-                    child: Row(
-                      children: [
-                        Icon(Icons.local_offer_outlined,
-                            size: 20, color: Colors.green.shade700),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            '${l10n.couponRowLabel} ${coupon.code}',
-                            style: TextStyle(
-                                color: Colors.green.shade800,
-                                fontWeight: FontWeight.w600),
-                          ),
-                        ),
-                        Directionality(
-                          textDirection: TextDirection.ltr,
-                          child: Text(
-                            '-${_fmt(coupon.discountAmount, widget.currency)}',
-                            style: TextStyle(
-                                color: Colors.green.shade800,
-                                fontWeight: FontWeight.w700),
-                          ),
-                        ),
-                        IconButton(
-                          visualDensity: VisualDensity.compact,
-                          tooltip: l10n.couponRemove,
-                          icon: const Icon(Icons.close, size: 20),
-                          onPressed: widget.onRemoveCoupon,
-                        ),
-                      ],
-                    ),
-                  ),
-                if (_expanded) ...[
-                  const Divider(height: 1),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-                    child: Column(
-                      children: [
-                        if (offersDiscount > 0) ...[
-                          _SummaryRow(
-                            l10n.cartDiscount,
-                            -offersDiscount,
-                            currency: widget.currency,
-                          ),
-                          const SizedBox(height: 4),
-                        ],
-                        if (coupon != null) ...[
-                          _SummaryRow(
-                            '${l10n.couponRowLabel} (${coupon.code})',
-                            -coupon.discountAmount,
-                            currency: widget.currency,
-                          ),
-                          const SizedBox(height: 4),
-                        ],
-                        // A company without VAT shows no subtotal/tax split:
-                        // it would only repeat the total.
-                        if (storeConfigService.vatEnabled) ...[
-                          _SummaryRow(l10n.cartSubtotal, widget.subtotal,
-                              currency: widget.currency),
-                          const SizedBox(height: 4),
-                          _SummaryRow(l10n.cartTax, widget.tax,
-                              currency: widget.currency),
-                        ],
-                      ],
-                    ),
-                  ),
-                ],
-                if (widget.zeroDue)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-                    child: Text(
-                      l10n.cartZeroDueHint,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                          color: scheme.error, fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                // Action row: round coupon button, wide pay button, round
-                // clear button. The row follows the language direction, so
-                // in Arabic the coupon button sits on the right and clear on
-                // the left, and in English they swap.
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-                  child: Row(
-                    children: [
-                      _circleButton(
-                        color: Theme.of(context).colorScheme.primary,
-                        icon: Icons.local_offer_outlined,
-                        tooltip: l10n.couponButtonTooltip,
-                        onPressed: widget.onCoupon,
-                      ),
-                      const SizedBox(width: 10),
-                      _circleButton(
-                        color: Theme.of(context).colorScheme.secondary,
-                        icon: Icons.pause,
-                        tooltip: l10n.holdTooltip,
-                        onPressed: widget.onHold,
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: SizedBox(
-                          height: 52,
-                          child: FilledButton(
-                            style: FilledButton.styleFrom(
-                              backgroundColor: Colors.green.shade700,
-                              disabledBackgroundColor:
-                                  Colors.green.shade700.withValues(alpha: 0.4),
-                              shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10)),
-                            ),
-                            onPressed:
-                                widget.canCheckout ? widget.onCheckout : null,
-                            child: Text(
-                              widget.checkoutLabel,
-                              style: const TextStyle(
-                                  fontSize: 18, fontWeight: FontWeight.w700),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      _circleButton(
-                        color: Colors.red.shade700,
-                        icon: Icons.remove_shopping_cart_outlined,
-                        tooltip: l10n.clearCartTooltip,
-                        onPressed: widget.onClear,
-                      ),
-                    ],
+                Text(l10n.cartTotal,
+                    style: TextStyle(
+                        fontWeight: FontWeight.w600, color: c.ink)),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: Text(_fmt(total, currency),
+                        style: Brand.display(context, size: 30, height: 1.1)),
                   ),
                 ),
               ],
             ),
           ),
-        ),
+          if (zeroDue)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                l10n.cartZeroDueHint,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: c.bad, fontWeight: FontWeight.w600),
+              ),
+            ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              if (onDiscount != null) ...[
+                _action(context, l10n.cartDiscount, 'F3',
+                    discountEnabled ? onDiscount : null,
+                    active: discountActive),
+                const SizedBox(width: 8),
+              ],
+              _action(context, l10n.saleCoupon, 'F6', onCoupon,
+                  active: coupon != null),
+              const SizedBox(width: 8),
+              _action(context, l10n.saleHold, 'F4', onHold),
+              const SizedBox(width: 8),
+              _action(context, l10n.saleClear, 'F8', onClear, danger: true),
+            ],
+          ),
+          const SizedBox(height: 10),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: c.plum,
+              foregroundColor: c.onPlum,
+              disabledBackgroundColor: c.plum.withValues(alpha: 0.4),
+              disabledForegroundColor: c.onPlum,
+              minimumSize: const Size.fromHeight(60),
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16)),
+            ),
+            onPressed: canCheckout ? onCheckout : null,
+            child: Row(
+              children: [
+                Text(l10n.saleCharge,
+                    style: Brand.display(context, size: 18, color: c.onPlum)),
+                if (showKeys) ...[
+                  const SizedBox(width: 8),
+                  Text('F2',
+                      textDirection: TextDirection.ltr,
+                      style: TextStyle(
+                          fontSize: 11,
+                          color: c.onPlum.withValues(alpha: 0.75))),
+                ],
+                const SizedBox(width: 12),
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: Text(_fmt(total, currency),
+                        style:
+                            Brand.display(context, size: 21, color: c.onPlum)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
+    );
+  }
+}
+
+/// A discount the cashier can take off again.
+class _RemovableDiscountRow extends StatelessWidget {
+  final String label;
+  final double amount;
+  final String? currency;
+  final String tooltip;
+  final VoidCallback onRemove;
+  const _RemovableDiscountRow(
+      {required this.label,
+      required this.amount,
+      required this.currency,
+      required this.tooltip,
+      required this.onRemove});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = PosColors.of(context);
+    return Row(
+      children: [
+        Expanded(
+          child: Text(label,
+              style: TextStyle(color: c.good, fontWeight: FontWeight.w600)),
+        ),
+        Text('-${_fmt(amount, currency)}',
+            textDirection: TextDirection.ltr,
+            style: TextStyle(color: c.good, fontWeight: FontWeight.w700)),
+        IconButton(
+          visualDensity: VisualDensity.compact,
+          tooltip: tooltip,
+          icon: const Icon(Icons.close, size: 18),
+          onPressed: onRemove,
+        ),
+      ],
     );
   }
 }
@@ -1132,14 +1221,18 @@ class _SummaryRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(label,
-            style: TextStyle(color: Theme.of(context).colorScheme.outline)),
-        Text(_fmt(value, currency),
-            style: const TextStyle(fontWeight: FontWeight.w600)),
-      ],
+    final c = PosColors.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(label, style: TextStyle(color: c.ink2)),
+          Text(_fmt(value, currency),
+              style: Brand.display(context,
+                  size: 14, weight: FontWeight.w600, color: c.ink2)),
+        ],
+      ),
     );
   }
 }

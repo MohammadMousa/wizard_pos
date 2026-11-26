@@ -18,6 +18,7 @@ import '../models/product.dart';
 import '../models/product_page.dart';
 import '../models/quote.dart';
 import '../models/store.dart';
+import '../models/today_order.dart';
 import 'api_exceptions.dart';
 import 'app_info.dart';
 import 'local_prefs.dart';
@@ -649,6 +650,40 @@ class ApiClient {
     throw UnknownApiException(resp.statusCode, _extractMessage(resp));
   }
 
+  // GET /api/categories/summary — how many products "All" lists.
+  Future<int?> getAllProductCount(
+      {required int storeId, String? token}) async {
+    final resp = await _send(() => _http.get(
+        _uri('/api/categories/summary')
+            .replace(queryParameters: {'storeId': '$storeId'}),
+        headers: _headers(token: token)));
+    if (resp.statusCode != 200) return null;
+    return ((jsonDecode(resp.body) as Map)['allProductCount'] as num?)?.toInt();
+  }
+
+  // GET /api/pos/orders — today's orders of this till, or of the branch.
+  Future<TodayOrdersPage> getTodayOrders(String token,
+      {bool wholeBranch = false, int page = 0, int size = 30}) async {
+    final resp = await _send(() => _http.get(
+        _uri('/api/pos/orders').replace(queryParameters: {
+          'scope': wholeBranch ? 'branch' : 'terminal',
+          'page': '$page',
+          'size': '$size',
+        }),
+        headers: _headers(token: token)));
+    if (resp.statusCode == 200) {
+      final j = jsonDecode(resp.body) as Map<String, dynamic>;
+      return TodayOrdersPage([
+        for (final o in (j['items'] as List? ?? []))
+          TodayOrder.fromJson((o as Map).cast<String, dynamic>())
+      ], (j['totalCount'] as num?)?.toInt() ?? 0);
+    }
+    if (resp.statusCode == 401) {
+      throw UnauthorizedException(401, _extractMessage(resp));
+    }
+    throw UnknownApiException(resp.statusCode, _extractMessage(resp));
+  }
+
   // GET /api/categories?storeId=
   Future<List<Category>> getCategories(
           {required int storeId, String? token}) =>
@@ -776,12 +811,15 @@ class ApiClient {
 
   /// 422 {error, message}: a refused coupon (COUPON_*) or a zero total.
   void _throwIfCouponRejected(http.Response resp, String msg) {
-    if (resp.statusCode != 422) return;
     String code = '';
     try {
       final body = jsonDecode(resp.body);
       if (body is Map && body['error'] != null) code = body['error'].toString();
     } catch (_) {}
+    if (code.startsWith('DISCOUNT_')) {
+      throw DiscountRejectedException(resp.statusCode, msg, code);
+    }
+    if (resp.statusCode != 422) return;
     throw CouponRejectedException(422, msg, code);
   }
 
@@ -790,19 +828,23 @@ class ApiClient {
           {int? storeId,
           String? token,
           String? couponCode,
+          double? discountPercent,
           String? username}) =>
       _orLocal(
           () => _quote(items,
               storeId: storeId,
               token: token,
               couponCode: couponCode,
+              discountPercent: discountPercent,
               username: username),
-          (c) => offlineCatalog.orders.quote(items));
+          (c) => offlineCatalog.orders
+              .quote(items, discountPercent: discountPercent));
 
   Future<Quote> _quote(List<CartItem> items,
       {int? storeId,
       String? token,
       String? couponCode,
+      double? discountPercent,
       String? username}) async {
     final resp = await _send(
       () => _http.post(
@@ -811,6 +853,8 @@ class ApiClient {
         body: jsonEncode({
           if (storeId != null) 'storeId': storeId,
           if (couponCode != null) 'couponCode': couponCode,
+          if (discountPercent != null)
+            'manualDiscountPercent': discountPercent,
           if (username != null && username.isNotEmpty) 'username': username,
           'items': items.map((e) => e.toOrderLine()).toList(),
         }),
@@ -835,15 +879,17 @@ class ApiClient {
     String? username,
     String? token,
     String? couponCode,
+    double? discountPercent,
   }) =>
       _orLocal(
           () => _createOrder(orderId, items,
               storeId: storeId,
               username: username,
               token: token,
-              couponCode: couponCode),
-          (c) => offlineCatalog.orders
-              .createOrder(orderId, items, username: username));
+              couponCode: couponCode,
+              discountPercent: discountPercent),
+          (c) => offlineCatalog.orders.createOrder(orderId, items,
+              username: username, discountPercent: discountPercent));
 
   Future<WahaOrder> _createOrder(
     String orderId,
@@ -852,6 +898,7 @@ class ApiClient {
     String? username,
     String? token,
     String? couponCode,
+    double? discountPercent,
   }) async {
     final resp = await _send(
       () => _http.post(
@@ -862,6 +909,8 @@ class ApiClient {
           'orderId': orderId,
           if (username != null && username.isNotEmpty) 'username': username,
           if (couponCode != null) 'couponCode': couponCode,
+          if (discountPercent != null)
+            'manualDiscountPercent': discountPercent,
           'items': items.map((e) => e.toOrderLine()).toList(),
         }),
       ),

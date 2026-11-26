@@ -10,6 +10,7 @@ import '../screens/search_screen.dart';
 import '../screens/settings_screen.dart';
 import '../screens/shift_screen.dart';
 import '../screens/success_screen.dart';
+import '../screens/today_orders_screen.dart';
 import '../state/auth_service.dart';
 import '../state/permission_service.dart';
 import '../widgets/hardware_scan_listener.dart';
@@ -76,6 +77,7 @@ class Routes {
   static const returns = '/returns';
   static const search = '/search';
   static const offlineSales = '/offline-sales';
+  static const todayOrders = '/today-orders';
 
   /// Routes where a hardware barcode scan is accepted into the cart.
   static const scanEnabledRoutes = {home, search};
@@ -129,6 +131,9 @@ Route<dynamic> onGenerateRoute(RouteSettings settings) {
         break;
       case Routes.search:
         page = const SearchScreen();
+        break;
+      case Routes.todayOrders:
+        page = const TodayOrdersScreen();
         break;
       case Routes.offlineSales:
         page = const OfflineSalesScreen();

@@ -34,7 +34,12 @@ class LocalOrderService {
               .getSingleOrNull()) !=
       null;
 
-  Future<PricedCart> _price(List<CartItem> cart, DeviceSetting s) async {
+  /// 10.0 -> "10", 7.5 -> "7.5": the percent as the server reads it.
+  static String? _percentText(double? p) =>
+      p == null || p <= 0 ? null : quantityText(double.parse(p.toStringAsFixed(2)));
+
+  Future<PricedCart> _price(List<CartItem> cart, DeviceSetting s,
+      {String? discountPercent}) async {
     final ids = [for (final c in cart) c.productId];
     final rows = await (db.select(db.localProducts)..where((t) => t.id.isIn(ids))).get();
     final byId = {for (final r in rows) r.id: r};
@@ -48,16 +53,30 @@ class LocalOrderService {
                       409, 'Product ${c.productId} is not in the saved catalogue')))
               .price,
         ),
-    ], vatRate: s.vatRate);
+    ], vatRate: s.vatRate, discountPercent: discountPercent);
   }
 
-  Future<Quote> quote(List<CartItem> cart) async {
+  Future<Quote> quote(List<CartItem> cart, {double? discountPercent}) async {
     final s = await _settings();
-    final priced = await _price(cart, s);
+    final percent = _percentText(discountPercent);
+    final priced = await _price(cart, s, discountPercent: percent);
+    // Each line as it was before the discount, so the screen can show both.
+    final before =
+        percent == null ? priced : await _price(cart, s);
+    double sum(PricedLine l) =>
+        double.parse((Dec.parse(l.net) + Dec.parse(l.tax)).toFixed(2));
+    double cents(double v) => double.parse(v.toStringAsFixed(2));
+    final taken = percent == null
+        ? 0.0
+        : cents(double.parse(before.total) - double.parse(priced.total));
     return Quote(
       subtotal: double.parse(priced.subtotal),
       tax: double.parse(priced.tax),
       total: double.parse(priced.total),
+      discountAmount: taken,
+      manualDiscount: percent == null
+          ? null
+          : ManualDiscount(percent: double.parse(percent), amount: taken),
       items: [
         for (var i = 0; i < cart.length; i++)
           QuoteLine(
@@ -65,9 +84,8 @@ class LocalOrderService {
             name: cart[i].name,
             quantity: cart[i].quantity,
             unitPrice: await _displayUnit(cart[i].productId, s),
-            lineTotal: (Dec.parse(priced.lines[i].net) + Dec.parse(priced.lines[i].tax))
-                .toFixed(2)
-                .let(double.parse),
+            lineTotal: sum(before.lines[i]),
+            discountAmount: cents(sum(before.lines[i]) - sum(priced.lines[i])),
           ),
       ],
     );
@@ -93,11 +111,12 @@ class LocalOrderService {
   }
 
   Future<WahaOrder> createOrder(String orderId, List<CartItem> cart,
-      {String? username}) async {
+      {String? username, double? discountPercent}) async {
     final s = await _settings();
     final existing = await getOrder(orderId);
     if (existing != null) return existing;
-    final priced = await _price(cart, s);
+    final percent = _percentText(discountPercent);
+    final priced = await _price(cart, s, discountPercent: percent);
     final ref = await _nextReference(s);
     final now = DateTime.now().toUtc().toIso8601String();
     await db.transaction(() async {
@@ -112,6 +131,8 @@ class LocalOrderService {
             subtotalAmount: priced.subtotal,
             taxAmount: priced.tax,
             totalAmount: priced.total,
+            discountPercent: Value(percent),
+            discountAmount: Value(percent == null ? null : priced.discount),
             createdAt: now,
           ));
       for (var i = 0; i < priced.lines.length; i++) {
@@ -166,6 +187,7 @@ class LocalOrderService {
       orderReference: o.orderReference,
       paymentMethod: pays.isEmpty ? null : pays.last.provider,
       amountPaid: double.parse(paid.toFixed(2)),
+      discountAmount: double.tryParse(o.discountAmount ?? '') ?? 0,
       items: [
         for (final i in items)
           QuoteLine(
@@ -259,8 +281,4 @@ class LocalOrderService {
       await (db.delete(db.localOrders)..where((t) => t.orderId.equals(orderId))).go();
     });
   }
-}
-
-extension _Let<T> on T {
-  R let<R>(R Function(T) f) => f(this);
 }

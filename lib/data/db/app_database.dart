@@ -138,6 +138,9 @@ class LocalOrders extends Table {
   TextColumn get subtotalAmount => text()();
   TextColumn get taxAmount => text()();
   TextColumn get totalAmount => text()();
+  // The cashier discount as decimal text ("7.5"), and its amount without VAT.
+  TextColumn get discountPercent => text().nullable()();
+  TextColumn get discountAmount => text().nullable()();
   TextColumn get createdAt => text()();
   TextColumn get paidAt => text().nullable()();
   TextColumn get syncState => text().withDefault(const Constant('LOCAL'))();
@@ -215,7 +218,7 @@ class AppDatabase extends _$AppDatabase {
   // Bump this for every schema change and add a step in [migration].
   // Never edit an old step: tills in the field run them in order.
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -236,6 +239,12 @@ class AppDatabase extends _$AppDatabase {
             // again in full on the next run (the saved copy stays usable).
             await customStatement(
                 "UPDATE sync_state SET since = NULL, after_id = 0 WHERE feed = 'products'");
+          }
+          // Version 2 creates the table above from today's definition, which
+          // already has these columns.
+          if (from >= 2 && from < 4) {
+            await m.addColumn(localOrders, localOrders.discountPercent);
+            await m.addColumn(localOrders, localOrders.discountAmount);
           }
         },
         beforeOpen: (details) async {

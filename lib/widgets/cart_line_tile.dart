@@ -5,17 +5,16 @@ import '../models/cart_item.dart';
 import '../models/quote.dart';
 import '../state/locale_service.dart';
 import '../state/store_config_service.dart';
+import '../theme/brand.dart';
 import '../utils/locale_name.dart';
 import '../utils/money.dart';
 import '../utils/quantity.dart';
-import 'product_image.dart';
-import 'quantity_stepper.dart';
 
-/// A cart line as its own card: identity + unit price on the left, a
-/// proper stepper for quantity, and the line total pulled from the last
-/// quote — never computed on-device. `line` is null until the first quote
-/// lands (now a background call — see OrderFlowController.scanBarcode),
-/// so this renders a "calculating" placeholder rather than a blank price.
+/// A line of the receipt: name and unit price with the line total beside
+/// them, and under them a big stepper for the quantity. Prices come from the
+/// last quote — never computed on-device. `line` is null until the first
+/// quote lands (a background call — see OrderFlowController.scanBarcode), so
+/// this renders a "calculating" placeholder rather than a blank price.
 class CartLineTile extends StatelessWidget {
   final CartItem item;
   final QuoteLine? line;
@@ -36,7 +35,7 @@ class CartLineTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final c = PosColors.of(context);
     final l10n = AppLocalizations.of(context)!;
     final unitPrice = line?.unitPrice;
     final lineTotal = line?.lineTotal;
@@ -46,120 +45,159 @@ class CartLineTile extends StatelessWidget {
     final shownTotal = hasDiscount ? lineTotal - discount : lineTotal;
     final hasOffer = line?.offer != null;
 
-    return Card(
-      elevation: 0,
-      color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      margin: const EdgeInsets.symmetric(vertical: 6),
-      child: ConstrainedBox(
-        // Every line keeps a comfortable touch height, even a one-line item.
-        constraints: const BoxConstraints(minHeight: 96),
-        child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(10),
-              child: ProductImage(
-                imageResourceId: item.imageResourceId,
-                width: 48,
-                height: 48,
-                fit: BoxFit.cover,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    localeName(item.name, localeService.locale.languageCode),
-                    style: theme.textTheme.titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    unitPrice != null
-                        ? '${formatMoney(unitPrice, currency)} ${item.soldByWeight ? l10n.perKg : l10n.perUnit}${storeConfigService.vatEnabled ? ' · ${storeConfigService.pricesExcludeVat ? l10n.priceExcVat : l10n.priceIncVat}' : ''}'
-                        : 'Calculating price…',
-                    style: theme.textTheme.bodySmall
-                        ?.copyWith(color: theme.colorScheme.outline),
-                  ),
-                  if (hasOffer) ...[
-                    const SizedBox(height: 4),
-                    Container(
-                      padding:
-                          const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: Colors.green.shade600.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        l10n.cartBeforeDiscount,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: Colors.green.shade800,
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      localeName(item.name, localeService.locale.languageCode),
+                      style: TextStyle(
                           fontWeight: FontWeight.w600,
+                          fontSize: 15,
+                          color: c.ink),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      unitPrice != null
+                          ? '${formatMoney(unitPrice, currency)} ${item.soldByWeight ? l10n.perKg : l10n.perUnit}${storeConfigService.vatEnabled ? ' · ${storeConfigService.pricesExcludeVat ? l10n.priceExcVat : l10n.priceIncVat}' : ''}'
+                          : 'Calculating price…',
+                      style: TextStyle(fontSize: 12, color: c.ink3),
+                    ),
+                    if (hasOffer) ...[
+                      const SizedBox(height: 4),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: c.goodBg,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          l10n.cartBeforeDiscount,
+                          style: TextStyle(
+                              fontSize: 11,
+                              color: c.good,
+                              fontWeight: FontWeight.w600),
                         ),
                       ),
-                    ),
+                    ],
                   ],
-                  const SizedBox(height: 10),
-                  if (item.soldByWeight)
-                    // Weighed goods: the weight is typed, there is no +/-.
-                    OutlinedButton.icon(
-                      icon: const Icon(Icons.scale_outlined, size: 18),
-                      label: Text(
-                          '${formatQuantity(item.quantity)} ${l10n.weightUnit}',
-                          style: const TextStyle(fontWeight: FontWeight.w700)),
-                      onPressed: onEditQuantity,
-                    )
-                  else
-                    QuantityStepper(
-                      qty: item.quantity.round(),
-                      onAdd: () => onQuantityChanged(item.quantity + 1),
-                      onRemove: () => onQuantityChanged(item.quantity - 1),
-                      onEditQty: onEditQuantity,
-                      size: 30,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  if (hasDiscount)
+                    Text(
+                      formatMoney(lineTotal, currency),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: c.ink3,
+                        decoration: TextDecoration.lineThrough,
+                      ),
                     ),
+                  Text(
+                    shownTotal != null
+                        ? formatMoney(shownTotal, currency)
+                        : '—',
+                    textAlign: TextAlign.end,
+                    style: Brand.display(context, size: 16),
+                  ),
                 ],
               ),
-            ),
-            const SizedBox(width: 4),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                IconButton(
-                  visualDensity: VisualDensity.compact,
-                  icon: const Icon(Icons.close, size: 18),
-                  tooltip: 'Remove',
-                  onPressed: onRemove,
-                ),
-                const SizedBox(height: 14),
-                if (hasDiscount)
-                  Text(
-                    formatMoney(lineTotal, currency),
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.outline,
-                      decoration: TextDecoration.lineThrough,
-                    ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              if (item.soldByWeight)
+                // Weighed goods: the weight is typed, there is no +/-.
+                _StepButton(
+                  width: 132,
+                  onTap: onEditQuantity,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.scale_outlined, size: 18),
+                      const SizedBox(width: 6),
+                      Text(
+                          '${formatQuantity(item.quantity)} ${l10n.weightUnit}',
+                          style: Brand.display(context, size: 15)),
+                    ],
                   ),
-                if (shownTotal != null)
-                  Text(
-                    formatMoney(shownTotal, currency),
-                    textAlign: TextAlign.end,
-                    style: theme.textTheme.titleMedium
-                        ?.copyWith(fontWeight: FontWeight.bold),
-                  )
-                else
-                  Text('—', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+                )
+              else ...[
+                // − then + in both languages' reading order.
+                _StepButton(
+                  label: '−1',
+                  onTap: () => onQuantityChanged(item.quantity - 1),
+                  child: const Icon(Icons.remove, size: 20),
+                ),
+                const SizedBox(width: 4),
+                InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: onEditQuantity,
+                  child: Container(
+                    constraints:
+                        const BoxConstraints(minWidth: 44, minHeight: 40),
+                    alignment: Alignment.center,
+                    child: Text('${item.quantity.round()}',
+                        style: Brand.display(context, size: 16)),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                _StepButton(
+                  label: '+1',
+                  onTap: () => onQuantityChanged(item.quantity + 1),
+                  child: const Icon(Icons.add, size: 20),
+                ),
               ],
-            ),
-          ],
-        ),
-      ),
+              const Spacer(),
+              TextButton(
+                style: TextButton.styleFrom(
+                    foregroundColor: c.bad, minimumSize: const Size(44, 40)),
+                onPressed: onRemove,
+                child: Text(l10n.saleRemove),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
 }
 
+class _StepButton extends StatelessWidget {
+  final Widget child;
+  final VoidCallback? onTap;
+  final String? label;
+  final double width;
+  const _StepButton(
+      {required this.child, required this.onTap, this.label, this.width = 48});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = PosColors.of(context);
+    return Semantics(
+      button: true,
+      label: label,
+      child: Material(
+        color: c.sheet2,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: SizedBox(width: width, height: 40, child: Center(child: child)),
+        ),
+      ),
+    );
+  }
+}
