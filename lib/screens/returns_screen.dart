@@ -3,7 +3,9 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../l10n/generated/app_localizations.dart';
+import '../data/product_images.dart';
 import '../models/return_order.dart';
+import '../models/today_order.dart';
 import '../services/api_client.dart';
 import '../services/api_exceptions.dart';
 import '../services/hardware_scanner_service.dart';
@@ -11,14 +13,19 @@ import '../state/auth_service.dart';
 import '../state/locale_service.dart';
 import '../state/store_config_service.dart';
 import '../utils/locale_name.dart';
+import '../theme/brand.dart';
 import '../utils/money.dart';
+import '../utils/payment_label.dart';
+import '../widgets/product_image.dart';
 
 /// A customer brings goods back: find the invoice (scan the code on the
 /// receipt, or type its number), choose what comes back and why, and the
 /// server records the return and works out the refund. Money figures shown
 /// before the refund are an estimate; the server's are the real ones.
 class ReturnsScreen extends StatefulWidget {
-  const ReturnsScreen({super.key});
+  /// When set, this order opens straight away instead of the search box.
+  final String? orderId;
+  const ReturnsScreen({super.key, this.orderId});
 
   @override
   State<ReturnsScreen> createState() => _ReturnsScreenState();
@@ -44,6 +51,13 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
   List<InvoiceHit> _hits = const [];
 
   ReturnableOrder? _order;
+  Map<int, int?> _images = const {}; // productId -> photo
+
+  // Today's paid receipts, listed under the search on wide screens: this
+  // till's, or the whole branch's when this till has none yet.
+  List<TodayOrder>? _receipts;
+  bool _receiptsBranch = false;
+  bool _receiptsAsked = false; // loaded once the wide layout first shows
   final Map<int, double> _qty = {}; // productId -> quantity to return
   final Map<int, bool> _restock = {};
   String _reason = 'CHANGED_MIND';
@@ -62,6 +76,12 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
   void initState() {
     super.initState();
     HardwareScannerService.instance.addListener(_onScan);
+    final id = widget.orderId;
+    if (id != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _lookup(id);
+      });
+    }
   }
 
   @override
@@ -80,11 +100,13 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
     _find();
   }
 
-  Future<void> _find() async {
+  Future<void> _find() => _lookup(_input.text.trim());
+
+  /// Opens an order id or receipt link, or searches by invoice number.
+  Future<void> _lookup(String text) async {
     final l10n = AppLocalizations.of(context)!;
     final api = context.read<ApiClient>();
     final token = authService.token;
-    final text = _input.text.trim();
     if (text.isEmpty || token == null) return;
     setState(() {
       _busy = true;
@@ -132,6 +154,12 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
       setState(() => _message = l10n.returnsNothingLeft);
       return;
     }
+    // Photos for the lines; they arrive a moment after the lines.
+    ProductImages.instance
+        .lookUp(api, [for (final l in o.lines) l.productId], token: token)
+        .then((m) {
+      if (mounted) setState(() => _images = m);
+    });
     setState(() {
       _order = o;
       _hits = const [];
@@ -286,6 +314,141 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
     );
   }
 
+  Future<void> _loadReceipts() async {
+    final token = authService.token;
+    if (token == null || !mounted) return;
+    final api = context.read<ApiClient>();
+    Future<List<TodayOrder>> paid(bool branch) async => [
+          for (final o in (await api.getTodayOrders(token,
+                  wholeBranch: branch, size: 50))
+              .items)
+            if (o.status == 'PAID') o
+        ];
+    try {
+      var list = await paid(false);
+      var branch = false;
+      if (list.isEmpty) {
+        try {
+          list = await paid(true);
+          branch = true;
+        } catch (_) {
+          // No right to see the branch: stay with this till's (none).
+        }
+      }
+      if (mounted) {
+        setState(() {
+          _receipts = list;
+          _receiptsBranch = branch;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _receipts = const []);
+    }
+  }
+
+  Future<void> _openReceipt(TodayOrder o) async {
+    if (_busy) return;
+    setState(() {
+      _done = null;
+      _message = null;
+    });
+    await _lookup(o.orderId);
+  }
+
+  /// "Today's receipts": number, time, how it was paid, items and total.
+  List<Widget> _receiptChildren(AppLocalizations l10n) {
+    final list = _receipts;
+    final c = PosColors.of(context);
+    final head = Padding(
+      padding: const EdgeInsets.only(top: 20, bottom: 6),
+      child: Text(
+          _receiptsBranch ? l10n.returnsReceiptsBranch : l10n.returnsReceipts,
+          style: Brand.display(context, size: 15)),
+    );
+    if (list == null) {
+      return [
+        head,
+        const Padding(
+            padding: EdgeInsets.all(12),
+            child: Center(
+                child: SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(strokeWidth: 2)))),
+      ];
+    }
+    if (list.isEmpty) {
+      return [
+        head,
+        Text(l10n.returnsNoReceipts, style: TextStyle(color: c.ink3)),
+      ];
+    }
+    return [
+      head,
+      for (final o in list)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          child: Material(
+            color: _order?.orderId == o.orderId ? c.goodBg : c.sheet2,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+              side: _order?.orderId == o.orderId
+                  ? BorderSide(color: c.good, width: 1.5)
+                  : BorderSide.none,
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () => _openReceipt(o),
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                child: Row(children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(children: [
+                          Text(
+                              o.displayId != null
+                                  ? '#${o.displayId}'
+                                  : (o.orderReference ??
+                                      o.orderId.substring(0, 8)),
+                              textDirection: TextDirection.ltr,
+                              style: TextStyle(
+                                  color: c.ink, fontWeight: FontWeight.w700)),
+                          if (o.returned) ...[
+                            const SizedBox(width: 6),
+                            Text(l10n.orderReturned,
+                                style: TextStyle(
+                                    color: c.bad,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600)),
+                          ],
+                        ]),
+                        Text(
+                            [
+                              if (o.createdAt != null)
+                                TimeOfDay.fromDateTime(o.createdAt!)
+                                    .format(context),
+                              paymentProvidersLabel(o.paymentMethods, l10n),
+                              if (o.itemCount != null)
+                                l10n.returnsItemCount(o.itemCount!),
+                            ].where((x) => x.isNotEmpty).join(' · '),
+                            style: TextStyle(color: c.ink2, fontSize: 12)),
+                      ],
+                    ),
+                  ),
+                  Text(formatMoney(o.total, o.currency ?? _currency),
+                      style: TextStyle(
+                          color: c.ink, fontWeight: FontWeight.w700)),
+                ]),
+              ),
+            ),
+          ),
+        ),
+    ];
+  }
+
   void _again() {
     setState(() {
       _order = null;
@@ -299,13 +462,17 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
       _reason = 'CHANGED_MIND';
       _clientRef = _newRef();
     });
+    if (_receiptsAsked) _loadReceipts(); // a return may have changed one
   }
 
   // ── Pages ─────────────────────────────────────────────────────────────
 
-  Widget _findPage(AppLocalizations l10n) {
+  Widget _findPage(AppLocalizations l10n) => ListView(
+      padding: const EdgeInsets.all(20), children: _findChildren(l10n));
+
+  List<Widget> _findChildren(AppLocalizations l10n) {
     final scheme = Theme.of(context).colorScheme;
-    return ListView(padding: const EdgeInsets.all(20), children: [
+    return [
       Text(l10n.returnsFindHint),
       const SizedBox(height: 12),
       TextField(
@@ -353,20 +520,35 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
             },
           ),
       ],
-    ]);
+    ];
   }
 
-  Widget _linePage(AppLocalizations l10n) {
+  Widget _linePage(AppLocalizations l10n) => ListView(
+      padding: const EdgeInsets.all(16), children: _lineChildren(l10n));
+
+  List<Widget> _lineChildren(AppLocalizations l10n) {
     final o = _order!;
     final scheme = Theme.of(context).colorScheme;
     final lang = localeService.locale.languageCode;
     final cashNote = o.paidInCash ? l10n.returnsRefundCash : l10n.returnsRefundOriginal;
 
-    return ListView(padding: const EdgeInsets.all(16), children: [
+    return [
       Text(l10n.returnsOrderLabel(o.invoiceNumber ?? '—'),
           style: Theme.of(context).textTheme.titleMedium),
-      const SizedBox(height: 4),
-      Text(cashNote, style: TextStyle(color: scheme.outline)),
+      const SizedBox(height: 8),
+      // How the money goes back: decided by how the sale was paid.
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+            color: scheme.surfaceContainerHighest.withValues(alpha: 0.6),
+            borderRadius: BorderRadius.circular(10)),
+        child: Row(children: [
+          Icon(o.paidInCash ? Icons.payments_outlined : Icons.credit_card,
+              size: 20, color: scheme.primary),
+          const SizedBox(width: 8),
+          Expanded(child: Text(cashNote)),
+        ]),
+      ),
       const SizedBox(height: 12),
       for (final l in o.lines)
         Card(
@@ -375,17 +557,34 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
           child: Padding(
             padding: const EdgeInsets.all(12),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(localeName(l.name, lang).isEmpty
-                      ? (l.barcode ?? '#${l.productId}')
-                      : localeName(l.name, lang),
-                  style: const TextStyle(fontWeight: FontWeight.w700)),
-              const SizedBox(height: 2),
-              Text(
-                l.returnedQuantity > 0
-                    ? '${l10n.returnsReturnable(_fmtQty(l.returnableQuantity))} · ${l10n.returnsAlready(_fmtQty(l.returnedQuantity))}'
-                    : l10n.returnsReturnable(_fmtQty(l.returnableQuantity)),
-                style: TextStyle(fontSize: 12, color: scheme.outline),
-              ),
+              Row(children: [
+                ProductImage(
+                  imageResourceId: _images[l.productId],
+                  width: 44,
+                  height: 44,
+                  borderRadius: BorderRadius.circular(10),
+                  label: localeName(l.name, lang),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(localeName(l.name, lang).isEmpty
+                              ? (l.barcode ?? '#${l.productId}')
+                              : localeName(l.name, lang),
+                          style: const TextStyle(fontWeight: FontWeight.w700)),
+                      const SizedBox(height: 2),
+                      Text(
+                        l.returnedQuantity > 0
+                            ? '${l10n.returnsReturnable(_fmtQty(l.returnableQuantity))} · ${l10n.returnsAlready(_fmtQty(l.returnedQuantity))}'
+                            : l10n.returnsReturnable(_fmtQty(l.returnableQuantity)),
+                        style: TextStyle(fontSize: 12, color: scheme.outline),
+                      ),
+                    ],
+                  ),
+                ),
+              ]),
               if (l.returnableQuantity > 0) ...[
                 const SizedBox(height: 8),
                 Row(children: [
@@ -478,7 +677,7 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
                   : l10n.returnsRefundButton),
         ),
       ]),
-    ]);
+    ];
   }
 
   Widget _donePage(AppLocalizations l10n) {
@@ -543,16 +742,72 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.returnsTitle)),
       body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 640),
-            child: _done != null
-                ? _donePage(l10n)
-                : _order != null
-                    ? _linePage(l10n)
-                    : _findPage(l10n),
-          ),
-        ),
+        child: LayoutBuilder(builder: (context, box) {
+          if (_done != null || box.maxWidth < 900) {
+            return Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 640),
+                child: _done != null
+                    ? _donePage(l10n)
+                    : _order != null
+                        ? _linePage(l10n)
+                        : _findPage(l10n),
+              ),
+            );
+          }
+          // Wide: finding the receipt on the left, the return on the right.
+          final c = PosColors.of(context);
+          if (!_receiptsAsked) {
+            _receiptsAsked = true;
+            WidgetsBinding.instance.addPostFrameCallback((_) => _loadReceipts());
+          }
+          return Padding(
+            padding: const EdgeInsets.all(20),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(
+                  width: (box.maxWidth * 0.36).clamp(340.0, 460.0),
+                  child: Card(
+                    margin: EdgeInsets.zero,
+                    child: ListView(
+                        padding: const EdgeInsets.all(20),
+                        children: [
+                          ..._findChildren(l10n),
+                          ..._receiptChildren(l10n),
+                        ]),
+                  ),
+                ),
+                const SizedBox(width: 20),
+                Expanded(
+                  child: Card(
+                    margin: EdgeInsets.zero,
+                    child: _order != null
+                        ? ListView(
+                            padding: const EdgeInsets.all(20),
+                            children: _lineChildren(l10n))
+                        : Center(
+                            child: Padding(
+                              padding: const EdgeInsets.all(32),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.assignment_return_outlined,
+                                      size: 48, color: c.ink3),
+                                  const SizedBox(height: 12),
+                                  Text(l10n.returnsStartHint,
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(color: c.ink2)),
+                                ],
+                              ),
+                            ),
+                          ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }),
       ),
     );
   }

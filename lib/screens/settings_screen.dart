@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../utils/terminal_identity.dart';
 import '../config/app_config.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../router/app_router.dart';
@@ -154,6 +155,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       onChanged: devInfoService.setShowFooter,
                     ),
                   ),
+                if (_unlocked)
+                  SwitchListTile(
+                    title: Text(l10n.settingsDemoCardReader),
+                    subtitle: Text(l10n.settingsDemoCardReaderHint),
+                    value: LocalPrefs.demoCardReader,
+                    onChanged: (v) async {
+                      await LocalPrefs.setDemoCardReader(v);
+                      if (mounted) setState(() {});
+                    },
+                  ),
               ],
             ),
           ),
@@ -196,7 +207,6 @@ class _TerminalSetupCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final activated = LocalPrefs.terminalToken != null;
-    final no = LocalPrefs.terminalNo ?? LocalPrefs.terminalId;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -205,8 +215,8 @@ class _TerminalSetupCard extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           activated
-              ? l10n.terminalInfoSummary(LocalPrefs.companyName ?? '',
-                  LocalPrefs.branchName ?? '', '${no ?? ''}')
+              ? terminalSummary(
+                  l10n, Localizations.localeOf(context).languageCode)
               : l10n.terminalNotActivated,
           style: TextStyle(
               fontSize: 13, color: Theme.of(context).colorScheme.outline),

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -57,6 +58,13 @@ class LocalPrefs {
   static Future<void> setCompactCatalog(bool value) =>
       _p.setBool('wizard.compact_catalog', value);
 
+  /// Demo card reader: card payments are approved by the app itself after
+  /// two seconds, with no reader. Off by default; for demos only.
+  static bool get demoCardReader =>
+      _p.getBool('wizard.demo_card_reader') ?? false;
+  static Future<void> setDemoCardReader(bool v) =>
+      _p.setBool('wizard.demo_card_reader', v);
+
   /// Developer info strip at the bottom of every screen (host, build, mode).
   static bool get showInfoFooter => _p.getBool('wizard.show_info_footer') ?? false;
   static Future<void> setShowInfoFooter(bool v) =>
@@ -105,6 +113,20 @@ class LocalPrefs {
   static int? get terminalNo => _p.getInt('wizard.terminal_no');
   static String? get companyName => _p.getString('wizard.company_name');
   static String? get branchName => _p.getString('wizard.branch_name');
+  /// The branch's display name per language, e.g. {"en": "...", "ar": "..."}.
+  static Map<String, dynamic>? get branchDisplayName {
+    final raw = _p.getString('wizard.branch_display_name');
+    if (raw == null) return null;
+    try {
+      final v = jsonDecode(raw);
+      return v is Map ? Map<String, dynamic>.from(v) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// The name the manager gave this terminal, e.g. "Counter 2".
+  static String? get terminalName => _p.getString('wizard.terminal_name');
   static String? get companyCode => _p.getString('wizard.company_code');
   static Future<void> setCompanyCode(String v) =>
       _p.setString('wizard.company_code', v);
@@ -127,6 +149,10 @@ class LocalPrefs {
 
   static Future<void> setBranchName(String v) =>
       _p.setString('wizard.branch_name', v);
+  static Future<void> setTerminalName(String v) =>
+      _p.setString('wizard.terminal_name', v);
+  static Future<void> setBranchDisplayName(Map<String, dynamic> v) =>
+      _p.setString('wizard.branch_display_name', jsonEncode(v));
 
   static Future<void> saveTerminal({
     required String token,
@@ -135,6 +161,8 @@ class LocalPrefs {
     int? terminalNo,
     String? companyName,
     String? branchName,
+    Map<String, dynamic>? branchDisplayName,
+    String? terminalName,
   }) async {
     await _p.setString('wizard.terminal_token', token);
     if (terminalId != null) await _p.setInt(_kTerminalId, terminalId);
@@ -144,6 +172,12 @@ class LocalPrefs {
     if (terminalNo != null) await _p.setInt('wizard.terminal_no', terminalNo);
     if (companyName != null) await _p.setString('wizard.company_name', companyName);
     if (branchName != null) await _p.setString('wizard.branch_name', branchName);
+    if (branchDisplayName != null && branchDisplayName.isNotEmpty) {
+      await setBranchDisplayName(branchDisplayName);
+    }
+    if (terminalName != null && terminalName.isNotEmpty) {
+      await _p.setString('wizard.terminal_name', terminalName);
+    }
   }
 
   /// Forgets this device's terminal (revoked, or deactivated in Settings).
@@ -154,6 +188,8 @@ class LocalPrefs {
       'wizard.terminal_no',
       'wizard.company_name',
       'wizard.branch_name',
+      'wizard.branch_display_name',
+      'wizard.terminal_name',
       _kTerminalId,
       _kOrganizationId,
     ]) {

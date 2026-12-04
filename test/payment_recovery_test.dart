@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:wizard_pos/utils/money.dart';
 import 'package:wizard_pos/l10n/generated/app_localizations.dart';
 import 'package:wizard_pos/models/cart_item.dart';
 import 'package:wizard_pos/models/order.dart';
@@ -177,7 +178,7 @@ void main() {
     expect(api.payToken, 'TOK');
     // 1) the blocking "give the customer" box
     expect(find.text('Change due'), findsOneWidget);
-    expect(find.text('Give the customer 6.30 ﷼'), findsOneWidget);
+    expect(find.text('Give the customer ${formatMoney(6.3, 'SAR')}'), findsOneWidget);
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
     // 2) the paid screen keeps it

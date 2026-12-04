@@ -9,6 +9,7 @@ import '../state/locale_service.dart';
 import '../state/order_flow_controller.dart';
 import '../utils/quantity.dart';
 import '../utils/locale_name.dart';
+import '../utils/money.dart';
 
 class SuccessScreen extends StatelessWidget {
   const SuccessScreen({super.key});
@@ -39,8 +40,9 @@ class SuccessScreen extends StatelessWidget {
                             title: Text(localeName(
                                 line.name, localeService.locale.languageCode)),
                             subtitle: Text('x${formatQuantity(line.quantity)}'),
-                            trailing: Text((line.lineTotal - line.discountAmount)
-                                .toStringAsFixed(2)),
+                            trailing: Text(formatMoney(
+                                line.lineTotal - line.discountAmount,
+                                order.currency)),
                           ),
                         ),
                         const Divider(),
@@ -50,29 +52,35 @@ class SuccessScreen extends StatelessWidget {
                           ListTile(
                             title: Text(l10n.cartDiscount),
                             trailing: Text(
-                                '-${(order.discountAmount - (order.coupon?.discountAmount ?? 0)).toStringAsFixed(2)}'),
+                                formatMoney(
+                                    -(order.discountAmount -
+                                        (order.coupon?.discountAmount ?? 0)),
+                                    order.currency)),
                           ),
                         if (order.coupon != null)
                           ListTile(
                             title: Text(
                                 '${l10n.couponRowLabel} (${order.coupon!.code})'),
                             trailing: Text(
-                                '-${order.coupon!.discountAmount.toStringAsFixed(2)}'),
+                                formatMoney(-order.coupon!.discountAmount,
+                                    order.currency)),
                           ),
                         if (storeConfigService.vatEnabled) ...[
                           ListTile(
                             title: Text(l10n.cartSubtotal),
-                            trailing: Text(order.subtotal.toStringAsFixed(2)),
+                            trailing: Text(
+                                formatMoney(order.subtotal, order.currency)),
                           ),
                           ListTile(
                             title: Text(l10n.cartTax),
-                            trailing: Text(order.tax.toStringAsFixed(2)),
+                            trailing: Text(
+                                formatMoney(order.tax, order.currency)),
                           ),
                         ],
                         ListTile(
                           title: Text(l10n.cartTotal),
                           trailing: Text(
-                            '${order.total.toStringAsFixed(2)} ${order.currency ?? ''}',
+                            formatMoney(order.total, order.currency),
                             style: const TextStyle(fontWeight: FontWeight.bold),
                           ),
                         ),

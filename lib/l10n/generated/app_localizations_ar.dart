@@ -61,7 +61,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get cartDiscount => 'الخصم';
 
   @override
-  String get cartBeforeDiscount => 'قبل الخصم';
+  String get cartOffer => 'عرض';
 
   @override
   String get cartZeroDueHint => 'أضف المزيد من المنتجات للاستفادة من العرض';
@@ -1563,11 +1563,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get terminalInfoTitle => 'هذا الجهاز';
 
   @override
-  String terminalInfoSummary(String company, String branch, String no) {
-    return '$company · $branch · الجهاز $no';
-  }
-
-  @override
   String get terminalNotActivated =>
       'لم يتم التفعيل بعد. سجّل الدخول أو استخدم رمز الجهاز.';
 
@@ -1707,4 +1702,94 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get ordersCash => 'نقدًا';
+
+  @override
+  String get ordersCard => 'بطاقة';
+
+  @override
+  String get ordersOnlineCard => 'بطاقة إلكترونية';
+
+  @override
+  String get ordersPickOne => 'اختر طلبًا لعرض أصنافه.';
+
+  @override
+  String get ordersReturnItems => 'إرجاع أصناف';
+
+  @override
+  String get ordersPrintReceipt => 'طباعة الإيصال';
+
+  @override
+  String get ordersPrintInvoice => 'طباعة الفاتورة';
+
+  @override
+  String get ordersLoadFailed => 'تعذّر تحميل هذا الطلب.';
+
+  @override
+  String ordersQtyAt(String qty, String price) {
+    return '$qty × $price';
+  }
+
+  @override
+  String get shiftOpenTitle => 'فتح وردية';
+
+  @override
+  String shiftOpenedAt(String time, String duration) {
+    return 'فُتحت الساعة $time · $duration';
+  }
+
+  @override
+  String shiftDuration(int hours, int minutes) {
+    return '$hours س $minutes د';
+  }
+
+  @override
+  String get shiftCardSales => 'مبيعات البطاقة';
+
+  @override
+  String get shiftSalesCount => 'عدد المبيعات';
+
+  @override
+  String get shiftSalesTitle => 'مبيعات هذه الوردية';
+
+  @override
+  String get shiftNoMovements => 'لم يُضف أو يُسحب أي نقد بعد.';
+
+  @override
+  String get shiftNoSales => 'لا توجد مبيعات في هذه الوردية بعد.';
+
+  @override
+  String get shiftConfirmClose => 'عُدّ النقد في الدرج، ثم أغلق الوردية.';
+
+  @override
+  String get returnsStartHint =>
+      'امسح الإيصال أو ابحث عن الفاتورة لعرض ما يمكن إرجاعه.';
+
+  @override
+  String get settingsDemoCardReader => 'قارئ بطاقات تجريبي';
+
+  @override
+  String get settingsDemoCardReaderHint =>
+      'للعروض فقط. تتم الموافقة على الدفع بالبطاقة بعد ثانيتين دون قارئ حقيقي وتُسجَّل كمبيعات بطاقة. لا تفعّله في متجر حقيقي.';
+
+  @override
+  String get returnsReceipts => 'إيصالات اليوم';
+
+  @override
+  String get returnsReceiptsBranch => 'إيصالات اليوم (الفرع كاملًا)';
+
+  @override
+  String get returnsNoReceipts => 'لا توجد إيصالات مدفوعة اليوم.';
+
+  @override
+  String returnsItemCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count صنفًا',
+      few: '$count أصناف',
+      two: 'صنفان',
+      one: 'صنف واحد',
+    );
+    return '$_temp0';
+  }
 }

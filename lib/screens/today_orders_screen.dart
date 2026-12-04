@@ -5,15 +5,20 @@ import 'package:url_launcher/url_launcher.dart';
 import '../config/app_config.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../models/today_order.dart';
+import '../router/app_router.dart';
 import '../services/api_client.dart';
 import '../state/auth_service.dart';
 import '../state/locale_service.dart';
 import '../state/permission_service.dart';
 import '../theme/brand.dart';
 import '../utils/money.dart';
+import '../utils/payment_label.dart';
+import '../widgets/order_detail_pane.dart';
 
 /// Today's sales of this till (or, with the permission, of the whole
-/// branch), newest first. A paid one can be printed again.
+/// branch), newest first. On a wide screen the chosen order shows on the
+/// right with its items, printing and returns; on a narrow one it opens
+/// as its own page.
 class TodayOrdersScreen extends StatefulWidget {
   const TodayOrdersScreen({super.key});
 
@@ -30,6 +35,7 @@ class _TodayOrdersScreenState extends State<TodayOrdersScreen> {
   bool _wholeBranch = false;
   bool _loading = false;
   bool _failed = false;
+  TodayOrder? _selected; // shown in the right pane on wide screens
   // Bumped on every reload so a slow, older reply cannot mix in.
   int _generation = 0;
 
@@ -44,6 +50,7 @@ class _TodayOrdersScreenState extends State<TodayOrdersScreen> {
       _orders.clear();
       _total = 0;
       _page = 0;
+      _selected = null;
     });
     return _load(++_generation);
   }
@@ -63,6 +70,7 @@ class _TodayOrdersScreenState extends State<TodayOrdersScreen> {
         _orders.addAll(result.items);
         _total = result.totalCount;
         _page++;
+        _selected ??= _orders.isEmpty ? null : _orders.first;
       });
     } catch (_) {
       if (mounted && generation == _generation) setState(() => _failed = true);
@@ -88,7 +96,35 @@ class _TodayOrdersScreenState extends State<TodayOrdersScreen> {
         _ => status,
       };
 
-  Widget _tile(AppLocalizations l10n, TodayOrder o) {
+  bool _canReturn(TodayOrder o) =>
+      o.status == 'PAID' && permissionService.can('CREATE_RETURNS');
+
+  /// Opens the returns screen with this order, then shows fresh rows (the
+  /// order may now be marked returned).
+  Future<void> _return(TodayOrder o) async {
+    await Navigator.of(context).pushNamed(Routes.returns, arguments: o.orderId);
+    if (mounted) _reload();
+  }
+
+  Widget _detail(TodayOrder o) => OrderDetailPane(
+        key: ValueKey(o.orderId),
+        order: o,
+        onPrint: o.status == 'PAID'
+            ? (receipt) => _openDocument(o, receipt: receipt)
+            : null,
+        onReturn: _canReturn(o) ? () => _return(o) : null,
+      );
+
+  void _openOnItsOwn(TodayOrder o) {
+    final l10n = AppLocalizations.of(context)!;
+    Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => Scaffold(
+              appBar: AppBar(title: Text(l10n.topTodayOrders)),
+              body: _detail(o),
+            )));
+  }
+
+  Widget _tile(AppLocalizations l10n, TodayOrder o, {required bool wide}) {
     final c = PosColors.of(context);
     final paid = o.status == 'PAID';
     final time = o.createdAt == null
@@ -100,13 +136,8 @@ class _TodayOrdersScreenState extends State<TodayOrdersScreen> {
     final details = [
       time,
       if (o.paymentMethods.isNotEmpty)
-        [
-          // The server names providers: "cash", "stripe", ...
-          for (final m in o.paymentMethods)
-            m.toLowerCase() == 'cash'
-                ? l10n.ordersCash
-                : '${m[0].toUpperCase()}${m.substring(1)}'
-        ].join(' + '),
+        // The server names providers: "cash", "terminal", "stripe", ...
+        paymentProvidersLabel(o.paymentMethods, l10n),
       if (o.cashierName != null) o.cashierName!,
       if ((o.customerName ?? '').isNotEmpty) o.customerName!,
     ].where((x) => x.isNotEmpty).join(' · ');
@@ -120,9 +151,18 @@ class _TodayOrdersScreenState extends State<TodayOrdersScreen> {
                   fontSize: 11, fontWeight: FontWeight.w600, color: fg)),
         );
 
+    final selected = wide && _selected?.orderId == o.orderId;
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
+      clipBehavior: Clip.antiAlias,
+      shape: selected
+          ? RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: BorderSide(color: c.saffron, width: 2))
+          : null,
+      child: InkWell(
+        onTap: () => wide ? setState(() => _selected = o) : _openOnItsOwn(o),
+        child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
         child: Row(
           children: [
             Expanded(
@@ -151,20 +191,13 @@ class _TodayOrdersScreenState extends State<TodayOrdersScreen> {
             const SizedBox(width: 8),
             Text(formatMoney(o.total, o.currency),
                 style: Brand.display(context, size: 16)),
-            if (paid)
-              PopupMenuButton<bool>(
-                tooltip: l10n.orderPrint,
-                icon: const Icon(Icons.print_outlined),
-                onSelected: (receipt) => _openDocument(o, receipt: receipt),
-                itemBuilder: (_) => [
-                  PopupMenuItem(value: true, child: Text(l10n.orderReceipt)),
-                  PopupMenuItem(value: false, child: Text(l10n.orderInvoice)),
-                ],
-              )
-            else
-              const SizedBox(width: 48),
+            if (!wide) ...[
+              const SizedBox(width: 4),
+              Icon(Icons.chevron_right, color: c.ink3),
+            ],
           ],
         ),
+      ),
       ),
     );
   }
@@ -184,67 +217,82 @@ class _TodayOrdersScreenState extends State<TodayOrdersScreen> {
               onPressed: _loading ? null : _reload),
         ],
       ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 760),
-          child: Column(
-            children: [
-              if (permissionService.can('VIEW_ALL_ORDERS'))
-                Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: SegmentedButton<bool>(
-                    segments: [
-                      ButtonSegment(
-                          value: false, label: Text(l10n.ordersThisTill)),
-                      ButtonSegment(
-                          value: true, label: Text(l10n.ordersBranch)),
-                    ],
-                    selected: {_wholeBranch},
-                    onSelectionChanged: (v) {
-                      _wholeBranch = v.first;
-                      _reload();
-                    },
-                  ),
+      body: LayoutBuilder(builder: (context, box) {
+        final wide = box.maxWidth >= 900;
+        final list = Column(
+          children: [
+            if (permissionService.can('VIEW_ALL_ORDERS'))
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: SegmentedButton<bool>(
+                  segments: [
+                    ButtonSegment(
+                        value: false, label: Text(l10n.ordersThisTill)),
+                    ButtonSegment(value: true, label: Text(l10n.ordersBranch)),
+                  ],
+                  selected: {_wholeBranch},
+                  onSelectionChanged: (v) {
+                    _wholeBranch = v.first;
+                    _reload();
+                  },
                 ),
-              Expanded(
-                child: _orders.isEmpty
-                    ? Center(
-                        child: _loading
-                            ? const CircularProgressIndicator()
-                            : Text(
-                                _failed
-                                    ? l10n.ordersOutOfReach
-                                    : l10n.ordersNone,
-                                textAlign: TextAlign.center,
-                                style: TextStyle(color: c.ink2)),
-                      )
-                    : ListView(
-                        padding: const EdgeInsets.all(12),
-                        children: [
-                          for (final o in _orders) _tile(l10n, o),
-                          if (_failed)
-                            Padding(
-                              padding: const EdgeInsets.all(8),
-                              child: Text(l10n.ordersOutOfReach,
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(color: c.bad)),
-                            ),
-                          if (more)
-                            Center(
-                              child: TextButton(
-                                onPressed: _loading
-                                    ? null
-                                    : () => _load(_generation),
-                                child: Text(l10n.ordersMore),
-                              ),
-                            ),
-                        ],
-                      ),
               ),
-            ],
-          ),
-        ),
-      ),
+            Expanded(
+              child: _orders.isEmpty
+                  ? Center(
+                      child: _loading
+                          ? const CircularProgressIndicator()
+                          : Text(
+                              _failed ? l10n.ordersOutOfReach : l10n.ordersNone,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: c.ink2)),
+                    )
+                  : ListView(
+                      padding: const EdgeInsets.all(12),
+                      children: [
+                        for (final o in _orders) _tile(l10n, o, wide: wide),
+                        if (_failed)
+                          Padding(
+                            padding: const EdgeInsets.all(8),
+                            child: Text(l10n.ordersOutOfReach,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(color: c.bad)),
+                          ),
+                        if (more)
+                          Center(
+                            child: TextButton(
+                              onPressed:
+                                  _loading ? null : () => _load(_generation),
+                              child: Text(l10n.ordersMore),
+                            ),
+                          ),
+                      ],
+                    ),
+            ),
+          ],
+        );
+        if (!wide) {
+          return Center(
+            child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 760), child: list),
+          );
+        }
+        final picked = _selected;
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(width: (box.maxWidth * 0.4).clamp(360.0, 520.0), child: list),
+            VerticalDivider(width: 1, color: c.rule),
+            Expanded(
+              child: picked == null
+                  ? Center(
+                      child: Text(l10n.ordersPickOne,
+                          style: TextStyle(color: c.ink2)))
+                  : _detail(picked),
+            ),
+          ],
+        );
+      }),
     );
   }
 }

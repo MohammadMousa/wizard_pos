@@ -6,6 +6,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:wizard_pos/utils/money.dart';
 import 'package:wizard_pos/l10n/generated/app_localizations.dart';
 import 'package:wizard_pos/models/shift.dart';
 import 'package:wizard_pos/screens/shift_screen.dart';
@@ -209,7 +210,7 @@ void main() {
           status: ShiftStatus.fromJson(
               {'open': true, 'mine': true, 'shift': _shiftJson()}));
       expect(find.text('Expected in the drawer'), findsOneWidget);
-      expect(find.text('150.00'), findsOneWidget);
+      expect(find.text(formatMoney(150, null)), findsOneWidget);
       expect(find.text('Put cash in'), findsOneWidget);
       expect(find.text('Take cash out'), findsOneWidget);
       expect(find.text('Close shift'), findsOneWidget);
@@ -237,7 +238,7 @@ void main() {
           closed: Shift.fromJson(
               _shiftJson(status: 'CLOSED', counted: 140, variance: -10)));
       expect(find.text('Shift closed'), findsOneWidget);
-      expect(find.text('Short by 10.00'), findsOneWidget);
+      expect(find.text('Short by ${formatMoney(10, null)}'), findsOneWidget);
     });
 
     testWidgets('closed exactly right: says it matches', (tester) async {

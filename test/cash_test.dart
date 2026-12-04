@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:wizard_pos/utils/money.dart';
 import 'package:wizard_pos/l10n/generated/app_localizations.dart';
 import 'package:wizard_pos/utils/cash.dart';
 import 'package:wizard_pos/widgets/cash_payment_dialog.dart';
@@ -50,7 +51,7 @@ void main() {
       double? result = -1;
       await open(tester, (v) => result = v);
       expect(find.text('Cash payment'), findsOneWidget);
-      expect(find.text('0.00 ﷼'), findsOneWidget);
+      expect(find.text(formatMoney(0.0, 'SAR')), findsOneWidget);
       await tester.tap(find.text('Take payment'));
       await tester.pumpAndSettle();
       expect(result, 13.7);
@@ -62,7 +63,7 @@ void main() {
       await open(tester, (v) => result = v);
       await tester.tap(find.text('20'));
       await tester.pump();
-      expect(find.text('6.30 ﷼'), findsOneWidget);
+      expect(find.text(formatMoney(6.3, 'SAR')), findsOneWidget);
 
       await tester.enterText(find.byType(TextField), '5');
       await tester.pump();

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+import 'package:wizard_pos/utils/money.dart';
 import 'package:wizard_pos/l10n/generated/app_localizations.dart';
 import 'package:wizard_pos/models/return_order.dart';
 import 'package:wizard_pos/screens/returns_screen.dart';
@@ -267,7 +268,7 @@ void main() {
       await tester.pump();
       await tester.tap(plus);
       await tester.pump();
-      expect(find.text('About 6.90'), findsWidgets); // the line and the total
+      expect(find.text('About ${formatMoney(6.9, null)}'), findsWidgets); // the line and the total
       await tester.tap(find.text('Put back in stock').first);
       await tester.pump();
 
@@ -290,7 +291,7 @@ void main() {
       expect(line['restock'], false);
       expect(find.text('Return recorded'), findsOneWidget);
       expect(find.text('Credit note CN-S1-000007'), findsOneWidget);
-      expect(find.text('Give the customer 10.35 ﷼ in cash'), findsOneWidget);
+      expect(find.text('Give the customer ${formatMoney(10.35, 'SAR')} in cash'), findsOneWidget);
     });
 
     testWidgets('card refund: shows that it stays pending', (tester) async {

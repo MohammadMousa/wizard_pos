@@ -12,3 +12,14 @@ String localeName(Map<String, dynamic>? nameMap, String languageCode) {
   }
   return '';
 }
+
+/// The label of a line's offer: its name when the name is written in the
+/// app's language (Arabic letters for Arabic, none for English), otherwise
+/// [fallback], so a screen never mixes the two languages. Same as the
+/// customer app.
+String offerLabel(String? offerName, String languageCode, String fallback) {
+  final name = offerName?.trim() ?? '';
+  if (name.isEmpty) return fallback;
+  final arabicName = RegExp(r'[؀-ۿ]').hasMatch(name);
+  return arabicName == (languageCode == 'ar') ? name : fallback;
+}

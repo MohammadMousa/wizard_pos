@@ -7,6 +7,8 @@ import '../l10n/generated/app_localizations.dart';
 import '../models/pos_user.dart';
 import '../services/api_client.dart';
 import '../state/auth_service.dart';
+import '../state/store_config_service.dart';
+import '../utils/money.dart';
 
 /// Finds a customer (an ordinary user of the company) by name, phone or
 /// username. Returns the chosen user, or null when closed.
@@ -279,7 +281,7 @@ class _CustomerPickerState extends State<_CustomerPicker> {
                   ? const SizedBox.shrink()
                   : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text('${l10n.customerOrders}: ${sum.orderCount}   ·   '
-                          '${l10n.customerSpent}: ${sum.totalSpent.toStringAsFixed(2)}'),
+                          '${l10n.customerSpent}: ${formatMoney(sum.totalSpent, storeConfigService.storeCurrency)}'),
                       if (sum.lastOrderAt != null)
                         Text('${l10n.customerLast}: ${sum.lastOrderAt!.split('T').first}'),
                       if (sum.lastOrders.isEmpty)
@@ -290,7 +292,7 @@ class _CustomerPickerState extends State<_CustomerPicker> {
                         Text(l10n.customerRecent,
                             style: const TextStyle(fontWeight: FontWeight.w600)),
                         for (final o in sum.lastOrders)
-                          Text('${o.number}   ${o.date.split('T').first}   ${o.total.toStringAsFixed(2)}'),
+                          Text('${o.number}   ${o.date.split('T').first}   ${formatMoney(o.total, storeConfigService.storeCurrency)}'),
                       ],
                     ]),
         ),

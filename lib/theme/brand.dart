@@ -120,6 +120,8 @@ class Brand {
   static const String uiFont = 'Instrument Sans';
   static const String displayFont = 'Bricolage Grotesque';
   static const String arabicFont = 'IBM Plex Sans Arabic';
+  /// Holds only the Saudi Riyal sign (U+20C1); first in every fallback list.
+  static const String riyalFont = 'Saudi Riyal';
 
   /// Names, titles and money: the display face with even-width digits.
   static TextStyle display(BuildContext context,
@@ -130,7 +132,7 @@ class Brand {
     final arabic = Localizations.maybeLocaleOf(context)?.languageCode == 'ar';
     return TextStyle(
       fontFamily: arabic ? arabicFont : displayFont,
-      fontFamilyFallback: const [arabicFont, uiFont],
+      fontFamilyFallback: const [riyalFont, arabicFont, uiFont],
       fontSize: size,
       fontWeight: weight,
       color: color ?? PosColors.of(context).ink,
@@ -226,10 +228,15 @@ ThemeData buildBrandTheme(Brightness brightness, {bool arabic = false}) {
       contentTextStyle: TextStyle(
           color: c.sheet,
           fontFamily: arabic ? Brand.arabicFont : Brand.uiFont,
+          fontFamilyFallback: const [
+            Brand.riyalFont,
+            Brand.arabicFont,
+            Brand.uiFont
+          ],
           fontWeight: FontWeight.w500),
       actionTextColor: c.saffron,
     ),
     fontFamily: arabic ? Brand.arabicFont : Brand.uiFont,
-    fontFamilyFallback: const [Brand.arabicFont, Brand.uiFont],
+    fontFamilyFallback: const [Brand.riyalFont, Brand.arabicFont, Brand.uiFont],
   );
 }

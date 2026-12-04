@@ -11,6 +11,7 @@ import '../l10n/generated/app_localizations.dart';
 import '../models/order.dart';
 import '../models/payment_method.dart';
 import '../services/api_client.dart';
+import '../services/local_prefs.dart';
 import '../services/api_exceptions.dart';
 import '../state/auth_service.dart';
 import '../state/locale_service.dart';
@@ -287,6 +288,7 @@ class _PaymentDialogState extends State<_PaymentDialog> {
             amount: part, token: token);
         terminalId = t.id;
         text = l10n.payWaitCard;
+        if (LocalPrefs.demoCardReader) _demoTap(api, t.id, token);
       } else {
         final base = (m.paymentUrl ?? '').replaceAll(RegExp(r'/+$'), '');
         qr = '$base/invoice/${_order.orderId}';
@@ -318,6 +320,22 @@ class _PaymentDialogState extends State<_PaymentDialog> {
         });
       }
     }
+  }
+
+  /// Demo card reader: approves the card session after two seconds, the way
+  /// the reader app does after a tap. The server records it as a card
+  /// payment; the notes mark it as a demo. If it fails, the cashier still
+  /// sees the normal wait and can go back.
+  void _demoTap(ApiClient api, String sessionId, String? token) {
+    Future.delayed(const Duration(seconds: 2), () async {
+      if (!mounted || _phase != _Phase.waiting) return;
+      try {
+        await api.confirmTerminalSession(sessionId,
+            authCode: 'DEMO',
+            notes: {'brand': 'DEMO', 'last4': '0000', 'demo': true},
+            token: token);
+      } catch (_) {}
+    });
   }
 
   /// Checks the server every few seconds until the part is paid, the card
@@ -545,7 +563,7 @@ class _PaymentDialogState extends State<_PaymentDialog> {
           _summaryRow(l10n.payItemsCount, '${_order.items.length}'),
           if (_order.discountAmount > 0)
             _summaryRow(l10n.cartDiscount,
-                '-${formatMoney(_order.discountAmount, _currency)}'),
+                formatMoney(-_order.discountAmount, _currency)),
           if (storeConfigService.vatEnabled) ...[
             _summaryRow(
                 l10n.cartSubtotal, formatMoney(_order.subtotal, _currency)),

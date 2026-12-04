@@ -1,10 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../utils/terminal_identity.dart';
 import '../l10n/generated/app_localizations.dart';
+import '../models/cart_item.dart';
 import '../models/pos_user.dart';
 import '../models/quote.dart';
 import '../router/app_router.dart';
@@ -12,7 +15,6 @@ import 'camera_scan_screen.dart';
 import '../data/offline_catalog.dart';
 import '../services/api_client.dart';
 import '../services/api_exceptions.dart';
-import '../services/local_prefs.dart';
 import '../state/auth_service.dart';
 import '../state/permission_service.dart';
 import '../state/shift_service.dart';
@@ -79,16 +81,63 @@ class _CartScreenState extends State<CartScreen> {
     });
 
     // Scroll the item into view after the frame renders with the new item
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final key = _itemKeys[touched];
-      final ctx = key?.currentContext;
-      if (ctx != null && mounted) {
-        Scrollable.ensureVisible(ctx,
-            duration: const Duration(milliseconds: 300),
-            curve: Curves.easeOut,
-            alignment: 0.5);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _reveal(touched));
+  }
+
+  /// Blank space under the last line, so the list can stop on a line edge.
+  double _tailPad = 0;
+  int _tailPadFor = -1; // cart length the space was worked out for
+
+  /// Scrolls just enough to show the touched line whole, then on to the
+  /// next line edge so the top line is never cut off.
+  void _reveal(int productId) {
+    if (!mounted || !_scrollController.hasClients) return;
+    final ro = _itemKeys[productId]?.currentContext?.findRenderObject();
+    if (ro == null || !ro.attached) return;
+    final viewport = RenderAbstractViewport.maybeOf(ro);
+    if (viewport == null) return;
+    final pos = _scrollController.position;
+    final top = viewport.getOffsetToReveal(ro, 0).offset;
+    final bottomFits = viewport.getOffsetToReveal(ro, 1).offset;
+    double target;
+    if (top < pos.pixels - 0.5) {
+      target = top;
+    } else if (bottomFits > pos.pixels + 0.5) {
+      // The first line that starts at or below the needed offset (but not
+      // below the touched line itself) goes to the top.
+      double? edge;
+      for (final key in _itemKeys.values) {
+        final r = key.currentContext?.findRenderObject();
+        if (r == null || !r.attached) continue;
+        final t = viewport.getOffsetToReveal(r, 0).offset;
+        if (t >= bottomFits - 0.5 && t <= top + 0.5 && (edge == null || t < edge)) {
+          edge = t;
+        }
       }
-    });
+      target = edge ?? bottomFits;
+    } else {
+      return; // already whole on screen
+    }
+    final over = target - pos.maxScrollExtent;
+    if (over > 0.5) {
+      // Past the end: add that much space under the last line first.
+      final len = _flow.cart.length;
+      setState(() {
+        _tailPad = (_tailPadFor == len ? _tailPad : 0) + over;
+        _tailPadFor = len;
+      });
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _scrollController.hasClients) {
+          _scrollController.animateTo(
+              target.clamp(0.0, _scrollController.position.maxScrollExtent),
+              duration: const Duration(milliseconds: 300),
+              curve: Curves.easeOut);
+        }
+      });
+      return;
+    }
+    _scrollController.animateTo(target.clamp(0.0, pos.maxScrollExtent),
+        duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
   }
 
   GlobalKey _keyFor(int productId) =>
@@ -146,20 +195,23 @@ class _CartScreenState extends State<CartScreen> {
     goHome(Navigator.of(context));
   }
 
-  /// "Terminal 2 · Main Branch", from what activation or sign-in saved.
+  /// "Counter 2 · Al Malqa – Riyadh": the terminal's name (or "Terminal N")
+  /// and the branch's display name, from what activation or sign-in saved.
   String? _terminalLabel(AppLocalizations l10n) {
-    String? number, branch;
+    final config = context.read<StoreConfigService>();
+    final lang = Localizations.localeOf(context).languageCode;
+    String terminal = '', branch = '';
     try {
-      number = LocalPrefs.terminalNo?.toString();
-      branch = LocalPrefs.branchName;
+      terminal = terminalLabel(l10n);
+      branch = branchLabel(lang, fallbackDisplay: config.storeDisplayName);
     } catch (_) {
       // storage not ready (tests)
     }
-    branch ??= context.read<StoreConfigService>().storeName;
-    final parts = [
-      if (number != null && number.isNotEmpty) l10n.topTerminal(number),
-      if (branch != null && branch.isNotEmpty) branch,
-    ];
+    if (branch.isEmpty) {
+      branch = localeName(config.storeDisplayName, lang);
+      if (branch.isEmpty) branch = config.storeName ?? '';
+    }
+    final parts = [terminal, branch].where((s) => s.isNotEmpty).toList();
     return parts.isEmpty ? null : parts.join(' · ');
   }
 
@@ -202,12 +254,20 @@ class _CartScreenState extends State<CartScreen> {
                   () => open(Routes.settings)),
           ],
           onSignOut: _signOut,
+          onCashierTap:
+              shiftService.allowed ? () => open(Routes.shift) : null,
         ),
       ),
     );
   }
 
   bool _creatingOrder = false;
+
+  /// The cart as it was when the sale went to payment. Checkout empties the
+  /// live cart, so while the Payment dialog is open the screen shows this
+  /// copy instead: the sale should not look lost behind the dialog.
+  List<CartItem>? _payingCart;
+  Quote? _payingQuote;
 
   void _snack(String text, {SnackBarAction? action}) {
     if (!mounted) return;
@@ -603,11 +663,26 @@ class _CartScreenState extends State<CartScreen> {
     if (_creatingOrder) return;
     setState(() => _creatingOrder = true);
     final flow = context.read<OrderFlowController>();
+    final shownCart = List<CartItem>.of(flow.cart);
+    final shownQuote = flow.quote;
     try {
       final order = await flow.checkout();
       if (!mounted) return;
+      setState(() {
+        _payingCart = shownCart;
+        _payingQuote = shownQuote;
+      });
       // The money is taken in a pop-up right over the cart.
-      await showPaymentDialog(context, order: order);
+      try {
+        await showPaymentDialog(context, order: order);
+      } finally {
+        if (mounted) {
+          setState(() {
+            _payingCart = null;
+            _payingQuote = null;
+          });
+        }
+      }
     } on DiscountRejectedException catch (e) {
       await flow.setDiscount(null);
       _snack(_discountMessage(e.code));
@@ -637,7 +712,9 @@ class _CartScreenState extends State<CartScreen> {
   Widget build(BuildContext context) {
     final flow = context.watch<OrderFlowController>();
     context.watch<ShiftService>(); // rebuild when the shift opens or closes
-    final quote = flow.quote;
+    final paying = _payingCart != null;
+    final cart = _payingCart ?? flow.cart;
+    final quote = paying ? _payingQuote : flow.quote;
     final l10n = AppLocalizations.of(context)!;
     final currency = context.watch<StoreConfigService>().storeCurrency ??
         flow.order?.currency;
@@ -719,7 +796,7 @@ class _CartScreenState extends State<CartScreen> {
             onClear: () => flow.setCustomer(null),
           );
           final Widget listArea = Expanded(
-            child: flow.cart.isEmpty
+            child: cart.isEmpty
                 ? Center(
                     child: SingleChildScrollView(
                       padding: const EdgeInsets.all(20),
@@ -738,12 +815,12 @@ class _CartScreenState extends State<CartScreen> {
                   )
                 : ListView.separated(
                     controller: _scrollController,
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                    padding: EdgeInsets.fromLTRB(12, 4, 12,
+                        4 + (_tailPadFor == cart.length ? _tailPad : 0)),
                     separatorBuilder: (_, __) => const Divider(),
-                    itemCount: flow.cart.length,
+                    itemCount: cart.length,
                     itemBuilder: (context, i) {
-                      final item = flow.cart[i];
+                      final item = cart[i];
                       QuoteLine? line;
                       if (quote != null) {
                         for (final l in quote.items) {
@@ -789,22 +866,22 @@ class _CartScreenState extends State<CartScreen> {
             discountActive: flow.discountPercent != null,
             onDiscount: !_mayDiscount
                 ? null
-                : (flow.cart.isNotEmpty ? _openDiscount : () {}),
-            discountEnabled: flow.cart.isNotEmpty,
+                : (cart.isNotEmpty ? _openDiscount : () {}),
+            discountEnabled: cart.isNotEmpty,
             onRemoveDiscount: () =>
                 context.read<OrderFlowController>().setDiscount(null),
             currency: currency,
             // A cart the offers bring down to nothing due is not an order.
-            zeroDue: quote != null && flow.cart.isNotEmpty && quote.total <= 0,
-            canCheckout: _canCheckout(flow),
+            zeroDue: quote != null && cart.isNotEmpty && quote.total <= 0,
+            canCheckout: paying || _canCheckout(flow),
             // All the actions stay on screen with an empty cart (dimmed) so
             // the panel never changes shape. Key hints only on wide tills.
             showKeys: wide,
-            onCoupon: flow.cart.isNotEmpty ? _openCouponSheet : null,
-            onHold: flow.cart.isNotEmpty ? _holdCart : null,
+            onCoupon: cart.isNotEmpty ? _openCouponSheet : null,
+            onHold: cart.isNotEmpty ? _holdCart : null,
             onRemoveCoupon: () =>
                 context.read<OrderFlowController>().removeCoupon(),
-            onClear: flow.cart.isEmpty ? null : _clearCart,
+            onClear: cart.isEmpty ? null : _clearCart,
             // The order is created right here — no delivery step — and the
             // flow goes straight to payment.
             onCheckout: _payInCart,
@@ -1199,7 +1276,7 @@ class _RemovableDiscountRow extends StatelessWidget {
           child: Text(label,
               style: TextStyle(color: c.good, fontWeight: FontWeight.w600)),
         ),
-        Text('-${_fmt(amount, currency)}',
+        Text(_fmt(-amount, currency),
             textDirection: TextDirection.ltr,
             style: TextStyle(color: c.good, fontWeight: FontWeight.w700)),
         IconButton(

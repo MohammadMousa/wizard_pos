@@ -29,6 +29,8 @@ class PosTopBar extends StatelessWidget implements PreferredSizeWidget {
   final List<TopTab> tabs;
   final List<TopTool> tools;
   final VoidCallback onSignOut;
+  /// Tapping the cashier chip (opens the shift, when the cashier has one).
+  final VoidCallback? onCashierTap;
 
   const PosTopBar({
     super.key,
@@ -39,6 +41,7 @@ class PosTopBar extends StatelessWidget implements PreferredSizeWidget {
     required this.tabs,
     required this.tools,
     required this.onSignOut,
+    this.onCashierTap,
   });
 
   @override
@@ -147,7 +150,10 @@ class PosTopBar extends StatelessWidget implements PreferredSizeWidget {
                     ),
                   if (wide && cashierName != null) ...[
                     const SizedBox(width: 8),
-                    Container(
+                    InkWell(
+                      onTap: onCashierTap,
+                      borderRadius: BorderRadius.circular(99),
+                      child: Container(
                       padding: const EdgeInsetsDirectional.fromSTEB(4, 3, 12, 3),
                       decoration: BoxDecoration(
                           color: soft, borderRadius: BorderRadius.circular(99)),
@@ -178,6 +184,7 @@ class PosTopBar extends StatelessWidget implements PreferredSizeWidget {
                           ),
                         ],
                       ),
+                    ),
                     ),
                   ],
                   IconButton(

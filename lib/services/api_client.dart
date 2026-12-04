@@ -1115,6 +1115,23 @@ class ApiClient {
     throw UnknownApiException(resp.statusCode, msg);
   }
 
+  // POST /api/terminal-sessions/{id}/confirm — what the card reader app sends
+  // after a tap. Used only by the demo card reader.
+  Future<void> confirmTerminalSession(String id,
+      {required String authCode,
+      Map<String, Object?>? notes,
+      String? token}) async {
+    final resp = await _send(
+      () => _http.post(
+        _uri('/api/terminal-sessions/$id/confirm'),
+        headers: _headers(token: token),
+        body: jsonEncode({'authCode': authCode, if (notes != null) 'notes': notes}),
+      ),
+    );
+    if (resp.statusCode == 200) return;
+    throw UnknownApiException(resp.statusCode, _extractMessage(resp));
+  }
+
   // GET /api/terminal-sessions/{id}
   Future<TerminalSession> getTerminalSession(String id, {String? token}) async {
     final resp = await _send(
@@ -1695,6 +1712,8 @@ class TerminalActivation {
   final int organizationId;
   final int? storeId;
   final String? storeName;
+  final Map<String, dynamic>? storeDisplayName;
+  final String? terminalName;
   final String? companyName;
   final String terminalToken;
   const TerminalActivation({
@@ -1704,6 +1723,8 @@ class TerminalActivation {
     this.terminalNo,
     this.storeId,
     this.storeName,
+    this.storeDisplayName,
+    this.terminalName,
     this.companyName,
   });
 
@@ -1714,6 +1735,10 @@ class TerminalActivation {
         organizationId: (j['organizationId'] as num).toInt(),
         storeId: (j['storeId'] as num?)?.toInt(),
         storeName: j['storeName'] as String?,
+        storeDisplayName: j['storeDisplayName'] is Map
+            ? Map<String, dynamic>.from(j['storeDisplayName'] as Map)
+            : null,
+        terminalName: j['terminalName'] as String?,
         companyName: j['companyName'] as String?,
         terminalToken: j['terminalToken'] as String,
       );

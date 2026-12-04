@@ -1081,6 +1081,8 @@ class _InvoiceHeaderCard extends StatelessWidget {
           ),
           Row(
             mainAxisSize: MainAxisSize.min,
+            // Amount then symbol, also in Arabic.
+            textDirection: TextDirection.ltr,
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
@@ -1537,30 +1539,10 @@ class _ShareOption extends StatelessWidget {
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-String _formatPrice(double amount, String? currency) {
-  final formatted = amount.toStringAsFixed(2);
-  if (currency == null) return formatted;
-  final upper = currency.toUpperCase();
-  if (upper == 'SAR') return '$formatted ﷼';
-  if (upper == 'USD') return '\$$formatted';
-  if (upper == 'EUR') return '€$formatted';
-  return '$formatted $currency';
-}
+String _formatPrice(double amount, String? currency) =>
+    formatMoney(amount, currency);
 
-String _currencySymbol(String? currency) {
-  if (currency == null) return '';
-
-  switch (currency.toUpperCase()) {
-    case 'SAR':
-      return '﷼';
-    case 'USD':
-      return '\$';
-    case 'EUR':
-      return '€';
-    default:
-      return currency;
-  }
-}
+String _currencySymbol(String? currency) => currencySymbol(currency);
 
 String _formatDate(String iso) {
   try {

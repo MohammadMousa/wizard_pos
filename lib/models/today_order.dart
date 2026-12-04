@@ -11,6 +11,7 @@ class TodayOrder {
   final String? cashierName;
   final String? customerName;
   final bool returned;
+  final int? itemCount; // number of lines, when the server sends it
 
   const TodayOrder({
     required this.orderId,
@@ -24,6 +25,7 @@ class TodayOrder {
     this.cashierName,
     this.customerName,
     this.returned = false,
+    this.itemCount,
   });
 
   factory TodayOrder.fromJson(Map<String, dynamic> j) => TodayOrder(
@@ -41,6 +43,7 @@ class TodayOrder {
         customerName:
             (j['customerName'] as String?) ?? (j['customer'] as String?),
         returned: j['returned'] == true,
+        itemCount: (j['itemCount'] as num?)?.toInt(),
       );
 }
 

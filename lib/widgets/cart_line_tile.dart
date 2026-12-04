@@ -80,7 +80,10 @@ class CartLineTile extends StatelessWidget {
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
-                          l10n.cartBeforeDiscount,
+                          offerLabel(line?.offer?.name,
+                              localeService.locale.languageCode, l10n.cartOffer),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                               fontSize: 11,
                               color: c.good,

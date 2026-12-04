@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../data/db/app_database.dart';
 import '../data/offline_catalog.dart';
 import '../l10n/generated/app_localizations.dart';
+import '../utils/money.dart';
 
 /// Sales made without a connection: the ones waiting to be sent and the ones
 /// the server refused, with a button to send now or try a refused one again.
@@ -82,7 +83,8 @@ class _OfflineSalesScreenState extends State<OfflineSalesScreen> {
                     leading: Icon(
                         dead ? Icons.error_outline : Icons.schedule_send_outlined,
                         color: dead ? scheme.error : scheme.primary),
-                    title: Text('${o.orderReference}  ·  ${o.totalAmount} ${o.currency}'),
+                    title: Text(
+                        '${o.orderReference}  ·  ${formatMoneyText(o.totalAmount, o.currency)}'),
                     subtitle: Text(dead
                         ? '${l10n.offlineStateRefused}: ${o.lastErrorCode ?? ''}\n${l10n.offlineRefusedHint}'
                         : '${l10n.offlineStateWaiting}'

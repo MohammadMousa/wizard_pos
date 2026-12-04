@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../utils/terminal_identity.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../router/app_router.dart';
 import '../services/api_client.dart';
@@ -150,12 +151,12 @@ class _LoginScreenState extends State<LoginScreen> {
   /// activated; the company name (when the server has only one) before.
   String? get _subtitle {
     if (_activated) {
-      final company = LocalPrefs.companyName;
-      final branch = LocalPrefs.branchName;
-      final no = LocalPrefs.terminalNo ?? LocalPrefs.terminalId;
       final l10n = AppLocalizations.of(context)!;
-      if (company == null && branch == null) return null;
-      return l10n.terminalInfoSummary(company ?? '', branch ?? '', '${no ?? ''}');
+      if (LocalPrefs.companyName == null && LocalPrefs.branchName == null) {
+        return null;
+      }
+      return terminalSummary(
+          l10n, Localizations.localeOf(context).languageCode);
     }
     final name = _serverCompanyName;
     if (_singleTenant == true && name != null && name.isNotEmpty) {

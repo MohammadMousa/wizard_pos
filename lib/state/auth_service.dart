@@ -112,12 +112,25 @@ class AuthService extends ChangeNotifier {
         terminalNo: session.terminalNo,
         companyName: session.companyName,
         branchName: session.storeName,
+        branchDisplayName: session.storeDisplayName,
+        terminalName: session.terminalName,
       );
       if (companyCode != null && companyCode.isNotEmpty) {
         await LocalPrefs.setCompanyCode(companyCode);
       }
-    } else if (session.storeName != null && LocalPrefs.branchName == null) {
-      await LocalPrefs.setBranchName(session.storeName!);
+    } else {
+      if (session.storeName != null && LocalPrefs.branchName == null) {
+        await LocalPrefs.setBranchName(session.storeName!);
+      }
+      // Names can change in the portal: keep the latest ones the server sent.
+      final display = session.storeDisplayName;
+      if (display != null && display.isNotEmpty) {
+        await LocalPrefs.setBranchDisplayName(display);
+      }
+      final terminal = session.terminalName;
+      if (terminal != null && terminal.isNotEmpty) {
+        await LocalPrefs.setTerminalName(terminal);
+      }
     }
     await storeConfigService.resetForServerChange();
     _applySession(session, tokenOverride: session.token);

@@ -127,7 +127,8 @@ Route<dynamic> onGenerateRoute(RouteSettings settings) {
         page = const ShiftScreen();
         break;
       case Routes.returns:
-        page = const ReturnsScreen();
+        // Optional: the order to open straight away (from Today's orders).
+        page = ReturnsScreen(orderId: settings.arguments as String?);
         break;
       case Routes.search:
         page = const SearchScreen();

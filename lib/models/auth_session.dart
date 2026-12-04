@@ -16,6 +16,7 @@ class AuthSession {
   final Set<String> permissions; // resolved permission names
   final String? terminalToken; // only when this sign-in registered the device
   final int? terminalNo;
+  final String? terminalName;
   final String? companyName;
   final Object? vatEnabled; // bool from the server; null on an older one
   final int? maxDiscountPercent; // the company's cashier discount limit
@@ -36,6 +37,7 @@ class AuthSession {
     this.permissions = const {},
     this.terminalToken,
     this.terminalNo,
+    this.terminalName,
     this.companyName,
     this.vatEnabled,
     this.maxDiscountPercent,
@@ -73,6 +75,7 @@ class AuthSession {
       permissions: permissions,
       terminalToken: json['terminalToken'] as String?,
       terminalNo: intOf('terminalNo'),
+      terminalName: json['terminalName'] as String?,
       companyName: json['companyName'] as String?,
       vatEnabled: json['vatEnabled'],
       maxDiscountPercent: intOf('maxManualDiscountPercent'),

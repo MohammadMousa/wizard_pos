@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../utils/terminal_identity.dart';
 import '../config/app_config.dart';
 import '../config/connection_settings.dart';
 import '../l10n/generated/app_localizations.dart';
@@ -93,6 +94,8 @@ class _ActivateScreenState extends State<ActivateScreen> {
         terminalNo: r.terminalNo,
         companyName: r.companyName,
         branchName: r.storeName,
+        branchDisplayName: r.storeDisplayName,
+        terminalName: r.terminalName,
       );
       if (mounted) setState(() => _done = r);
     } on TerminalSetupException catch (e) {
@@ -260,8 +263,7 @@ class _ActivateScreenState extends State<ActivateScreen> {
                 ?.copyWith(fontWeight: FontWeight.bold)),
         const SizedBox(height: 8),
         Text(
-          l10n.terminalInfoSummary(r.companyName ?? '', r.storeName ?? '',
-              '${r.terminalNo ?? r.terminalId}'),
+          terminalSummary(l10n, Localizations.localeOf(context).languageCode),
           textAlign: TextAlign.center,
           style: TextStyle(color: scheme.outline),
         ),

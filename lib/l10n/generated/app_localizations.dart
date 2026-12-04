@@ -200,11 +200,11 @@ abstract class AppLocalizations {
   /// **'Discount'**
   String get cartDiscount;
 
-  /// No description provided for @cartBeforeDiscount.
+  /// No description provided for @cartOffer.
   ///
   /// In en, this message translates to:
-  /// **'Before Discount'**
-  String get cartBeforeDiscount;
+  /// **'Offer'**
+  String get cartOffer;
 
   /// No description provided for @cartZeroDueHint.
   ///
@@ -2027,7 +2027,7 @@ abstract class AppLocalizations {
   /// No description provided for @shiftMovementsTitle.
   ///
   /// In en, this message translates to:
-  /// **'Cash in and out'**
+  /// **'Cash movements'**
   String get shiftMovementsTitle;
 
   /// No description provided for @shiftDone.
@@ -3008,12 +3008,6 @@ abstract class AppLocalizations {
   /// **'This terminal'**
   String get terminalInfoTitle;
 
-  /// No description provided for @terminalInfoSummary.
-  ///
-  /// In en, this message translates to:
-  /// **'{company} · {branch} · Terminal {no}'**
-  String terminalInfoSummary(String company, String branch, String no);
-
   /// No description provided for @terminalNotActivated.
   ///
   /// In en, this message translates to:
@@ -3271,6 +3265,150 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cash'**
   String get ordersCash;
+
+  /// No description provided for @ordersCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Card'**
+  String get ordersCard;
+
+  /// No description provided for @ordersOnlineCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Online card'**
+  String get ordersOnlineCard;
+
+  /// No description provided for @ordersPickOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick an order to see its items.'**
+  String get ordersPickOne;
+
+  /// No description provided for @ordersReturnItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Return items'**
+  String get ordersReturnItems;
+
+  /// No description provided for @ordersPrintReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Print receipt'**
+  String get ordersPrintReceipt;
+
+  /// No description provided for @ordersPrintInvoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Print invoice'**
+  String get ordersPrintInvoice;
+
+  /// No description provided for @ordersLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load this order.'**
+  String get ordersLoadFailed;
+
+  /// No description provided for @ordersQtyAt.
+  ///
+  /// In en, this message translates to:
+  /// **'{qty} × {price}'**
+  String ordersQtyAt(String qty, String price);
+
+  /// No description provided for @shiftOpenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a shift'**
+  String get shiftOpenTitle;
+
+  /// No description provided for @shiftOpenedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Opened at {time} · {duration}'**
+  String shiftOpenedAt(String time, String duration);
+
+  /// No description provided for @shiftDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h {minutes} min'**
+  String shiftDuration(int hours, int minutes);
+
+  /// No description provided for @shiftCardSales.
+  ///
+  /// In en, this message translates to:
+  /// **'Card sales'**
+  String get shiftCardSales;
+
+  /// No description provided for @shiftSalesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Number of sales'**
+  String get shiftSalesCount;
+
+  /// No description provided for @shiftSalesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales this shift'**
+  String get shiftSalesTitle;
+
+  /// No description provided for @shiftNoMovements.
+  ///
+  /// In en, this message translates to:
+  /// **'No cash has been put in or taken out yet.'**
+  String get shiftNoMovements;
+
+  /// No description provided for @shiftNoSales.
+  ///
+  /// In en, this message translates to:
+  /// **'No sales in this shift yet.'**
+  String get shiftNoSales;
+
+  /// No description provided for @shiftConfirmClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Count the cash in the drawer, then close the shift.'**
+  String get shiftConfirmClose;
+
+  /// No description provided for @returnsStartHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the receipt or find the invoice to see what can be returned.'**
+  String get returnsStartHint;
+
+  /// No description provided for @settingsDemoCardReader.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo card reader'**
+  String get settingsDemoCardReader;
+
+  /// No description provided for @settingsDemoCardReaderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For demos only. Card payments are approved after 2 seconds without a real reader and recorded as card sales. Never turn this on in a real shop.'**
+  String get settingsDemoCardReaderHint;
+
+  /// No description provided for @returnsReceipts.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s receipts'**
+  String get returnsReceipts;
+
+  /// No description provided for @returnsReceiptsBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s receipts (whole branch)'**
+  String get returnsReceiptsBranch;
+
+  /// No description provided for @returnsNoReceipts.
+  ///
+  /// In en, this message translates to:
+  /// **'No paid receipts today.'**
+  String get returnsNoReceipts;
+
+  /// No description provided for @returnsItemCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 item} other{{count} items}}'**
+  String returnsItemCount(int count);
 }
 
 class _AppLocalizationsDelegate

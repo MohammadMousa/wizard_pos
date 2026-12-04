@@ -61,7 +61,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cartDiscount => 'Discount';
 
   @override
-  String get cartBeforeDiscount => 'Before Discount';
+  String get cartOffer => 'Offer';
 
   @override
   String get cartZeroDueHint => 'Add more items to benefit from the offer';
@@ -1036,7 +1036,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shiftReasonRequired => 'Enter a reason';
 
   @override
-  String get shiftMovementsTitle => 'Cash in and out';
+  String get shiftMovementsTitle => 'Cash movements';
 
   @override
   String get shiftDone => 'Done';
@@ -1572,11 +1572,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get terminalInfoTitle => 'This terminal';
 
   @override
-  String terminalInfoSummary(String company, String branch, String no) {
-    return '$company · $branch · Terminal $no';
-  }
-
-  @override
   String get terminalNotActivated =>
       'Not activated yet. Sign in or use a device code.';
 
@@ -1718,4 +1713,93 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ordersCash => 'Cash';
+
+  @override
+  String get ordersCard => 'Card';
+
+  @override
+  String get ordersOnlineCard => 'Online card';
+
+  @override
+  String get ordersPickOne => 'Pick an order to see its items.';
+
+  @override
+  String get ordersReturnItems => 'Return items';
+
+  @override
+  String get ordersPrintReceipt => 'Print receipt';
+
+  @override
+  String get ordersPrintInvoice => 'Print invoice';
+
+  @override
+  String get ordersLoadFailed => 'Couldn\'t load this order.';
+
+  @override
+  String ordersQtyAt(String qty, String price) {
+    return '$qty × $price';
+  }
+
+  @override
+  String get shiftOpenTitle => 'Open a shift';
+
+  @override
+  String shiftOpenedAt(String time, String duration) {
+    return 'Opened at $time · $duration';
+  }
+
+  @override
+  String shiftDuration(int hours, int minutes) {
+    return '$hours h $minutes min';
+  }
+
+  @override
+  String get shiftCardSales => 'Card sales';
+
+  @override
+  String get shiftSalesCount => 'Number of sales';
+
+  @override
+  String get shiftSalesTitle => 'Sales this shift';
+
+  @override
+  String get shiftNoMovements => 'No cash has been put in or taken out yet.';
+
+  @override
+  String get shiftNoSales => 'No sales in this shift yet.';
+
+  @override
+  String get shiftConfirmClose =>
+      'Count the cash in the drawer, then close the shift.';
+
+  @override
+  String get returnsStartHint =>
+      'Scan the receipt or find the invoice to see what can be returned.';
+
+  @override
+  String get settingsDemoCardReader => 'Demo card reader';
+
+  @override
+  String get settingsDemoCardReaderHint =>
+      'For demos only. Card payments are approved after 2 seconds without a real reader and recorded as card sales. Never turn this on in a real shop.';
+
+  @override
+  String get returnsReceipts => 'Today\'s receipts';
+
+  @override
+  String get returnsReceiptsBranch => 'Today\'s receipts (whole branch)';
+
+  @override
+  String get returnsNoReceipts => 'No paid receipts today.';
+
+  @override
+  String returnsItemCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items',
+      one: '1 item',
+    );
+    return '$_temp0';
+  }
 }

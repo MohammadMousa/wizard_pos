@@ -12,6 +12,7 @@ import '../state/order_flow_controller.dart';
 import '../utils/scan_actions.dart';
 import '../state/store_config_service.dart';
 import '../utils/locale_name.dart';
+import '../utils/money.dart';
 import '../widgets/product_image.dart';
 import '../widgets/quantity_stepper.dart';
 
@@ -263,12 +264,5 @@ class _SearchScreenState extends State<SearchScreen> {
 }
 
 
-String _fmtPrice(double amount, String? currency) {
-  final s = amount.toStringAsFixed(2);
-  if (currency == null) return s;
-  final u = currency.toUpperCase();
-  if (u == 'SAR') return '$s ﷼';
-  if (u == 'USD') return '\$$s';
-  if (u == 'EUR') return '€$s';
-  return '$s $currency';
-}
+String _fmtPrice(double amount, String? currency) =>
+    formatMoney(amount, currency);
