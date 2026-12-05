@@ -81,7 +81,8 @@ class CartLineTile extends StatelessWidget {
                         ),
                         child: Text(
                           offerLabel(line?.offer?.name,
-                              localeService.locale.languageCode, l10n.cartOffer),
+                              localeService.locale.languageCode, l10n.cartOffer,
+                              nameAr: line?.offer?.nameAr),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(

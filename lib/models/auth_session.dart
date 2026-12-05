@@ -5,6 +5,7 @@ class AuthSession {
   final int? employeeId; // the cashier
   final String? username;
   final String? employeeName;
+  final String? employeeNameAr;
   final String? roleName;
   final int? terminalId; // the POS terminal this session is signed in on
   final int? storeId; // the terminal's branch
@@ -18,6 +19,7 @@ class AuthSession {
   final int? terminalNo;
   final String? terminalName;
   final String? companyName;
+  final String? companyNameAr;
   final Object? vatEnabled; // bool from the server; null on an older one
   final int? maxDiscountPercent; // the company's cashier discount limit
 
@@ -26,6 +28,7 @@ class AuthSession {
     this.employeeId,
     this.username,
     this.employeeName,
+    this.employeeNameAr,
     this.roleName,
     this.terminalId,
     this.storeId,
@@ -39,6 +42,7 @@ class AuthSession {
     this.terminalNo,
     this.terminalName,
     this.companyName,
+    this.companyNameAr,
     this.vatEnabled,
     this.maxDiscountPercent,
   });
@@ -62,6 +66,7 @@ class AuthSession {
       employeeId: intOf('employeeId'),
       username: (json['username'] as String?) ?? usernameOverride,
       employeeName: json['employeeName'] as String?,
+      employeeNameAr: json['employeeNameAr'] as String?,
       roleName: json['roleName'] as String?,
       terminalId: intOf('terminalId'),
       storeId: intOf('storeId'),
@@ -77,6 +82,7 @@ class AuthSession {
       terminalNo: intOf('terminalNo'),
       terminalName: json['terminalName'] as String?,
       companyName: json['companyName'] as String?,
+      companyNameAr: json['companyNameAr'] as String?,
       vatEnabled: json['vatEnabled'],
       maxDiscountPercent: intOf('maxManualDiscountPercent'),
     );

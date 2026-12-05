@@ -145,7 +145,8 @@ class _OrderDetailPaneState extends State<OrderDetailPane> {
                           const SizedBox(height: 2),
                           Text(
                               offerLabel(
-                                  line.offer!.name, lang, l10n.cartOffer),
+                                  line.offer!.name, lang, l10n.cartOffer,
+                                  nameAr: line.offer!.nameAr),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(

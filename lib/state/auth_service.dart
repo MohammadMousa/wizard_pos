@@ -21,6 +21,7 @@ class AuthService extends ChangeNotifier {
   int? employeeId;
   String? username;
   String? employeeName;
+  String? employeeNameAr;
   String? roleName;
   int? terminalId;
   int? sessionStoreId;
@@ -31,6 +32,13 @@ class AuthService extends ChangeNotifier {
 
   /// The name to show for the signed-in cashier.
   String? get displayName => employeeName ?? username;
+
+  /// [displayName] in [languageCode]: the Arabic name when the till is in
+  /// Arabic and the cashier has one.
+  String? displayNameIn(String languageCode) {
+    final ar = employeeNameAr?.trim() ?? '';
+    return languageCode == 'ar' && ar.isNotEmpty ? ar : displayName;
+  }
 
   void applyConfig(Map<String, String> config) {
     if (config.isNotEmpty) {
@@ -52,6 +60,7 @@ class AuthService extends ChangeNotifier {
     employeeId = session.employeeId;
     username = session.username ?? username;
     employeeName = session.employeeName;
+    employeeNameAr = session.employeeNameAr;
     roleName = session.roleName;
     terminalId = session.terminalId;
     sessionStoreId = session.storeId;
@@ -111,6 +120,7 @@ class AuthService extends ChangeNotifier {
         organizationId: session.organizationId,
         terminalNo: session.terminalNo,
         companyName: session.companyName,
+        companyNameAr: session.companyNameAr,
         branchName: session.storeName,
         branchDisplayName: session.storeDisplayName,
         terminalName: session.terminalName,
@@ -177,6 +187,7 @@ class AuthService extends ChangeNotifier {
     employeeId = null;
     username = null;
     employeeName = null;
+    employeeNameAr = null;
     roleName = null;
     terminalId = null;
     sessionStoreId = null;

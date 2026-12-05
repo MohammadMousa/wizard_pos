@@ -1,16 +1,22 @@
 
-/// An offer the server applied: only its id and display name.
+/// An offer the server applied: its id and display name (and the Arabic
+/// name, when the shop gave one).
 class AppliedOffer {
   final int id;
   final String name;
+  final String? nameAr;
 
-  const AppliedOffer({required this.id, required this.name});
+  const AppliedOffer({required this.id, required this.name, this.nameAr});
 
   static AppliedOffer? fromJson(dynamic json) {
     if (json is! Map<String, dynamic>) return null;
     final id = json['id'];
     if (id is! num) return null;
-    return AppliedOffer(id: id.toInt(), name: (json['name'] ?? '').toString());
+    final ar = json['nameAr'];
+    return AppliedOffer(
+        id: id.toInt(),
+        name: (json['name'] ?? '').toString(),
+        nameAr: ar is String && ar.trim().isNotEmpty ? ar : null);
   }
 }
 

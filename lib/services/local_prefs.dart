@@ -125,8 +125,12 @@ class LocalPrefs {
     }
   }
 
-  /// The name the manager gave this terminal, e.g. "Counter 2".
+  /// The name the manager gave this terminal, e.g. "Counter 2", and its
+  /// Arabic name when one was given.
   static String? get terminalName => _p.getString('wizard.terminal_name');
+  static String? get terminalNameAr =>
+      _p.getString('wizard.terminal_name_ar');
+  static String? get companyNameAr => _p.getString('wizard.company_name_ar');
   static String? get companyCode => _p.getString('wizard.company_code');
   static Future<void> setCompanyCode(String v) =>
       _p.setString('wizard.company_code', v);
@@ -160,9 +164,11 @@ class LocalPrefs {
     int? organizationId,
     int? terminalNo,
     String? companyName,
+    String? companyNameAr,
     String? branchName,
     Map<String, dynamic>? branchDisplayName,
     String? terminalName,
+    String? terminalNameAr,
   }) async {
     await _p.setString('wizard.terminal_token', token);
     if (terminalId != null) await _p.setInt(_kTerminalId, terminalId);
@@ -178,6 +184,12 @@ class LocalPrefs {
     if (terminalName != null && terminalName.isNotEmpty) {
       await _p.setString('wizard.terminal_name', terminalName);
     }
+    if (terminalNameAr != null && terminalNameAr.isNotEmpty) {
+      await _p.setString('wizard.terminal_name_ar', terminalNameAr);
+    }
+    if (companyNameAr != null && companyNameAr.isNotEmpty) {
+      await _p.setString('wizard.company_name_ar', companyNameAr);
+    }
   }
 
   /// Forgets this device's terminal (revoked, or deactivated in Settings).
@@ -190,6 +202,8 @@ class LocalPrefs {
       'wizard.branch_name',
       'wizard.branch_display_name',
       'wizard.terminal_name',
+      'wizard.terminal_name_ar',
+      'wizard.company_name_ar',
       _kTerminalId,
       _kOrganizationId,
     ]) {

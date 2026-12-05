@@ -93,9 +93,11 @@ class _ActivateScreenState extends State<ActivateScreen> {
         organizationId: r.organizationId,
         terminalNo: r.terminalNo,
         companyName: r.companyName,
+        companyNameAr: r.companyNameAr,
         branchName: r.storeName,
         branchDisplayName: r.storeDisplayName,
         terminalName: r.terminalName,
+        terminalNameAr: r.terminalNameAr,
       );
       if (mounted) setState(() => _done = r);
     } on TerminalSetupException catch (e) {

@@ -225,7 +225,8 @@ class _CartScreenState extends State<CartScreen> {
         builder: (context, _) => PosTopBar(
           terminalLabel: _terminalLabel(l10n),
           online: !offlineCatalog.offline,
-          cashierName: authService.displayName,
+          cashierName: authService
+              .displayNameIn(Localizations.localeOf(context).languageCode),
           shiftLabel: shiftService.allowed && shiftService.loaded
               ? (shiftService.isOpen ? l10n.topShiftOpen : l10n.topShiftClosed)
               : null,

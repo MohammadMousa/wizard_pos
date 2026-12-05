@@ -1714,7 +1714,9 @@ class TerminalActivation {
   final String? storeName;
   final Map<String, dynamic>? storeDisplayName;
   final String? terminalName;
+  final String? terminalNameAr;
   final String? companyName;
+  final String? companyNameAr;
   final String terminalToken;
   const TerminalActivation({
     required this.terminalId,
@@ -1725,7 +1727,9 @@ class TerminalActivation {
     this.storeName,
     this.storeDisplayName,
     this.terminalName,
+    this.terminalNameAr,
     this.companyName,
+    this.companyNameAr,
   });
 
   factory TerminalActivation.fromJson(Map<String, dynamic> j) =>
@@ -1739,7 +1743,9 @@ class TerminalActivation {
             ? Map<String, dynamic>.from(j['storeDisplayName'] as Map)
             : null,
         terminalName: j['terminalName'] as String?,
+        terminalNameAr: j['terminalNameAr'] as String?,
         companyName: j['companyName'] as String?,
+        companyNameAr: j['companyNameAr'] as String?,
         terminalToken: j['terminalToken'] as String,
       );
 }

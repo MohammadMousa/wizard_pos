@@ -386,7 +386,8 @@ class _ShiftScreenState extends State<ShiftScreen> {
   Widget _openForm(AppLocalizations l10n) {
     final c = PosColors.of(context);
     final who = [
-      authService.displayName ?? '',
+      authService.displayNameIn(Localizations.localeOf(context).languageCode) ??
+          '',
       terminalLabel(l10n),
     ].where((s) => s.isNotEmpty).join(' · ');
     return _centred(Column(
@@ -462,8 +463,12 @@ class _ShiftScreenState extends State<ShiftScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-              l10n.shiftOpenedBy(
-                  s.cashierName ?? authService.displayName ?? '—'),
+              // The shift is this cashier's own: their name in the screen's
+              // language.
+              l10n.shiftOpenedBy(authService.displayNameIn(
+                      Localizations.localeOf(context).languageCode) ??
+                  s.cashierName ??
+                  '—'),
               style: Brand.display(context, size: 16)),
           if (opened != null) ...[
             const SizedBox(height: 2),
