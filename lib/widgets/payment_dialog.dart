@@ -8,16 +8,19 @@ import 'package:url_launcher/url_launcher.dart';
 import '../config/app_config.dart';
 
 import '../l10n/generated/app_localizations.dart';
+import '../models/credit_customer.dart';
 import '../models/order.dart';
 import '../models/payment_method.dart';
 import '../services/api_client.dart';
 import '../services/local_prefs.dart';
 import '../services/api_exceptions.dart';
 import '../state/auth_service.dart';
+import '../state/permission_service.dart';
 import '../state/locale_service.dart';
 import '../state/order_flow_controller.dart';
 import '../state/store_config_service.dart';
 import '../utils/cash.dart';
+import 'credit_customer_picker.dart';
 import '../utils/locale_name.dart';
 import '../utils/money.dart';
 
@@ -66,6 +69,9 @@ class _PaymentDialogState extends State<_PaymentDialog> {
   int _pollToken = 0;
 
   bool get _isCash => _method?.provider == 'CASH';
+  bool get _isCredit => _method?.provider == 'CREDIT';
+  CreditCustomer? _creditCustomer;
+  CreditCustomer? _accountAfter; // the customer's account once paid
 
   String? get _currency =>
       _order.currency ?? storeConfigService.storeCurrency;
@@ -122,7 +128,13 @@ class _PaymentDialogState extends State<_PaymentDialog> {
       // have their own flows below. (The browser-redirect and dev-only kinds
       // are not offered at the till.)
       const offered = {'CASH', 'QR_LINK', 'TERMINAL', 'PAYMENT_URL'};
-      _methods = all.where((m) => offered.contains(m.provider)).toList();
+      // On account only for a cashier allowed to sell on credit.
+      final canCredit = permissionService.can('SELL_ON_CREDIT');
+      _methods = all
+          .where((m) =>
+              offered.contains(m.provider) ||
+              (m.provider == 'CREDIT' && canCredit))
+          .toList();
     } catch (_) {
       _methods = [];
     }
@@ -147,6 +159,10 @@ class _PaymentDialogState extends State<_PaymentDialog> {
     final v = _entered;
     if (v == null) return null;
     if (_isCash) return v > _remaining ? _remaining : v;
+    if (_isCredit) {
+      final avail = _creditCustomer?.available;
+      if (avail != null && v > avail + 0.004) return null;
+    }
     return v > _remaining + 0.004 ? null : v;
   }
 
@@ -178,6 +194,7 @@ class _PaymentDialogState extends State<_PaymentDialog> {
 
   Future<void> _complete() async {
     if (!_canComplete) return;
+    if (_isCredit) return _payCredit();
     if (!_isCash) return _startOther();
     final tendered = _tendered!;
     final amount = _amountValue!;
@@ -190,6 +207,7 @@ class _PaymentDialogState extends State<_PaymentDialog> {
       final result = await _flow.payCash(tendered,
           amount: isLastPart ? null : amount);
       if (!mounted) return;
+      _accountAfter = result.customer ?? _accountAfter;
       if (result.paid) {
         _paid(result.order, change: result.changeDue);
       } else if (result.partial) {
@@ -225,6 +243,61 @@ class _PaymentDialogState extends State<_PaymentDialog> {
       // blind; ask the server first.
       await _resolveUnknown();
     }
+  }
+
+  /// Puts the amount on the chosen customer's account.
+  Future<void> _payCredit() async {
+    final l10n = AppLocalizations.of(context)!;
+    final c = _creditCustomer;
+    if (c == null) {
+      setState(() => _message = l10n.creditNeedCustomer);
+      return;
+    }
+    final amount = _amountValue!;
+    final isLastPart = amount >= _remaining - 0.004;
+    setState(() {
+      _phase = _Phase.paying;
+      _message = null;
+    });
+    try {
+      final result = await _flow.payCredit(c.id,
+          amount: isLastPart ? null : amount);
+      if (!mounted) return;
+      _accountAfter = result.customer ?? _accountAfter;
+      if (result.paid) {
+        _paid(result.order);
+      } else if (result.partial) {
+        _paidSoFar = result.amountPaid ?? roundMoney(_paidSoFar + amount);
+        _flow.setOrder(result.order);
+        setState(() {
+          _order = result.order;
+          _phase = _Phase.input;
+          _partNote = '${l10n.payPartNote} ${formatMoney(_remaining, _currency)}';
+          _resetFields();
+        });
+      } else {
+        setState(() {
+          _phase = _Phase.input;
+          _message = result.detail ?? l10n.paymentDeclined;
+        });
+      }
+    } on OrderAlreadyPaidException {
+      await _resolveUnknown();
+    } on ApiException catch (e) {
+      if (mounted) {
+        setState(() {
+          _phase = _Phase.input;
+          _message = e.message;
+        });
+      }
+    } catch (_) {
+      await _resolveUnknown();
+    }
+  }
+
+  Future<void> _chooseCreditCustomer() async {
+    final c = await showCreditCustomerPicker(context, currency: _currency);
+    if (c != null && mounted) setState(() => _creditCustomer = c);
   }
 
   /// After a payment call died without an answer: ask the server whether the
@@ -621,6 +694,7 @@ class _PaymentDialogState extends State<_PaymentDialog> {
         'CASH' => Icons.payments_outlined,
         'QR_LINK' => Icons.qr_code_2,
         'TERMINAL' => Icons.credit_card,
+        'CREDIT' => Icons.account_balance_wallet_outlined,
         'PAYMENT_URL' => Icons.smartphone,
         _ => Icons.payment,
       };
@@ -716,6 +790,17 @@ class _PaymentDialogState extends State<_PaymentDialog> {
               _methodTile(m, scheme, busy),
           ],
         ),
+        if (_isCredit) ...[
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: busy ? null : _chooseCreditCustomer,
+            icon: const Icon(Icons.person_search_outlined),
+            label: Text(_creditCustomer == null
+                ? l10n.creditChooseCustomer
+                : '${l10n.creditCustomerLabel}: ${_creditCustomer!.displayNameIn(localeService.locale.languageCode)}'
+                    '${_creditCustomer!.available == null ? '' : '  ·  ${l10n.creditAvailable} ${formatMoney(_creditCustomer!.available!, _currency)}'}'),
+          ),
+        ],
         const SizedBox(height: 14),
         Text('${l10n.payAmountFor} · ${_methodName(_method!)}',
             style: TextStyle(
@@ -892,6 +977,27 @@ class _PaymentDialogState extends State<_PaymentDialog> {
                     : _order.orderReference!,
                 style: TextStyle(color: scheme.outline)),
           ),
+        if (_accountAfter != null) ...[
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: scheme.tertiaryContainer,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+                [
+                  '${l10n.creditOnAccountTo} ${_accountAfter!.displayNameIn(localeService.locale.languageCode)}',
+                  '${l10n.creditOwes} ${formatMoney(_accountAfter!.owed, _currency)}',
+                  if (_accountAfter!.available != null)
+                    '${l10n.creditAvailable} ${formatMoney(_accountAfter!.available!, _currency)}',
+                ].join('  ·  '),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: scheme.onTertiaryContainer)),
+          ),
+        ],
         if (change > 0) ...[
           const SizedBox(height: 16),
           Container(

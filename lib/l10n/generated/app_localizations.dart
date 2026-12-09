@@ -3409,6 +3409,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 item} other{{count} items}}'**
   String returnsItemCount(int count);
+
+  /// No description provided for @creditPickTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer on account'**
+  String get creditPickTitle;
+
+  /// No description provided for @creditSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer name or phone'**
+  String get creditSearchHint;
+
+  /// No description provided for @creditNoLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'No credit limit'**
+  String get creditNoLimit;
+
+  /// No description provided for @creditAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Available'**
+  String get creditAvailable;
+
+  /// No description provided for @creditOwes.
+  ///
+  /// In en, this message translates to:
+  /// **'Owes'**
+  String get creditOwes;
+
+  /// No description provided for @creditChooseCustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose customer'**
+  String get creditChooseCustomer;
+
+  /// No description provided for @creditCustomerLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer'**
+  String get creditCustomerLabel;
+
+  /// No description provided for @creditNeedCustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the customer first'**
+  String get creditNeedCustomer;
+
+  /// No description provided for @creditOverLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'More than the customer\'s available credit'**
+  String get creditOverLimit;
+
+  /// No description provided for @creditOnAccountTo.
+  ///
+  /// In en, this message translates to:
+  /// **'On account'**
+  String get creditOnAccountTo;
+
+  /// No description provided for @returnsOnAccountNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold on account to {name}: a return comes off what they owe first.'**
+  String returnsOnAccountNote(String name);
+
+  /// No description provided for @returnsCreditedToAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} taken off {name}\'s account'**
+  String returnsCreditedToAccount(String amount, String name);
+
+  /// No description provided for @cartUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit'**
+  String get cartUnit;
+
+  /// No description provided for @cartUnitPiece.
+  ///
+  /// In en, this message translates to:
+  /// **'Piece'**
+  String get cartUnitPiece;
+
+  /// No description provided for @topStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock'**
+  String get topStock;
+
+  /// No description provided for @stockAlertsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock alerts'**
+  String get stockAlertsTitle;
+
+  /// No description provided for @stockAlertsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing low or expiring.'**
+  String get stockAlertsNone;
+
+  /// No description provided for @stockExpiry.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired and expiring soon'**
+  String get stockExpiry;
+
+  /// No description provided for @stockLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low stock'**
+  String get stockLow;
+
+  /// No description provided for @stockExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get stockExpired;
+
+  /// No description provided for @stockDaysLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} days left'**
+  String stockDaysLeft(int n);
 }
 
 class _AppLocalizationsDelegate

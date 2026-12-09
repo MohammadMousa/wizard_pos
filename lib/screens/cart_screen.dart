@@ -37,6 +37,8 @@ import '../widgets/dashed.dart';
 import '../widgets/discount_dialog.dart';
 import '../utils/quantity.dart';
 import '../widgets/pos_top_bar.dart';
+import '../widgets/stock_alerts_dialog.dart';
+import '../models/stock_alerts.dart';
 
 class CartScreen extends StatefulWidget {
   const CartScreen({super.key});
@@ -52,6 +54,7 @@ class _CartScreenState extends State<CartScreen> {
   Timer? _flashTimer;
   late final OrderFlowController _flow;
   final FocusNode _searchFocus = FocusNode();
+  StockAlerts? _stockAlerts;
 
   @override
   void initState() {
@@ -63,6 +66,7 @@ class _CartScreenState extends State<CartScreen> {
     // the drawer.) Quietly ignored if the server cannot be reached.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) shiftService.refresh(context.read<ApiClient>());
+      _loadStockAlerts();
       offlineCatalog.syncNow();
     });
   }
@@ -232,6 +236,11 @@ class _CartScreenState extends State<CartScreen> {
               : null,
           tabs: [
             TopTab(l10n.topHeld, _showHeld, badge: heldSalesService.count),
+            if (_stockAlerts != null)
+              TopTab(l10n.topStock, () async {
+                await showStockAlertsDialog(context);
+                _loadStockAlerts();
+              }, badge: _stockAlerts!.total),
             if (permissionService.can('CREATE_RETURNS'))
               TopTab(l10n.topReturns, () => open(Routes.returns)),
             if (permissionService.can('PROCESS_ORDERS'))
@@ -535,6 +544,20 @@ class _CartScreenState extends State<CartScreen> {
   }
 
   /// The list of held carts: resume one or delete it.
+  /// The stock badge: only for staff who may see inventory; quietly nothing
+  /// when the server cannot be reached.
+  Future<void> _loadStockAlerts() async {
+    if (!(permissionService.can('VIEW_INVENTORY') ||
+        permissionService.can('VIEW_INVENTORY_REPORTS'))) {
+      return;
+    }
+    try {
+      final a = await context.read<ApiClient>().getStockAlerts(
+          token: authService.isLoggedIn ? authService.token : null);
+      if (mounted) setState(() => _stockAlerts = a);
+    } catch (_) {}
+  }
+
   Future<void> _showHeld() async {
     final l10n = AppLocalizations.of(context)!;
     final flow = context.read<OrderFlowController>();
@@ -852,6 +875,8 @@ class _CartScreenState extends State<CartScreen> {
                           onRemove: () => controller.removeItem(item.productId),
                           onEditQuantity: () =>
                               _editQuantity(item.productId, item.quantity),
+                          onUnitChanged: (u) =>
+                              controller.setLineUnit(item.productId, u),
                         ),
                       );
                     },

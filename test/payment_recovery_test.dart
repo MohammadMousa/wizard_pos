@@ -74,6 +74,7 @@ class FakeApi extends ApiClient {
       String? method,
       double? tendered,
       double? amount,
+      int? customerId,
       String? token}) async {
     payToken = token;
     if (payError != null) {

@@ -1,3 +1,5 @@
+import 'product_unit.dart';
+
 class Product {
   final int id;
   final String barcode;
@@ -18,7 +20,16 @@ class Product {
   /// True when the quantity can have decimals (kg); false = whole pieces only.
   final bool soldByWeight;
 
+  /// Larger units the product can be sold in (from the product detail and
+  /// the barcode lookup; empty on list responses).
+  final List<ProductUnit> units;
+
+  /// The unit whose barcode was scanned; null for the product's own barcode.
+  final ProductUnit? scannedUnit;
+
   const Product({
+    this.units = const [],
+    this.scannedUnit,
     required this.id,
     required this.barcode,
     required this.name,
@@ -54,6 +65,15 @@ class Product {
                 ?.map((e) => e as String)
                 .toList() ??
             const [],
+        units: (json['units'] as List<dynamic>?)
+                ?.whereType<Map<String, dynamic>>()
+                .where((u) => u['active'] != false)
+                .map(ProductUnit.fromJson)
+                .toList() ??
+            const [],
+        scannedUnit: json['scannedUnit'] is Map<String, dynamic>
+            ? ProductUnit.fromJson(json['scannedUnit'] as Map<String, dynamic>)
+            : null,
       );
 
   Product copyWith({
@@ -81,5 +101,7 @@ class Product {
         imageResourceId: clearAvatar ? null : (imageResourceId ?? this.imageResourceId),
         imageResourceIds: imageResourceIds ?? this.imageResourceIds,
         tags: tags ?? this.tags,
+        units: units,
+        scannedUnit: scannedUnit,
       );
 }

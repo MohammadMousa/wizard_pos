@@ -47,6 +47,23 @@ class ReturnLine {
   }
 }
 
+/// The part of a return (or sale) that went on a customer's account.
+class CreditedToAccount {
+  final int customerId;
+  final String name;
+  final double amount;
+  const CreditedToAccount(
+      {required this.customerId, required this.name, required this.amount});
+
+  static CreditedToAccount? fromJson(Object? j) {
+    if (j is! Map<String, dynamic>) return null;
+    return CreditedToAccount(
+        customerId: (j['customerId'] as num?)?.toInt() ?? 0,
+        name: (j['name'] as String?) ?? '',
+        amount: (j['amount'] as num?)?.toDouble() ?? 0);
+  }
+}
+
 /// An order and what can still be returned from it.
 class ReturnableOrder {
   final String orderId;
@@ -55,12 +72,16 @@ class ReturnableOrder {
   final bool paidInCash;
   final List<ReturnLine> lines;
 
+  /// Set when the sale (or part of it) was on a customer's account.
+  final CreditedToAccount? onAccount;
+
   const ReturnableOrder({
     required this.orderId,
     required this.status,
     this.invoiceNumber,
     required this.paidInCash,
     required this.lines,
+    this.onAccount,
   });
 
   bool get isPaid => status == 'PAID';
@@ -71,6 +92,7 @@ class ReturnableOrder {
         status: j['status'] as String,
         invoiceNumber: j['invoiceNumber'] as String?,
         paidInCash: j['paidInCash'] == true,
+        onAccount: CreditedToAccount.fromJson(j['creditedToAccount']),
         lines: ((j['lines'] as List?) ?? const [])
             .map((e) => ReturnLine.fromJson(e as Map<String, dynamic>))
             .toList(),
@@ -87,7 +109,11 @@ class ReturnResult {
   final String? creditNoteUrl;
   final bool alreadySaved;
 
+  /// The part taken off a customer's account instead of being refunded.
+  final CreditedToAccount? credited;
+
   const ReturnResult({
+    this.credited,
     required this.creditNoteNumber,
     required this.total,
     this.currency,
@@ -108,6 +134,7 @@ class ReturnResult {
         refundStatus: j['refundStatus'] as String,
         creditNoteUrl: j['creditNoteUrl'] as String?,
         alreadySaved: j['alreadySaved'] == true,
+        credited: CreditedToAccount.fromJson(j['creditedToAccount']),
       );
 }
 

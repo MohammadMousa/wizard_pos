@@ -9,7 +9,9 @@ import '../models/shift.dart';
 import '../models/cart_item.dart';
 import '../models/category.dart';
 import '../models/order.dart';
+import '../models/credit_customer.dart';
 import '../models/pay_result.dart';
+import '../models/stock_alerts.dart';
 import '../models/payment_method.dart';
 import '../data/local_catalog.dart';
 import '../data/offline_catalog.dart';
@@ -971,6 +973,7 @@ class ApiClient {
       String? method,
       double? tendered,
       double? amount,
+      int? customerId,
       String? token}) async {
     if (await _isLocalOrder(orderId)) {
       if (method != null && method != 'cash') {
@@ -993,6 +996,8 @@ class ApiClient {
           if (tendered != null) 'tendered': tendered,
           // One part of a split payment; left out = everything still unpaid.
           if (amount != null) 'amount': amount,
+          // On account: the customer who owes it (customers.id).
+          if (customerId != null) 'customerId': customerId,
         }),
       ),
     );
@@ -1005,6 +1010,71 @@ class ApiClient {
     // 400: e.g. cash received is less than the total, or cash is not
     // enabled for this branch — the message says which.
     throw UnknownApiException(resp.statusCode, msg);
+  }
+
+  // GET /api/admin/inventory/alerts — counts for the stock badge (needs
+  // VIEW_INVENTORY or VIEW_INVENTORY_REPORTS).
+  Future<StockAlerts> getStockAlerts({String? token}) async {
+    final resp = await _send(() => _http.get(
+        _uri('/api/admin/inventory/alerts'),
+        headers: _headers(token: token)));
+    if (resp.statusCode == 200) {
+      return StockAlerts.fromJson(jsonDecode(resp.body) as Map<String, dynamic>);
+    }
+    throw UnknownApiException(resp.statusCode, _extractMessage(resp));
+  }
+
+  // GET /api/admin/inventory/low-stock
+  Future<List<LowStockItem>> getLowStock(String lang, {String? token}) async {
+    final resp = await _send(() => _http.get(
+        _uri('/api/admin/inventory/low-stock'),
+        headers: _headers(token: token)));
+    if (resp.statusCode == 200) {
+      final items = (jsonDecode(resp.body) as Map)['items'] as List? ?? [];
+      return [
+        for (final e in items)
+          LowStockItem.from((e as Map).cast<String, dynamic>(), lang)
+      ];
+    }
+    throw UnknownApiException(resp.statusCode, _extractMessage(resp));
+  }
+
+  // GET /api/admin/inventory/batches?status=EXPIRING (expired ones included)
+  Future<List<ExpiringBatch>> getExpiringBatches(String lang,
+      {String? token}) async {
+    final resp = await _send(() => _http.get(
+        _uri('/api/admin/inventory/batches')
+            .replace(queryParameters: {'status': 'EXPIRING', 'size': '50'}),
+        headers: _headers(token: token)));
+    if (resp.statusCode == 200) {
+      final items = (jsonDecode(resp.body) as Map)['items'] as List? ?? [];
+      return [
+        for (final e in items)
+          ExpiringBatch.from((e as Map).cast<String, dynamic>(), lang)
+      ];
+    }
+    throw UnknownApiException(resp.statusCode, _extractMessage(resp));
+  }
+
+  // GET /api/admin/customers?search= — customers for a sale on account
+  // (needs SELL_ON_CREDIT). Not the same people as searchPosUsers.
+  Future<List<CreditCustomer>> searchCreditCustomers(String q,
+      {String? token}) async {
+    final resp = await _send(
+      () => _http.get(
+        _uri('/api/admin/customers')
+            .replace(queryParameters: {'search': q, 'active': 'true', 'size': '20'}),
+        headers: _headers(token: token),
+      ),
+    );
+    if (resp.statusCode == 200) {
+      final body = jsonDecode(resp.body);
+      final items = body is Map ? (body['items'] as List<dynamic>? ?? []) : body as List<dynamic>;
+      return items
+          .map((e) => CreditCustomer.fromJson(e as Map<String, dynamic>))
+          .toList();
+    }
+    throw UnknownApiException(resp.statusCode, _extractMessage(resp));
   }
 
   // GET /api/pos/users?q= — find a customer (2+ characters; needs a cashier

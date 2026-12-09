@@ -9,6 +9,7 @@ import '../models/pay_result.dart';
 import '../models/quote.dart';
 import '../models/pos_user.dart';
 import '../models/product.dart';
+import '../models/product_unit.dart';
 import '../services/api_client.dart';
 import '../services/api_exceptions.dart';
 import '../services/scan_sound_service.dart';
@@ -127,7 +128,7 @@ class OrderFlowController extends ChangeNotifier {
     // Weighed goods need the cashier's weight first (not busy while asking).
     final qty = await _quantityFor(product, askWeight);
     if (qty == null) return null; // cancelled
-    _addOrIncrement(product, qty);
+    _addOrIncrement(product, qty, product.scannedUnit);
     notifyListeners();
     unawaited(_refreshQuote());
     return product;
@@ -146,21 +147,52 @@ class OrderFlowController extends ChangeNotifier {
   /// manual add from Browse/Search/Product Detail, and the simulator's
   /// fake scan. The success sound fires here, not per-caller, so it never
   /// has to be re-wired when a new add-to-cart entry point shows up.
-  void _addOrIncrement(Product product, [double qty = 1]) {
+  void _addOrIncrement(Product product, [double qty = 1, ProductUnit? unit]) {
     final existing = cart.where((c) => c.productId == product.id);
     if (existing.isNotEmpty) {
       // More of the same: another piece, or more weight on the same line.
-      existing.first.quantity = roundQuantity(existing.first.quantity + qty);
+      existing.first.addQuantity(qty, unit);
+      if (existing.first.units.isEmpty && product.units.isNotEmpty) {
+        existing.first.units = product.units;
+      }
     } else {
       cart.add(CartItem(
           productId: product.id,
           name: product.name,
           quantity: qty,
           imageResourceId: product.imageResourceId,
-          soldByWeight: product.soldByWeight));
+          soldByWeight: product.soldByWeight,
+          unit: unit,
+          units: product.units));
+      // A product from a list has no units yet: fetch them for the line.
+      if (product.units.isEmpty && !product.soldByWeight) {
+        unawaited(_loadUnits(product.id));
+      }
     }
     ScanSoundService.playSuccess();
     lastTouchedProductId = product.id;
+  }
+
+  Future<void> _loadUnits(int productId) async {
+    try {
+      final p = await _api.getProductDetail(productId, token: _authToken);
+      final line = cart.where((c) => c.productId == productId);
+      if (p.units.isNotEmpty && line.isNotEmpty) {
+        line.first.units = p.units;
+        notifyListeners();
+      }
+    } catch (_) {
+      // The line simply stays in base pieces.
+    }
+  }
+
+  /// Counts a cart line in [unit] (null = base pieces) and prices it again.
+  Future<void> setLineUnit(int productId, ProductUnit? unit) async {
+    final line = cart.where((c) => c.productId == productId);
+    if (line.isEmpty) return;
+    line.first.switchUnit(unit);
+    notifyListeners();
+    await _refreshQuote();
   }
 
   /// Adds a product straight to the cart — used by Browse/Product Detail,
@@ -322,15 +354,7 @@ class OrderFlowController extends ChangeNotifier {
         couponCode: couponCode,
         discountPercent: discountPercent,
       );
-      _checkedOutItems = [
-        for (final c in cart)
-          CartItem(
-              productId: c.productId,
-              name: c.name,
-              quantity: c.quantity,
-              imageResourceId: c.imageResourceId,
-              soldByWeight: c.soldByWeight)
-      ];
+      _checkedOutItems = [for (final c in cart) c.copy()];
       _checkedOutCoupon = couponCode;
       _checkedOutDiscount = discountPercent;
       cart.clear();
@@ -383,6 +407,29 @@ class OrderFlowController extends ChangeNotifier {
       lastPayResult = await _api.pay(orderId!,
           method: 'cash',
           tendered: tendered,
+          amount: amount,
+          token: _authToken);
+      order = lastPayResult!.order;
+      lastError = null;
+      return lastPayResult!;
+    } on ApiException catch (e) {
+      lastError = e.message;
+      rethrow;
+    } finally {
+      _setBusy(false);
+    }
+  }
+
+  /// Puts [amount] (null = everything left) on a customer's account.
+  Future<PayResult> payCredit(int customerId, {double? amount}) async {
+    if (orderId == null) {
+      throw StateError('payCredit() called before checkout()');
+    }
+    _setBusy(true);
+    try {
+      lastPayResult = await _api.pay(orderId!,
+          method: 'credit',
+          customerId: customerId,
           amount: amount,
           token: _authToken);
       order = lastPayResult!.order;

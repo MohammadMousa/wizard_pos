@@ -47,7 +47,7 @@ class LocalOrderService {
       for (final c in cart)
         PricingInput(
           c.productId,
-          quantityText(c.quantity),
+          quantityText(c.baseQuantity),
           (byId[c.productId] ??
                   (throw ProductNotSellableException(
                       409, 'Product ${c.productId} is not in the saved catalogue')))
@@ -82,7 +82,7 @@ class LocalOrderService {
           QuoteLine(
             productId: cart[i].productId,
             name: cart[i].name,
-            quantity: cart[i].quantity,
+            quantity: cart[i].baseQuantity,
             unitPrice: await _displayUnit(cart[i].productId, s),
             lineTotal: sum(before.lines[i]),
             discountAmount: cents(sum(before.lines[i]) - sum(priced.lines[i])),

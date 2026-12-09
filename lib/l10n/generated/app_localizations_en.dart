@@ -1802,4 +1802,73 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get creditPickTitle => 'Customer on account';
+
+  @override
+  String get creditSearchHint => 'Customer name or phone';
+
+  @override
+  String get creditNoLimit => 'No credit limit';
+
+  @override
+  String get creditAvailable => 'Available';
+
+  @override
+  String get creditOwes => 'Owes';
+
+  @override
+  String get creditChooseCustomer => 'Choose customer';
+
+  @override
+  String get creditCustomerLabel => 'Customer';
+
+  @override
+  String get creditNeedCustomer => 'Choose the customer first';
+
+  @override
+  String get creditOverLimit => 'More than the customer\'s available credit';
+
+  @override
+  String get creditOnAccountTo => 'On account';
+
+  @override
+  String returnsOnAccountNote(String name) {
+    return 'Sold on account to $name: a return comes off what they owe first.';
+  }
+
+  @override
+  String returnsCreditedToAccount(String amount, String name) {
+    return '$amount taken off $name\'s account';
+  }
+
+  @override
+  String get cartUnit => 'Unit';
+
+  @override
+  String get cartUnitPiece => 'Piece';
+
+  @override
+  String get topStock => 'Stock';
+
+  @override
+  String get stockAlertsTitle => 'Stock alerts';
+
+  @override
+  String get stockAlertsNone => 'Nothing low or expiring.';
+
+  @override
+  String get stockExpiry => 'Expired and expiring soon';
+
+  @override
+  String get stockLow => 'Low stock';
+
+  @override
+  String get stockExpired => 'Expired';
+
+  @override
+  String stockDaysLeft(int n) {
+    return '$n days left';
+  }
 }

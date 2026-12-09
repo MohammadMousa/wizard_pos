@@ -112,13 +112,7 @@ class HeldSalesService extends ChangeNotifier {
         // Copies: the cart list is reused for the next customer.
         items: [
           for (final i in items)
-            CartItem(
-              productId: i.productId,
-              name: i.name,
-              quantity: i.quantity,
-              imageResourceId: i.imageResourceId,
-              soldByWeight: i.soldByWeight,
-            )
+            i.copy()
         ],
         coupon: coupon,
         discountPercent: discountPercent,

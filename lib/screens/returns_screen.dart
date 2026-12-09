@@ -549,6 +549,21 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
           Expanded(child: Text(cashNote)),
         ]),
       ),
+      if (o.onAccount != null && o.onAccount!.name.isNotEmpty) ...[
+        const SizedBox(height: 8),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+              color: scheme.tertiaryContainer.withValues(alpha: 0.6),
+              borderRadius: BorderRadius.circular(10)),
+          child: Row(children: [
+            Icon(Icons.account_balance_wallet_outlined,
+                size: 20, color: scheme.primary),
+            const SizedBox(width: 8),
+            Expanded(child: Text(l10n.returnsOnAccountNote(o.onAccount!.name))),
+          ]),
+        ),
+      ],
       const SizedBox(height: 12),
       for (final l in o.lines)
         Card(
@@ -697,13 +712,34 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
       Text(l10n.returnsCreditNote(r.creditNoteNumber),
           textAlign: TextAlign.center, style: TextStyle(color: scheme.outline)),
       const SizedBox(height: 20),
-      if (r.isCash)
+      if (r.credited != null && r.credited!.amount > 0) ...[
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+              color: scheme.tertiaryContainer,
+              borderRadius: BorderRadius.circular(12)),
+          child: Text(
+              l10n.returnsCreditedToAccount(
+                  formatMoney(r.credited!.amount, cur), r.credited!.name),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: scheme.onTertiaryContainer)),
+        ),
+        const SizedBox(height: 12),
+      ],
+      if (r.credited != null && r.total - r.credited!.amount < 0.005)
+        const SizedBox.shrink()
+      else if (r.isCash)
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
               color: Colors.green.shade50,
               borderRadius: BorderRadius.circular(12)),
-          child: Text(l10n.returnsGiveCash(formatMoney(r.total, cur)),
+          child: Text(
+              l10n.returnsGiveCash(formatMoney(
+                  r.total - (r.credited?.amount ?? 0), cur)),
               textAlign: TextAlign.center,
               style: TextStyle(
                   fontSize: 22,

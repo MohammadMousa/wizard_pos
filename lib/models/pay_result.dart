@@ -1,3 +1,4 @@
+import 'credit_customer.dart';
 import 'order.dart';
 
 class PayResult {
@@ -13,6 +14,9 @@ class PayResult {
   final double? amountPaid;
   final double? remaining;
 
+  /// The customer's account after a part went on account (null otherwise).
+  final CreditCustomer? customer;
+
   /// A part was taken but the order is not complete yet.
   bool get partial => status == 'PARTIAL';
 
@@ -24,6 +28,7 @@ class PayResult {
     this.changeDue,
     this.amountPaid,
     this.remaining,
+    this.customer,
   });
 
   factory PayResult.fromJson(Map<String, dynamic> json) => PayResult(
@@ -34,5 +39,8 @@ class PayResult {
         changeDue: (json['changeDue'] as num?)?.toDouble(),
         amountPaid: (json['amountPaid'] as num?)?.toDouble(),
         remaining: (json['remaining'] as num?)?.toDouble(),
+        customer: json['customer'] is Map<String, dynamic>
+            ? CreditCustomer.fromJson(json['customer'] as Map<String, dynamic>)
+            : null,
       );
 }

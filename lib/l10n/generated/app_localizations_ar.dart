@@ -1792,4 +1792,73 @@ class AppLocalizationsAr extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get creditPickTitle => 'عميل على الحساب';
+
+  @override
+  String get creditSearchHint => 'اسم العميل أو هاتفه';
+
+  @override
+  String get creditNoLimit => 'بلا حد ائتمان';
+
+  @override
+  String get creditAvailable => 'المتاح';
+
+  @override
+  String get creditOwes => 'عليه';
+
+  @override
+  String get creditChooseCustomer => 'اختر العميل';
+
+  @override
+  String get creditCustomerLabel => 'العميل';
+
+  @override
+  String get creditNeedCustomer => 'اختر العميل أولاً';
+
+  @override
+  String get creditOverLimit => 'أكبر من الائتمان المتاح للعميل';
+
+  @override
+  String get creditOnAccountTo => 'على حساب';
+
+  @override
+  String returnsOnAccountNote(String name) {
+    return 'بيع آجل للعميل $name: يُخصم المرتجع من دينه أولاً.';
+  }
+
+  @override
+  String returnsCreditedToAccount(String amount, String name) {
+    return 'خُصم $amount من حساب $name';
+  }
+
+  @override
+  String get cartUnit => 'الوحدة';
+
+  @override
+  String get cartUnitPiece => 'قطعة';
+
+  @override
+  String get topStock => 'المخزون';
+
+  @override
+  String get stockAlertsTitle => 'تنبيهات المخزون';
+
+  @override
+  String get stockAlertsNone => 'لا شيء منخفض أو قريب الانتهاء.';
+
+  @override
+  String get stockExpiry => 'منتهي أو قريب الانتهاء';
+
+  @override
+  String get stockLow => 'مخزون منخفض';
+
+  @override
+  String get stockExpired => 'منتهي';
+
+  @override
+  String stockDaysLeft(int n) {
+    return 'متبقي $n يوم';
+  }
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/generated/app_localizations.dart';
 import '../models/cart_item.dart';
+import '../models/product_unit.dart';
 import '../models/quote.dart';
 import '../state/locale_service.dart';
 import '../state/store_config_service.dart';
@@ -22,6 +23,7 @@ class CartLineTile extends StatelessWidget {
   final ValueChanged<double> onQuantityChanged;
   final VoidCallback onRemove;
   final VoidCallback? onEditQuantity;
+  final ValueChanged<ProductUnit?>? onUnitChanged;
 
   const CartLineTile({
     super.key,
@@ -31,6 +33,7 @@ class CartLineTile extends StatelessWidget {
     required this.onQuantityChanged,
     required this.onRemove,
     this.onEditQuantity,
+    this.onUnitChanged,
   });
 
   @override
@@ -66,7 +69,7 @@ class CartLineTile extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       unitPrice != null
-                          ? '${formatMoney(unitPrice, currency)} ${item.soldByWeight ? l10n.perKg : l10n.perUnit}${storeConfigService.vatEnabled ? ' · ${storeConfigService.pricesExcludeVat ? l10n.priceExcVat : l10n.priceIncVat}' : ''}'
+                          ? '${formatMoney(unitPrice * (item.unit?.factor ?? 1), currency)} ${item.soldByWeight ? l10n.perKg : (item.unit?.displayNameIn(localeService.locale.languageCode) ?? l10n.perUnit)}${storeConfigService.vatEnabled ? ' · ${storeConfigService.pricesExcludeVat ? l10n.priceExcVat : l10n.priceIncVat}' : ''}'
                           : 'Calculating price…',
                       style: TextStyle(fontSize: 12, color: c.ink3),
                     ),
@@ -162,6 +165,35 @@ class CartLineTile extends StatelessWidget {
                   label: '+1',
                   onTap: () => onQuantityChanged(item.quantity + 1),
                   child: const Icon(Icons.add, size: 20),
+                ),
+              ],
+              if (item.units.isNotEmpty && onUnitChanged != null) ...[
+                const SizedBox(width: 8),
+                PopupMenuButton<int>(
+                  tooltip: l10n.cartUnit,
+                  onSelected: (id) => onUnitChanged!(
+                      id == 0 ? null : item.units.firstWhere((u) => u.id == id)),
+                  itemBuilder: (_) => [
+                    PopupMenuItem(value: 0, child: Text(l10n.cartUnitPiece)),
+                    for (final u in item.units)
+                      PopupMenuItem(
+                          value: u.id,
+                          child: Text(
+                              '${u.displayNameIn(localeService.locale.languageCode)} (×${formatQuantity(u.factor)})')),
+                  ],
+                  child: Container(
+                    constraints:
+                        const BoxConstraints(minWidth: 44, minHeight: 40),
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                        color: c.sheet2, borderRadius: BorderRadius.circular(12)),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Text(item.unit?.displayNameIn(localeService.locale.languageCode) ??
+                          l10n.cartUnitPiece),
+                      const Icon(Icons.arrow_drop_down, size: 18),
+                    ]),
+                  ),
                 ),
               ],
               const Spacer(),
