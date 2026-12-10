@@ -1,3 +1,5 @@
+import 'order.dart';
+
 /// One line of an order, as the returns screen needs it
 /// (GET /api/orders/{id}/returns).
 class ReturnLine {
@@ -166,5 +168,29 @@ class InvoiceHit {
         refunded: (j['refunded'] as num?)?.toDouble() ?? 0,
         issuedAt: (j['issuedAt'] ?? j['createdAt']) as String?,
         returnable: j['returnable'] as bool? ?? true,
+      );
+}
+
+/// A product exchange: the return, the new sale it pays, and what is left.
+class ExchangeResult {
+  final ReturnResult returned;
+  final WahaOrder newOrder;
+  final double creditApplied;
+  final double amountDue; // the customer still pays this on the new sale
+  final double refundDue; // the till gives back this
+
+  const ExchangeResult(
+      {required this.returned,
+      required this.newOrder,
+      required this.creditApplied,
+      required this.amountDue,
+      required this.refundDue});
+
+  factory ExchangeResult.fromJson(Map<String, dynamic> j) => ExchangeResult(
+        returned: ReturnResult.fromJson(j['return'] as Map<String, dynamic>),
+        newOrder: WahaOrder.fromJson(j['newOrder'] as Map<String, dynamic>),
+        creditApplied: (j['creditApplied'] as num?)?.toDouble() ?? 0,
+        amountDue: (j['amountDue'] as num?)?.toDouble() ?? 0,
+        refundDue: (j['refundDue'] as num?)?.toDouble() ?? 0,
       );
 }

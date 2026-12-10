@@ -448,6 +448,34 @@ class ApiClient {
     throw UnknownApiException(resp.statusCode, msg);
   }
 
+  // POST /api/orders/{id}/exchange — return items and sell new ones in one
+  // step; the credit note pays the new sale. The same [clientRef] again gives
+  // the same result (alreadySaved).
+  Future<ExchangeResult> exchangeOrder(String token, String orderId,
+      {required String reason,
+      String? note,
+      required String clientRef,
+      required List<Map<String, dynamic>> returnLines,
+      required List<Map<String, dynamic>> newItems}) async {
+    final resp = await _send(() => _http.post(
+        _uri('/api/orders/$orderId/exchange'),
+        headers: _headers(token: token),
+        body: jsonEncode({
+          'reason': reason,
+          if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+          'clientRef': clientRef,
+          'returnLines': returnLines,
+          'newItems': newItems,
+        })));
+    if (resp.statusCode == 200 || resp.statusCode == 201) {
+      return ExchangeResult.fromJson(
+          jsonDecode(resp.body) as Map<String, dynamic>);
+    }
+    final msg = _extractMessage(resp);
+    if (resp.statusCode == 401) throw UnauthorizedException(401, msg);
+    throw UnknownApiException(resp.statusCode, msg);
+  }
+
   // GET /api/pos/orders/lookup?invoice= — find the order to return by the
   // invoice number (or order id). Branch-limited; 404 means no such order.
   Future<List<InvoiceHit>> searchInvoices(String token, String number) async {

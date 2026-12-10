@@ -793,5 +793,16 @@
   "stockLow": "Low stock",
   "stockExpired": "Expired",
   "stockDaysLeft": "{n} days left",
-  "@stockDaysLeft": {"placeholders": {"n": {"type": "int"}}}
+  "@stockDaysLeft": {"placeholders": {"n": {"type": "int"}}},
+  "exchangeButton": "Exchange",
+  "exchangePickTitle": "New items for the exchange",
+  "exchangeSearchHint": "Search the product to give",
+  "exchangeNoItems": "No new items yet",
+  "exchangeConfirm": "Exchange",
+  "exchangeCreditApplied": "{amount} of credit used on the new sale",
+  "@exchangeCreditApplied": {"placeholders": {"amount": {"type": "String"}}},
+  "exchangeTakeMoney": "Take {amount} from the customer",
+  "@exchangeTakeMoney": {"placeholders": {"amount": {"type": "String"}}},
+  "exchangeTakePayment": "Take payment",
+  "exchangeEven": "Even exchange: nothing to pay or give back"
 }

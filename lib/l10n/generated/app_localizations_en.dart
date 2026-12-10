@@ -1871,4 +1871,35 @@ class AppLocalizationsEn extends AppLocalizations {
   String stockDaysLeft(int n) {
     return '$n days left';
   }
+
+  @override
+  String get exchangeButton => 'Exchange';
+
+  @override
+  String get exchangePickTitle => 'New items for the exchange';
+
+  @override
+  String get exchangeSearchHint => 'Search the product to give';
+
+  @override
+  String get exchangeNoItems => 'No new items yet';
+
+  @override
+  String get exchangeConfirm => 'Exchange';
+
+  @override
+  String exchangeCreditApplied(String amount) {
+    return '$amount of credit used on the new sale';
+  }
+
+  @override
+  String exchangeTakeMoney(String amount) {
+    return 'Take $amount from the customer';
+  }
+
+  @override
+  String get exchangeTakePayment => 'Take payment';
+
+  @override
+  String get exchangeEven => 'Even exchange: nothing to pay or give back';
 }

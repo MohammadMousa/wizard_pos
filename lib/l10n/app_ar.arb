@@ -770,5 +770,16 @@
   "stockLow": "مخزون منخفض",
   "stockExpired": "منتهي",
   "stockDaysLeft": "متبقي {n} يوم",
-  "@stockDaysLeft": {"placeholders": {"n": {"type": "int"}}}
+  "@stockDaysLeft": {"placeholders": {"n": {"type": "int"}}},
+  "exchangeButton": "استبدال",
+  "exchangePickTitle": "الأصناف الجديدة للاستبدال",
+  "exchangeSearchHint": "ابحث عن المنتج المراد تسليمه",
+  "exchangeNoItems": "لا أصناف جديدة بعد",
+  "exchangeConfirm": "استبدال",
+  "exchangeCreditApplied": "استُخدم رصيد {amount} في البيع الجديد",
+  "@exchangeCreditApplied": {"placeholders": {"amount": {"type": "String"}}},
+  "exchangeTakeMoney": "استلم {amount} من العميل",
+  "@exchangeTakeMoney": {"placeholders": {"amount": {"type": "String"}}},
+  "exchangeTakePayment": "استلام الدفع",
+  "exchangeEven": "استبدال متعادل: لا مبلغ للدفع أو الإرجاع"
 }

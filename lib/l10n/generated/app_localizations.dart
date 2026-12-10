@@ -3535,6 +3535,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{n} days left'**
   String stockDaysLeft(int n);
+
+  /// No description provided for @exchangeButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Exchange'**
+  String get exchangeButton;
+
+  /// No description provided for @exchangePickTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New items for the exchange'**
+  String get exchangePickTitle;
+
+  /// No description provided for @exchangeSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search the product to give'**
+  String get exchangeSearchHint;
+
+  /// No description provided for @exchangeNoItems.
+  ///
+  /// In en, this message translates to:
+  /// **'No new items yet'**
+  String get exchangeNoItems;
+
+  /// No description provided for @exchangeConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Exchange'**
+  String get exchangeConfirm;
+
+  /// No description provided for @exchangeCreditApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} of credit used on the new sale'**
+  String exchangeCreditApplied(String amount);
+
+  /// No description provided for @exchangeTakeMoney.
+  ///
+  /// In en, this message translates to:
+  /// **'Take {amount} from the customer'**
+  String exchangeTakeMoney(String amount);
+
+  /// No description provided for @exchangeTakePayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Take payment'**
+  String get exchangeTakePayment;
+
+  /// No description provided for @exchangeEven.
+  ///
+  /// In en, this message translates to:
+  /// **'Even exchange: nothing to pay or give back'**
+  String get exchangeEven;
 }
 
 class _AppLocalizationsDelegate

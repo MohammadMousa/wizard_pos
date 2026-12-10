@@ -54,7 +54,7 @@ established if that changes.
 flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080
 
 # Web
-flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:8080
+flutter run -d chrome --web-port=4002 --dart-define=API_BASE_URL=http://localhost:8080
 
 # Real device on the same LAN as the backend
 flutter run --dart-define=API_BASE_URL=http://<backend-lan-ip>:8080

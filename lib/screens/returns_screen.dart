@@ -16,7 +16,10 @@ import '../utils/locale_name.dart';
 import '../theme/brand.dart';
 import '../utils/money.dart';
 import '../utils/payment_label.dart';
+import '../widgets/exchange_dialog.dart';
+import '../widgets/payment_dialog.dart';
 import '../widgets/product_image.dart';
+import '../state/order_flow_controller.dart';
 
 /// A customer brings goods back: find the invoice (scan the code on the
 /// receipt, or type its number), choose what comes back and why, and the
@@ -67,6 +70,9 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
   // answer sends the same one, so the server gives back the same return.
   String _clientRef = _newRef();
   ReturnResult? _done;
+  ExchangeResult? _exchange; // set when the return was an exchange
+  double _exchangeDue = 0; // still to pay on the new sale
+  List<NewExchangeItem>? _retryItems; // an exchange that got no answer
   String? _unknown; // set when a refund attempt got no answer
 
   static String _newRef() =>
@@ -239,6 +245,9 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
   }
 
   Future<void> _refund() async {
+    // After an exchange with no answer, trying again repeats the exchange
+    // (same reference), never a plain refund.
+    if (_unknown != null && _retryItems != null) return _startExchange();
     final l10n = AppLocalizations.of(context)!;
     final o = _order!;
     final chosen = o.lines.where((l) => (_qty[l.productId] ?? 0) > 0).toList();
@@ -264,6 +273,74 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
     );
     if (go != true || !mounted) return;
     await _send(o, chosen);
+  }
+
+  /// Exchange: pick the new goods, then return and sell in one step.
+  Future<void> _startExchange() async {
+    final l10n = AppLocalizations.of(context)!;
+    final o = _order!;
+    final chosen = o.lines.where((l) => (_qty[l.productId] ?? 0) > 0).toList();
+    if (chosen.isEmpty) {
+      await _info(l10n.returnsNothingSelected);
+      return;
+    }
+    final items =
+        _retryItems ?? await showExchangeDialog(context, currency: _currency);
+    if (items == null || items.isEmpty || !mounted) return;
+    final api = context.read<ApiClient>();
+    _retryItems = items;
+    setState(() {
+      _busy = true;
+      _unknown = null;
+    });
+    try {
+      final r = await api.exchangeOrder(authService.token!, o.orderId,
+          reason: _reason,
+          note: _note.text,
+          clientRef: _clientRef,
+          returnLines: [
+            for (final l in chosen)
+              {
+                'productId': l.productId,
+                'quantity': _qty[l.productId],
+                'restock': _restock[l.productId] ?? true,
+              }
+          ],
+          newItems: [
+            for (final i in items)
+              {'productId': i.product.id, 'quantity': i.quantity}
+          ]);
+      _retryItems = null;
+      if (mounted) {
+        setState(() {
+          _exchange = r;
+          _exchangeDue = r.amountDue;
+          _done = r.returned;
+        });
+      }
+    } on ApiException catch (e) {
+      if (mounted) await _info(e.message);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _unknown = AppLocalizations.of(context)!.returnsUnknown);
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// Takes the rest of the new sale's price with the normal payment screen.
+  Future<void> _payExchange() async {
+    final ex = _exchange!;
+    final flow = context.read<OrderFlowController>();
+    flow.orderId = ex.newOrder.orderId;
+    flow.order = ex.newOrder;
+    await showPaymentDialog(context, order: ex.newOrder, keepOrder: true);
+    if (!mounted) return;
+    try {
+      final fresh = await context.read<ApiClient>().getOrder(ex.newOrder.orderId);
+      if (mounted && fresh.status == 'PAID') setState(() => _exchangeDue = 0);
+    } catch (_) {}
   }
 
   Future<void> _send(ReturnableOrder o, List<ReturnLine> chosen) async {
@@ -453,6 +530,9 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
     setState(() {
       _order = null;
       _done = null;
+      _exchange = null;
+      _exchangeDue = 0;
+      _retryItems = null;
       _unknown = null;
       _qty.clear();
       _restock.clear();
@@ -680,6 +760,12 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
         Text(l10n.returnsAbout(formatMoney(_estimate, _currency)),
             style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
         const Spacer(),
+        if (_unknown == null)
+          OutlinedButton(
+            onPressed: _busy ? null : _startExchange,
+            child: Text(l10n.exchangeButton),
+          ),
+        const SizedBox(width: 8),
         FilledButton(
           onPressed: _busy ? null : _refund,
           child: _busy
@@ -692,6 +778,53 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
                   : l10n.returnsRefundButton),
         ),
       ]),
+    ];
+  }
+
+  /// What is left after the credit paid the new sale: money to take or give.
+  List<Widget> _exchangeBlock(
+      AppLocalizations l10n, ColorScheme scheme, String? cur) {
+    final ex = _exchange!;
+    return [
+      Text(l10n.exchangeCreditApplied(formatMoney(ex.creditApplied, cur)),
+          textAlign: TextAlign.center, style: const TextStyle(fontSize: 16)),
+      const SizedBox(height: 12),
+      if (_exchangeDue > 0.004) ...[
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+              color: scheme.tertiaryContainer,
+              borderRadius: BorderRadius.circular(12)),
+          child: Text(l10n.exchangeTakeMoney(formatMoney(_exchangeDue, cur)),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                  color: scheme.onTertiaryContainer)),
+        ),
+        const SizedBox(height: 8),
+        FilledButton(
+            onPressed: _payExchange, child: Text(l10n.exchangeTakePayment)),
+      ] else if (ex.refundDue > 0.004)
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+              color: Colors.green.shade50,
+              borderRadius: BorderRadius.circular(12)),
+          child: Text(
+              ex.returned.isCash
+                  ? l10n.returnsGiveCash(formatMoney(ex.refundDue, cur))
+                  : '${formatMoney(ex.refundDue, cur)} · ${l10n.returnsPending}',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                  color: Colors.green.shade900)),
+        )
+      else
+        Text(l10n.exchangeEven,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
     ];
   }
 
@@ -712,7 +845,8 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
       Text(l10n.returnsCreditNote(r.creditNoteNumber),
           textAlign: TextAlign.center, style: TextStyle(color: scheme.outline)),
       const SizedBox(height: 20),
-      if (r.credited != null && r.credited!.amount > 0) ...[
+      if (_exchange != null) ..._exchangeBlock(l10n, scheme, cur),
+      if (_exchange == null && r.credited != null && r.credited!.amount > 0) ...[
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
@@ -729,7 +863,9 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
         ),
         const SizedBox(height: 12),
       ],
-      if (r.credited != null && r.total - r.credited!.amount < 0.005)
+      if (_exchange != null)
+        const SizedBox.shrink()
+      else if (r.credited != null && r.total - r.credited!.amount < 0.005)
         const SizedBox.shrink()
       else if (r.isCash)
         Container(

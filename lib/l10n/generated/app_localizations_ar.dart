@@ -1861,4 +1861,35 @@ class AppLocalizationsAr extends AppLocalizations {
   String stockDaysLeft(int n) {
     return 'متبقي $n يوم';
   }
+
+  @override
+  String get exchangeButton => 'استبدال';
+
+  @override
+  String get exchangePickTitle => 'الأصناف الجديدة للاستبدال';
+
+  @override
+  String get exchangeSearchHint => 'ابحث عن المنتج المراد تسليمه';
+
+  @override
+  String get exchangeNoItems => 'لا أصناف جديدة بعد';
+
+  @override
+  String get exchangeConfirm => 'استبدال';
+
+  @override
+  String exchangeCreditApplied(String amount) {
+    return 'استُخدم رصيد $amount في البيع الجديد';
+  }
+
+  @override
+  String exchangeTakeMoney(String amount) {
+    return 'استلم $amount من العميل';
+  }
+
+  @override
+  String get exchangeTakePayment => 'استلام الدفع';
+
+  @override
+  String get exchangeEven => 'استبدال متعادل: لا مبلغ للدفع أو الإرجاع';
 }

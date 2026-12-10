@@ -53,7 +53,7 @@ flutter run --dart-define=API_BASE_URL=http://localhost:8080
 flutter run --dart-define=API_BASE_URL=http://192.168.1.x:8080
 
 # Web
-flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:8080
+flutter run -d chrome --web-port=4002 --dart-define=API_BASE_URL=http://localhost:8080
 ```
 
 ## Building for an environment

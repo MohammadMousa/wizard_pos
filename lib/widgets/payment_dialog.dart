@@ -27,11 +27,15 @@ import '../utils/money.dart';
 /// Takes the money for [order] in a pop-up over the cart. The order has just
 /// been created from the cart. Closing with "Back to cart" cancels the unpaid
 /// order and puts the items back; a completed sale empties the cart.
-Future<void> showPaymentDialog(BuildContext context, {required WahaOrder order}) {
+///
+/// [keepOrder] is for a sale already made by an exchange: closing the dialog
+/// leaves the order for later instead of cancelling it.
+Future<void> showPaymentDialog(BuildContext context,
+    {required WahaOrder order, bool keepOrder = false}) {
   return showDialog<void>(
     context: context,
     barrierDismissible: false,
-    builder: (_) => _PaymentDialog(order: order),
+    builder: (_) => _PaymentDialog(order: order, keepOrder: keepOrder),
   );
 }
 
@@ -39,7 +43,8 @@ enum _Phase { input, paying, waiting, unknown, paid }
 
 class _PaymentDialog extends StatefulWidget {
   final WahaOrder order;
-  const _PaymentDialog({required this.order});
+  final bool keepOrder;
+  const _PaymentDialog({required this.order, this.keepOrder = false});
 
   @override
   State<_PaymentDialog> createState() => _PaymentDialogState();
@@ -511,6 +516,10 @@ class _PaymentDialogState extends State<_PaymentDialog> {
   Future<void> _backToCart() async {
     final l10n = AppLocalizations.of(context)!;
     final nav = Navigator.of(context);
+    if (widget.keepOrder) {
+      nav.pop();
+      return;
+    }
     try {
       await _flow.reopenCart();
       if (mounted) nav.pop();
