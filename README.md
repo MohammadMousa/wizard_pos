@@ -1,163 +1,139 @@
-# Waha Client
+# Wizard POS
 
-Customer app for Waha, a multi-store retail system. It runs on the customer's own
-phone, tablet or browser and consumes the [Waha backend](https://github.com/MohammadMousa/waha) REST API.
+The cashier till for Wizard, a multi-store retail system. It is a Flutter app
+for web, Android and Linux, in English and Arabic (right to left), and works
+against the [Wizard backend](https://github.com/MohammadMousa/wizard).
 
-The Waha apps are separate projects:
+[![Watch the Wizard POS demo](https://img.youtube.com/vi/MHzkpqlXWlg/maxresdefault.jpg)](https://youtu.be/MHzkpqlXWlg)
+
+*Watch the demo.*
 
 | Project | What it is |
 |---|---|
-| **wizard_pos** (this repo) | Customer app: **normal** (online ordering) and **shopping** (in-store self-service) modes |
-| **waha_admin** | Dashboard / admin app |
-| **waha_platform** | Kiosk app (self-service terminals) |
+| [wizard](https://github.com/MohammadMousa/wizard) | Backend and REST API |
+| **wizard_pos** (this repo) | Cashier till |
+| [wizard_admin](https://github.com/MohammadMousa/wizard_admin) | Admin portal |
+| [wizard_client](https://github.com/MohammadMousa/wizard_client) | Customer app |
 
 ---
 
 ## Screenshots
 
-One sale on the cashier till, from the cart to the finished payment.
+These were captured before sales on account, selling by unit, stock warnings
+and exchanges were added, so some screens now have more on them.
 
-![Sale screen in Arabic, with categories, products and the current sale](docs/screenshots/pos/sale-arabic.png)
+![Sale screen with product photos, categories and a cart with offers applied](docs/screenshots/pos/01-sale.png)
 
-*The sale screen in Arabic, laid out right to left: categories, products and the current sale.*
+*Selling: scan, search or tap products; offers apply by themselves.*
 
-![Payment window with payment methods, number pad and the amount due](docs/screenshots/pos/payment.png)
+![Payment window with a cash amount, quick amounts and the change due](docs/screenshots/pos/02-cash-payment.png)
 
-*Taking payment: choose a method, enter the amount and complete the sale.*
+*Taking cash, with the change worked out.*
 
-![Finished sale with buttons for the receipt, the invoice and a new sale](docs/screenshots/pos/sale-complete.png)
+![Today's orders with the chosen order's items, totals and print buttons](docs/screenshots/pos/03-todays-orders.png)
 
-*Sale complete: print or download the receipt or invoice, then start the next sale.*
+*Today's orders, with reprint and return.*
+
+![Open shift showing the expected drawer cash, cash movements and sales](docs/screenshots/pos/04-shift.png)
+
+*The shift: drawer, cash in and out, and sales.*
+
+![Customer return with today's receipts and the items chosen for refund](docs/screenshots/pos/05-return.png)
+
+*Returning items from a receipt.*
 
 ---
 
-## Stack
+## What it does
 
-- **Flutter / Dart** — Android, iOS, Web
-- **Provider** — state management
-- `flutter_localizations` + ARB — full Arabic / English localisation, RTL-aware
-- `shared_preferences` — token, store and mode persistence across restarts
-- `webview_flutter` — HTML landing pages
-- `mobile_scanner` — camera barcode / QR scanning
+**Selling**
+- Barcode scanning with a USB or Bluetooth scanner or the camera, plus search and categories
+- Products sold by weight, or by unit such as cartons and boxes
+- Offers, coupons and cashier discounts within the company limit
+- Hold a sale and resume it later
+- Optional customer on a sale, with their purchase history
+
+**Payment**
+- The payment methods enabled for the branch, including cash and card
+- Split one sale across several payments
+- Sell all or part of a sale on a customer's account
+- Receipts and invoices to print or download
+
+**After the sale**
+- Today's orders for this till or the whole branch
+- Returns, refunds and exchanges
+- Shifts: opening cash, cash in and out, and the difference at closing
+- Low-stock and expiry warnings
+
+**Offline (Android and Linux)**
+- When the company turns offline mode on, cash sales continue without a
+  connection and are sent when it returns
+- The web till needs a connection
+
+**Setup**
+- A terminal is activated with a one-time code or QR scan, if the company
+  uses codes; otherwise by signing in
+- Cashiers sign in with a username and PIN
+- Arabic and English, light and dark themes, and the Saudi Riyal symbol
+
+---
 
 ## Running locally
 
+Start the backend first, then:
+
 ```bash
-# Android emulator
-flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080
-
-# iOS simulator or desktop
-flutter run --dart-define=API_BASE_URL=http://localhost:8080
-
-# Physical device on LAN
-flutter run --dart-define=API_BASE_URL=http://192.168.1.x:8080
+flutter pub get
 
 # Web
-flutter run -d chrome --web-port=4002 --dart-define=API_BASE_URL=http://localhost:8080
+flutter run -d chrome --web-port=4002 --dart-define=API_BASE_URL=http://localhost:8081
+
+# Linux
+flutter run -d linux --dart-define=API_BASE_URL=http://localhost:8081
+
+# Android emulator
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8081
 ```
 
-## Building for an environment
+## Server address
 
-The server address is not in the code — it is baked in at build time from a
-per-environment settings file in `config/` (git-ignored; only the
+The app uses the first of these that is set:
+
+1. **Custom Connection**, switched on in Settings → Server Connection
+2. Web only: `config.json` served next to the app, so the server can be changed
+   without rebuilding
+3. `API_BASE_URL` given at build or run time
+4. A local default on port 8081
+
+## Release build (Android)
+
+Settings for each environment live in `config/` (git-ignored; only the
 `*.example.json` templates are committed).
 
 ```bash
 cp config/prod.example.json config/prod.json   # then fill in the real values
-scripts/build_release.sh prod                  # bumps version, builds the APK
-flutter run --dart-define-from-file=config/dev.json   # same file works for runs
-```
-
-`API_BASE_URL` is the app's default server. On the device, Settings → Server
-Connection → **Custom Connection** overrides it (ON) and returning to it (OFF)
-never loses the saved custom fields. A plain `flutter run` with no settings
-file falls back to the emulator/localhost address, never to production.
-
----
-
-## Modes
-
-The app has two operating modes.
-
-| Mode | Who uses it | Behaviour |
-|------|-------------|-----------|
-| **Normal** | Customer ordering online | Works like any ordering app: browse, search, product detail, cart, then a **checkout screen** (delivery or pickup, address, shipping), pay, e-invoice |
-| **Shopping** | Customer already inside the store | Self-service, like a kiosk: scan items, the **cart is the working screen**, coupons are entered in the cart, and **"Buy & Pay" creates the order right there** — no checkout screen, no addresses, no shipping. Navigation is restricted to the shopping flow |
-
-Shopping mode can also run on device accounts.
-Coupons are entered in the cart screen in both modes.
-
-### Sessions
-
-- **Normal mode:** there is no guest account. With no auth token the app is an *anonymous* session: the customer can browse and add to a local cart (in memory — lost if the app closes). A server-side cart is not built yet (planned). Tapping checkout while anonymous redirects to login.
-- **Shopping mode:** the app logs in automatically with a stored token (from a previous guest session or a regular account). With no token, or an invalid one, a new guest session is created in the background.
-- **Store:** the app never opens without a store in the session. A regular user account has no store (unlike a device account), so after login the app assigns the saved default store; if there is none it opens the store picker. Only then does the customer reach the landing page.
-
-### Flow
-
-- **Normal:** Landing → Login → Store → Browse → Product detail → Cart → Checkout → Pay → E-invoice
-- **Shopping:** Landing → (first scan) Cart → Buy & Pay → Pay → E-invoice
-
----
-
-## Key features
-
-### Catalog & shopping
-- **Browse / Search / Categories** — product grid, category filter, full-text search
-- **Product detail sheet** — gallery, description, tags, add to cart
-- **Cart** — quantity stepper per product, live server-computed quote, unit prices labelled *inc VAT* / *exc VAT* from the organization's setting
-- **Coupons** — entered in the cart (type the code or scan it with the camera); the server validates it on every quote, and the discount shows in the totals and on the invoice
-- **Barcode scan** — camera scan or hardware scanner (keyboard wedge). In shopping mode the first scan switches to the cart
-
-### Payment & invoice
-- **Simulated**, **QR**, **redirect** (Stripe / MyFatoorah) and **terminal** payment, depending on the store's payment methods
-- **Invoice screen** — live payment status, discount and coupon rows, PDF download
-
-### Landing pages
-- HTML pages from the store's resources rendered in a WebView; language toggled without reload
-- Banner links (`/screen?name=browse_screen&tag=TAG`) navigate inside the app, also in shopping mode
-
----
-
-## Project structure
-
-```
-lib/
-├── config/       API base URL and app settings (dart-define overrides)
-├── l10n/         app_en.arb, app_ar.arb, generated/ (flutter gen-l10n output — do not edit)
-├── models/       cart item, order, quote (with coupon), product, store, payment method …
-├── router/       app_router.dart — named routes and the shopping-mode route guard
-├── screens/      landing, browse, categories, search, product detail, scan, camera scan,
-│                 cart, checkout, pay, invoice, success, orders, login, register,
-│                 store picker, sessions, settings, server connection
-├── services/     api_client.dart (all HTTP calls), api_exceptions, local_prefs,
-│                 hardware_scanner_service, scan_sound_service, landing_cache …
-├── state/        auth_service, browsing_mode_service, order_flow_controller (cart, quote,
-│                 coupon, order), store_config_service, locale_service, permission_service …
-├── utils/        money formatting, scan actions, locale helpers
-└── widgets/      cart line tile, product image, quantity stepper, bottom nav,
-                  hardware scan listener, profile sheet …
+scripts/build_release.sh prod                  # bumps the version, builds the APK
 ```
 
 ---
 
-## Localization
-
-ARB files live in `lib/l10n/`. After editing, regenerate:
+## Development
 
 ```bash
-flutter gen-l10n
+flutter analyze
+flutter test
+flutter gen-l10n   # after editing lib/l10n/*.arb
 ```
 
-Generated files go to `lib/l10n/generated/` — do not edit by hand. The active locale is managed by `LocaleService` and can be toggled at runtime (the cart shows a language button in the app bar).
+| Folder | Holds |
+|---|---|
+| `lib/screens`, `lib/widgets` | Screens and their parts |
+| `lib/state` | Sign-in, cart, shift and other app state |
+| `lib/services` | Server calls, scanner, sounds, saved preferences |
+| `lib/data` | Local database, offline sales and catalogue copy |
+| `lib/l10n` | English and Arabic text |
 
----
+**Stack:** Flutter, Provider, Drift (local database), `mobile_scanner`.
 
-## Product images
-
-`ProductImage` widget handles all product, category, and store avatar display:
-- Shows a two-ring loading spinner while the image loads
-- Falls back to a tinted placeholder on error or when `imageResourceId` is null
-- URL is `{API_BASE_URL}/api/resources/{imageResourceId}` — served directly from the backend
-
-Gallery images in the product detail sheet are loaded as a horizontal strip via the same widget.
+A **demo card reader** switch in Settings approves card payments without a
+reader, for demonstrations only. Never turn it on in a real shop.
