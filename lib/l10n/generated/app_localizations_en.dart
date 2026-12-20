@@ -1902,4 +1902,42 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get exchangeEven => 'Even exchange: nothing to pay or give back';
+
+  @override
+  String subEnds(String date) {
+    return 'The subscription ends on $date. Ask your manager to renew it.';
+  }
+
+  @override
+  String subTrialEnds(String date) {
+    return 'The free trial ends on $date. Ask your manager to subscribe.';
+  }
+
+  @override
+  String subGrace(String ended, String until) {
+    return 'The subscription ended on $ended. Renew it by $until.';
+  }
+
+  @override
+  String get subRestricted =>
+      'The subscription has ended. You can keep selling, but new tills and branches cannot be added.';
+
+  @override
+  String get subSuspended =>
+      'The subscription is suspended: new sales are stopped. Returns and closing the shift still work. Contact your manager.';
+
+  @override
+  String get subRestrictedRefusal =>
+      'The subscription has ended, so this cannot be added. Ask your manager to renew it.';
+
+  @override
+  String get subLimitReached =>
+      'The plan allows no more tills. Ask your manager to upgrade the plan or remove a till.';
+
+  @override
+  String get subFeatureMissing =>
+      'The company\'s plan does not include this. Ask your manager about upgrading.';
+
+  @override
+  String get subCheckAgain => 'Check again';
 }

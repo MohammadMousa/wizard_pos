@@ -13,6 +13,8 @@ import '../models/quote.dart';
 import '../router/app_router.dart';
 import 'camera_scan_screen.dart';
 import '../data/offline_catalog.dart';
+import '../state/subscription_service.dart';
+import '../widgets/subscription_banner.dart';
 import '../services/api_client.dart';
 import '../services/api_exceptions.dart';
 import '../state/auth_service.dart';
@@ -52,6 +54,7 @@ class _CartScreenState extends State<CartScreen> {
   final Map<int, GlobalKey> _itemKeys = {};
   final Set<int> _flashingIds = {};
   Timer? _flashTimer;
+  Timer? _subscriptionTimer;
   late final OrderFlowController _flow;
   final FocusNode _searchFocus = FocusNode();
   StockAlerts? _stockAlerts;
@@ -62,13 +65,27 @@ class _CartScreenState extends State<CartScreen> {
     _flow = context.read<OrderFlowController>();
     _flow.addListener(_onFlowChanged);
     HardwareKeyboard.instance.addHandler(_onKey);
+    subscriptionService.addListener(_onSubscriptionChanged);
+    // A till stays signed in for days: ask again now and then.
+    _subscriptionTimer = Timer.periodic(
+        const Duration(minutes: 5), (_) => _refreshSubscription());
     // Is a shift open on this terminal? (Only asked of cashiers who may work
     // the drawer.) Quietly ignored if the server cannot be reached.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) shiftService.refresh(context.read<ApiClient>());
       _loadStockAlerts();
       offlineCatalog.syncNow();
+      _refreshSubscription();
     });
+  }
+
+  void _onSubscriptionChanged() {
+    if (mounted) setState(() {});
+  }
+
+  void _refreshSubscription() {
+    if (!mounted) return;
+    context.read<ApiClient>().refreshSubscription(authService.token);
   }
 
   void _onFlowChanged() {
@@ -153,6 +170,8 @@ class _CartScreenState extends State<CartScreen> {
     _scrollController.dispose();
     _flashTimer?.cancel();
     HardwareKeyboard.instance.removeHandler(_onKey);
+    subscriptionService.removeListener(_onSubscriptionChanged);
+    _subscriptionTimer?.cancel();
     _searchFocus.dispose();
     super.dispose();
   }
@@ -187,6 +206,7 @@ class _CartScreenState extends State<CartScreen> {
   }
 
   bool _canCheckout(OrderFlowController flow) {
+    if (subscriptionService.suspended) return false;
     final quote = flow.quote;
     return flow.cart.isNotEmpty &&
         !flow.busy &&
@@ -805,7 +825,9 @@ class _CartScreenState extends State<CartScreen> {
               );
             },
           );
-          final Widget errorBanner = flow.lastError != null
+          // The subscription banner already says a sale was refused for that.
+          final Widget errorBanner = flow.lastError != null &&
+                  flow.lastError != l10n.subSuspended
               ? Container(
                   width: double.infinity,
                   color: colors.badBg,
@@ -927,6 +949,7 @@ class _CartScreenState extends State<CartScreen> {
             behavior: HitTestBehavior.translucent,
             child: Column(
               children: [
+                SubscriptionBanner(onCheckAgain: _refreshSubscription),
                 shiftBanner,
                 offlineBanner,
                 errorBanner,

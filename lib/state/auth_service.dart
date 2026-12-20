@@ -11,6 +11,7 @@ import '../services/local_prefs.dart';
 import 'locale_service.dart';
 import 'permission_service.dart';
 import 'store_config_service.dart';
+import 'subscription_service.dart';
 
 /// The cashier's identity. The terminal (this device) is configured once in
 /// LocalPrefs; a cashier signs in on it with a username and PIN and gets an
@@ -93,6 +94,7 @@ class AuthService extends ChangeNotifier {
 
     // Cache resolved permissions (UX only — the backend enforces them).
     permissionService.update(session.permissions);
+    subscriptionService.apply(session.subscription);
   }
 
   /// Signs a cashier in on this terminal. Throws [StateError] if the device
@@ -161,6 +163,7 @@ class AuthService extends ChangeNotifier {
     _clearSessionMemory();
     await LocalPrefs.clearAuthToken();
     await LocalPrefs.clearTerminal();
+    subscriptionService.apply(null);
     await storeConfigService.resetForServerChange();
     notifyListeners();
   }
@@ -198,6 +201,7 @@ class AuthService extends ChangeNotifier {
   /// No server call — the caller does any best-effort sign-out first.
   Future<void> resetForServerChange() async {
     _clearSessionMemory();
+    subscriptionService.apply(null);
     await LocalPrefs.clearAuthToken();
     notifyListeners();
   }

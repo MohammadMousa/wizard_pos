@@ -107,6 +107,14 @@ String formatMmSs(int totalSeconds) {
   return '$m:$r';
 }
 
+/// Refused because of the company's subscription or plan. [code] is
+/// SUBSCRIPTION_SUSPENDED, SUBSCRIPTION_RESTRICTED, PLAN_LIMIT_REACHED or
+/// FEATURE_NOT_IN_PLAN; [message] is already in the till's language.
+class SubscriptionRefusedException extends ApiException {
+  final String code;
+  const SubscriptionRefusedException(super.statusCode, super.message, this.code);
+}
+
 /// 409 on register — username already taken.
 class UsernameTakenException extends ApiException {
   const UsernameTakenException(super.statusCode, super.message);

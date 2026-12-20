@@ -1,3 +1,5 @@
+import 'subscription_notice.dart';
+
 /// What the backend returns for a cashier session (POST /api/pos/auth/login
 /// and GET /api/pos/auth/me).
 class AuthSession {
@@ -23,6 +25,8 @@ class AuthSession {
   final Object? vatEnabled; // bool from the server; null on an older one
   final int? maxDiscountPercent; // the company's cashier discount limit
 
+  final SubscriptionNotice? subscription;
+
   const AuthSession({
     this.token,
     this.employeeId,
@@ -45,6 +49,7 @@ class AuthSession {
     this.companyNameAr,
     this.vatEnabled,
     this.maxDiscountPercent,
+    this.subscription,
   });
 
   /// [usernameOverride] fills in `username` when the response has none (the
@@ -85,6 +90,7 @@ class AuthSession {
       companyNameAr: json['companyNameAr'] as String?,
       vatEnabled: json['vatEnabled'],
       maxDiscountPercent: intOf('maxManualDiscountPercent'),
+      subscription: SubscriptionNotice.fromJson(json['subscription']),
     );
   }
 }

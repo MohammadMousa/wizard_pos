@@ -804,5 +804,17 @@
   "exchangeTakeMoney": "Take {amount} from the customer",
   "@exchangeTakeMoney": {"placeholders": {"amount": {"type": "String"}}},
   "exchangeTakePayment": "Take payment",
-  "exchangeEven": "Even exchange: nothing to pay or give back"
+  "exchangeEven": "Even exchange: nothing to pay or give back",
+  "subEnds": "The subscription ends on {date}. Ask your manager to renew it.",
+  "subTrialEnds": "The free trial ends on {date}. Ask your manager to subscribe.",
+  "subGrace": "The subscription ended on {ended}. Renew it by {until}.",
+  "subRestricted": "The subscription has ended. You can keep selling, but new tills and branches cannot be added.",
+  "subSuspended": "The subscription is suspended: new sales are stopped. Returns and closing the shift still work. Contact your manager.",
+  "subRestrictedRefusal": "The subscription has ended, so this cannot be added. Ask your manager to renew it.",
+  "subLimitReached": "The plan allows no more tills. Ask your manager to upgrade the plan or remove a till.",
+  "subFeatureMissing": "The company's plan does not include this. Ask your manager about upgrading.",
+  "subCheckAgain": "Check again",
+  "@subEnds": {"placeholders": {"date": {"type": "String"}}},
+  "@subTrialEnds": {"placeholders": {"date": {"type": "String"}}},
+  "@subGrace": {"placeholders": {"ended": {"type": "String"}, "until": {"type": "String"}}}
 }

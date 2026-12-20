@@ -3589,6 +3589,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Even exchange: nothing to pay or give back'**
   String get exchangeEven;
+
+  /// No description provided for @subEnds.
+  ///
+  /// In en, this message translates to:
+  /// **'The subscription ends on {date}. Ask your manager to renew it.'**
+  String subEnds(String date);
+
+  /// No description provided for @subTrialEnds.
+  ///
+  /// In en, this message translates to:
+  /// **'The free trial ends on {date}. Ask your manager to subscribe.'**
+  String subTrialEnds(String date);
+
+  /// No description provided for @subGrace.
+  ///
+  /// In en, this message translates to:
+  /// **'The subscription ended on {ended}. Renew it by {until}.'**
+  String subGrace(String ended, String until);
+
+  /// No description provided for @subRestricted.
+  ///
+  /// In en, this message translates to:
+  /// **'The subscription has ended. You can keep selling, but new tills and branches cannot be added.'**
+  String get subRestricted;
+
+  /// No description provided for @subSuspended.
+  ///
+  /// In en, this message translates to:
+  /// **'The subscription is suspended: new sales are stopped. Returns and closing the shift still work. Contact your manager.'**
+  String get subSuspended;
+
+  /// No description provided for @subRestrictedRefusal.
+  ///
+  /// In en, this message translates to:
+  /// **'The subscription has ended, so this cannot be added. Ask your manager to renew it.'**
+  String get subRestrictedRefusal;
+
+  /// No description provided for @subLimitReached.
+  ///
+  /// In en, this message translates to:
+  /// **'The plan allows no more tills. Ask your manager to upgrade the plan or remove a till.'**
+  String get subLimitReached;
+
+  /// No description provided for @subFeatureMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'The company\'s plan does not include this. Ask your manager about upgrading.'**
+  String get subFeatureMissing;
+
+  /// No description provided for @subCheckAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Check again'**
+  String get subCheckAgain;
 }
 
 class _AppLocalizationsDelegate

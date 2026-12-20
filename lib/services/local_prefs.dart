@@ -258,6 +258,12 @@ class LocalPrefs {
   /// The customer auth session token — persisted so a login survives an
   /// app restart. Cleared on logout, not just overwritten, since `remove`
   /// and `setString(null)` aren't the same thing in SharedPreferences.
+  static String? get subscriptionNotice =>
+      _p.getString('wizard.subscription');
+  static Future<void> setSubscriptionNotice(String? value) => value == null
+      ? _p.remove('wizard.subscription')
+      : _p.setString('wizard.subscription', value);
+
   static String? get authToken => _p.getString(_kAuthToken);
   static Future<void> setAuthToken(String value) =>
       _p.setString(_kAuthToken, value);

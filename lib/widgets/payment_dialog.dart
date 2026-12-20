@@ -21,6 +21,7 @@ import '../state/order_flow_controller.dart';
 import '../state/store_config_service.dart';
 import '../utils/cash.dart';
 import 'credit_customer_picker.dart';
+import '../state/subscription_service.dart';
 import '../utils/locale_name.dart';
 import '../utils/money.dart';
 
@@ -134,7 +135,8 @@ class _PaymentDialogState extends State<_PaymentDialog> {
       // are not offered at the till.)
       const offered = {'CASH', 'QR_LINK', 'TERMINAL', 'PAYMENT_URL'};
       // On account only for a cashier allowed to sell on credit.
-      final canCredit = permissionService.can('SELL_ON_CREDIT');
+      final canCredit = permissionService.can('SELL_ON_CREDIT') &&
+          subscriptionService.allows('CUSTOMER_CREDIT');
       _methods = all
           .where((m) =>
               offered.contains(m.provider) ||

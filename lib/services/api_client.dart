@@ -25,6 +25,9 @@ import 'api_exceptions.dart';
 import 'app_info.dart';
 import 'local_prefs.dart';
 import '../state/store_config_service.dart';
+import '../state/subscription_service.dart';
+import '../state/locale_service.dart';
+import '../l10n/generated/app_localizations.dart';
 
 class ApiClient {
   final http.Client _http;
@@ -125,6 +128,57 @@ class ApiClient {
     }
   }
 
+  static const _refusalCodes = {
+    'SUBSCRIPTION_SUSPENDED',
+    'SUBSCRIPTION_RESTRICTED',
+    'PLAN_LIMIT_REACHED',
+    'FEATURE_NOT_IN_PLAN',
+  };
+
+  SubscriptionRefusedException _refusal(int status, String code) {
+    final l10n = lookupAppLocalizations(localeService.locale);
+    return SubscriptionRefusedException(
+        status,
+        switch (code) {
+          'SUBSCRIPTION_SUSPENDED' => l10n.subSuspended,
+          'SUBSCRIPTION_RESTRICTED' => l10n.subRestrictedRefusal,
+          'PLAN_LIMIT_REACHED' => l10n.subLimitReached,
+          _ => l10n.subFeatureMissing,
+        },
+        code);
+  }
+
+  /// A subscription or plan refusal reads the same on every call.
+  void _checkRefused(http.Response resp) {
+    if (resp.statusCode != 403 && resp.statusCode != 409) return;
+    final code = _errorCode(resp);
+    if (code == null || !_refusalCodes.contains(code)) return;
+    if (code == 'SUBSCRIPTION_SUSPENDED' && _baseUrl == null) {
+      subscriptionService.markSuspended();
+    }
+    throw _refusal(resp.statusCode, code);
+  }
+
+  /// No new sale while the company is suspended. Asks the server first, so a
+  /// lifted suspension is picked up at once; without a connection the last
+  /// answer stands.
+  Future<void> _guardNewSale(String? token) async {
+    if (!subscriptionService.suspended) return;
+    await refreshSubscription(token);
+    if (subscriptionService.suspended) {
+      throw _refusal(403, 'SUBSCRIPTION_SUSPENDED');
+    }
+  }
+
+  /// Quiet when it fails: the saved state stays.
+  Future<void> refreshSubscription(String? token) async {
+    if (token == null) return;
+    try {
+      final session = await posMe(token);
+      subscriptionService.apply(session.subscription);
+    } catch (_) {}
+  }
+
   /// Every non-2xx body is {"message": "..."}. Pulls that out, falling back
   /// to a generic string if the body doesn't parse.
   String _extractMessage(http.Response resp) {
@@ -206,6 +260,7 @@ class ApiClient {
       }
     }
     _checkRevoked(resp);
+    _checkRefused(resp);
     return resp;
   }
 
@@ -213,6 +268,7 @@ class ApiClient {
       Future<http.Response> Function() request) async {
     final resp = await request().timeout(const Duration(seconds: 8));
     _checkRevoked(resp);
+    _checkRefused(resp);
     return resp;
   }
 
@@ -457,6 +513,7 @@ class ApiClient {
       required String clientRef,
       required List<Map<String, dynamic>> returnLines,
       required List<Map<String, dynamic>> newItems}) async {
+    await _guardNewSale(token);
     final resp = await _send(() => _http.post(
         _uri('/api/orders/$orderId/exchange'),
         headers: _headers(token: token),
@@ -910,8 +967,9 @@ class ApiClient {
     String? token,
     String? couponCode,
     double? discountPercent,
-  }) =>
-      _orLocal(
+  }) async {
+    await _guardNewSale(token);
+    return _orLocal(
           () => _createOrder(orderId, items,
               storeId: storeId,
               username: username,
@@ -920,6 +978,7 @@ class ApiClient {
               discountPercent: discountPercent),
           (c) => offlineCatalog.orders.createOrder(orderId, items,
               username: username, discountPercent: discountPercent));
+  }
 
   Future<WahaOrder> _createOrder(
     String orderId,

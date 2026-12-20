@@ -1892,4 +1892,42 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get exchangeEven => 'استبدال متعادل: لا مبلغ للدفع أو الإرجاع';
+
+  @override
+  String subEnds(String date) {
+    return 'ينتهي الاشتراك في $date. اطلب من مديرك تجديده.';
+  }
+
+  @override
+  String subTrialEnds(String date) {
+    return 'تنتهي الفترة التجريبية في $date. اطلب من مديرك الاشتراك.';
+  }
+
+  @override
+  String subGrace(String ended, String until) {
+    return 'انتهى الاشتراك في $ended. يجب تجديده قبل $until.';
+  }
+
+  @override
+  String get subRestricted =>
+      'انتهى الاشتراك. يمكنك مواصلة البيع، لكن لا يمكن إضافة نقاط بيع أو فروع جديدة.';
+
+  @override
+  String get subSuspended =>
+      'الاشتراك موقوف: المبيعات الجديدة متوقفة. المرتجعات وإغلاق الوردية تعمل. تواصل مع مديرك.';
+
+  @override
+  String get subRestrictedRefusal =>
+      'انتهى الاشتراك، لذلك لا يمكن الإضافة. اطلب من مديرك تجديده.';
+
+  @override
+  String get subLimitReached =>
+      'الباقة لا تسمح بنقاط بيع إضافية. اطلب من مديرك ترقية الباقة أو إزالة نقطة بيع.';
+
+  @override
+  String get subFeatureMissing =>
+      'باقة الشركة لا تشمل هذه الميزة. اسأل مديرك عن الترقية.';
+
+  @override
+  String get subCheckAgain => 'تحقق مجددًا';
 }

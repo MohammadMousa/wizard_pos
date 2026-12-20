@@ -23,6 +23,7 @@ import 'state/locale_service.dart';
 import 'state/order_flow_controller.dart';
 import 'state/permission_service.dart';
 import 'state/shift_service.dart';
+import 'state/subscription_service.dart';
 import 'state/startup_connection.dart';
 import 'widgets/connection_gate_overlay.dart';
 import 'state/store_config_service.dart';
@@ -54,6 +55,7 @@ void main() {
     await LocalPrefs.init();
     themeService.load();
     heldSalesService.load();
+    subscriptionService.load();
     offlineCatalog.refreshReady();
     await AppInfo.init();
     await AppConfig.initConnection();
