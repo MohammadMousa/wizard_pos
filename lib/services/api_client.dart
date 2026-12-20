@@ -567,8 +567,9 @@ class ApiClient {
   }
 
   // GET /api/stores
-  Future<List<Store>> getStores() async {
-    final resp = await _send(() => _http.get(_uri('/api/stores')));
+  Future<List<Store>> getStores({String? token}) async {
+    final resp = await _send(() =>
+        _http.get(_uri('/api/stores'), headers: _headers(token: token)));
     if (resp.statusCode == 200) {
       final list = jsonDecode(resp.body) as List<dynamic>;
       return list

@@ -131,7 +131,11 @@ class _ProductCatalogState extends State<ProductCatalog> {
 
   Future<void> _loadPage(int gen) async {
     final storeId = _storeId;
-    if (storeId == null) return;
+    if (storeId == null) {
+      // Nothing was asked, so this is not an empty store.
+      setState(() => _failed = true);
+      return;
+    }
     setState(() => _loading = true);
     final api = context.read<ApiClient>();
     final token = authService.isLoggedIn ? authService.token : null;

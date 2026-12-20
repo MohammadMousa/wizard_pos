@@ -67,8 +67,12 @@ class AuthService extends ChangeNotifier {
     sessionStoreId = session.storeId;
     if (session.organizationId != null) organizationId = session.organizationId;
 
-    // The terminal's branch is the store this device sells in.
-    if (storeConfigService.storeId == null && session.storeId != null) {
+    // The terminal's branch is the store this device sells in. It is saved, so
+    // a restart still knows it when the server is slow to confirm the session.
+    if (session.terminalId != null && session.storeId != null) {
+      storeConfigService.setStoreId(session.storeId!);
+      LocalPrefs.setStoreId(session.storeId!);
+    } else if (storeConfigService.storeId == null && session.storeId != null) {
       storeConfigService.setStoreId(session.storeId!, persist: false);
     }
 
@@ -267,13 +271,17 @@ class AuthService extends ChangeNotifier {
     if (storeConfigService.storeCurrency != null) return;
     try {
       final preferredId = storeConfigService.storeId ?? sessionStoreId;
-      List<Store> stores = await api.getStores();
+      List<Store> stores = await api.getStores(token: token);
 
       Store? preferred = preferredId != null
           ? stores.where((s) => s.id == preferredId).firstOrNull
           : null;
 
-      final Store? s = preferred ?? (stores.isNotEmpty ? stores.first : null);
+      // An activated terminal never guesses another branch.
+      final Store? s = preferred ??
+          (stores.isNotEmpty && LocalPrefs.terminalToken == null
+              ? stores.first
+              : null);
       if (s != null) {
         storeConfigService.applySessionStore(s.id,
             displayName: s.displayName?.cast<String, dynamic>(),
