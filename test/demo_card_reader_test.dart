@@ -82,7 +82,7 @@ class _CardApi extends FakeApi {
           status: confirmed.contains(id) ? 'CONFIRMED' : 'PENDING');
 
   @override
-  Future<WahaOrder> getOrder(String orderId) async =>
+  Future<WahaOrder> getOrder(String orderId, {String? token}) async =>
       WahaOrder.fromJson(orderJson(orderStatus));
 }
 

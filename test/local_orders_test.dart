@@ -66,6 +66,18 @@ void main() {
     expect(() => svc.cancel('o1'), throwsA(anything));
   });
 
+  test('an unpaid sale can be handed to the server, one with cash taken cannot',
+      () async {
+    await svc.createOrder('a1', [item(2)], username: 'sam');
+    final sale = await svc.forServer('a1');
+    expect(sale!.items.single.productId, 1);
+    expect(sale.items.single.quantity, 2);
+    expect(sale.username, 'sam');
+    await svc.createOrder('a2', [item(1)]);
+    await svc.payCash('a2', amount: 5, tendered: 5);
+    expect(await svc.forServer('a2') == null, true);
+  });
+
   test('push marks accepted sales SYNCED and refused ones DEAD', () async {
     await svc.createOrder('o1', [item(1)]);
     await svc.payCash('o1');

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -8,6 +10,9 @@ import '../services/api_client.dart';
 import '../services/api_exceptions.dart';
 import '../services/local_prefs.dart';
 import '../state/auth_service.dart';
+import '../state/brand_service.dart';
+import '../state/locale_service.dart';
+import '../widgets/company_mark.dart';
 
 /// Cashier sign-in: a username and a PIN.
 ///
@@ -40,10 +45,26 @@ class _LoginScreenState extends State<LoginScreen> {
   String? _serverCompanyName;
 
   bool get _activated => LocalPrefs.terminalToken != null;
+  Timer? _brandDebounce;
+
+  void _onBrand() {
+    if (mounted) setState(() {});
+  }
+
+  /// As the company code is typed, the sign-in takes on that company's name,
+  /// logo and look.
+  void _onCompanyTyped(String code) {
+    _brandDebounce?.cancel();
+    _brandDebounce = Timer(const Duration(milliseconds: 500), () {
+      if (!mounted || code.trim().isEmpty) return;
+      brandService.refresh(context.read<ApiClient>(), code: code);
+    });
+  }
 
   @override
   void initState() {
     super.initState();
+    brandService.addListener(_onBrand);
     if (!_activated) {
       final cached = LocalPrefs.deploymentMode;
       if (cached != null) _singleTenant = cached == 'single_tenant';
@@ -53,6 +74,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   void dispose() {
+    brandService.removeListener(_onBrand);
+    _brandDebounce?.cancel();
     _company.dispose();
     _username.dispose();
     _pin.dispose();
@@ -110,7 +133,18 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!mounted) return;
       nav.pushNamedAndRemoveUntil(Routes.home, (r) => false);
     } on AccountLockedException catch (e) {
-      if (mounted) setState(() => _error = loginFailureText(e));
+      if (!mounted) return;
+      final secs = e.retryAfterSeconds;
+      setState(() => _error = e.isIpThrottle
+          ? e.message
+          : secs == null
+              ? l10n.signInLockedLater
+              : l10n.signInLockedIn(formatMmSs(secs)));
+    } on InvalidCredentialsException catch (e) {
+      if (!mounted) return;
+      final n = e.attemptsRemaining;
+      setState(() => _error =
+          n == null ? l10n.signInInvalid : l10n.signInInvalidLeft(n));
     } on TerminalSetupException catch (e) {
       if (!mounted) return;
       if (e.needsCodeActivation) {
@@ -171,10 +205,22 @@ class _LoginScreenState extends State<LoginScreen> {
     final scheme = Theme.of(context).colorScheme;
     final enabled = _formReady && !_submitting;
     final subtitle = _subtitle;
+    final lang = Localizations.localeOf(context).languageCode;
+    final brandName = brandService.nameIn(lang).isNotEmpty
+        ? brandService.nameIn(lang)
+        : (_activated ? '' : (_serverCompanyName ?? ''));
 
     return Scaffold(
       appBar: AppBar(
         actions: [
+          IconButton(
+            icon: const Icon(Icons.language_outlined),
+            tooltip: l10n.settingsLanguage,
+            onPressed: () => localeService.setLocale(
+                Locale(Localizations.localeOf(context).languageCode == 'ar'
+                    ? 'en'
+                    : 'ar')),
+          ),
           IconButton(
             icon: const Icon(Icons.settings_outlined),
             tooltip: l10n.signInServerSettings,
@@ -197,22 +243,32 @@ class _LoginScreenState extends State<LoginScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  CircleAvatar(
-                    radius: 40,
-                    backgroundColor: scheme.primaryContainer,
-                    child: Icon(Icons.point_of_sale,
-                        size: 40, color: scheme.onPrimaryContainer),
-                  ),
+                  if (brandName.isEmpty)
+                    CircleAvatar(
+                      radius: 40,
+                      backgroundColor: scheme.primaryContainer,
+                      child: Icon(Icons.point_of_sale,
+                          size: 40, color: scheme.onPrimaryContainer),
+                    )
+                  else
+                    const Center(child: CompanyLogo(size: 84)),
                   const SizedBox(height: 16),
+                  // The company is the main name; the till is the small one.
                   Text(
-                    l10n.cashierLoginTitle,
+                    brandName.isEmpty ? l10n.cashierLoginTitle : brandName,
                     textAlign: TextAlign.center,
                     style: Theme.of(context)
                         .textTheme
                         .headlineSmall
                         ?.copyWith(fontWeight: FontWeight.bold),
                   ),
-                  if (subtitle != null) ...[
+                  if (brandName.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(l10n.cashierLoginTitle,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: scheme.outline)),
+                  ],
+                  if (subtitle != null && brandName.isEmpty) ...[
                     const SizedBox(height: 4),
                     Text(subtitle,
                         textAlign: TextAlign.center,
@@ -238,6 +294,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         autocorrect: false,
                         enableSuggestions: false,
                         textInputAction: TextInputAction.next,
+                        onChanged: _onCompanyTyped,
                         decoration: InputDecoration(
                           labelText: l10n.signInCompanyCode,
                           prefixIcon: const Icon(Icons.business_outlined),
@@ -313,6 +370,8 @@ class _LoginScreenState extends State<LoginScreen> {
                       child: Text(l10n.activateUseCode),
                     ),
                   ],
+                  const SizedBox(height: 20),
+                  const Center(child: WizardMark()),
                 ],
               ),
             ),

@@ -53,6 +53,13 @@ class LocalPrefs {
   static bool get darkTheme => _p.getBool('wizard.dark_theme') ?? false;
   static Future<void> setDarkTheme(bool value) =>
       _p.setBool('wizard.dark_theme', value);
+  /// False until the cashier switches the look: then the company's own
+  /// default (light or dark) applies.
+  static bool get darkThemeChosen => _p.containsKey('wizard.dark_theme');
+  static String? get companyBrand => _p.getString('wizard.company_brand');
+  static Future<void> setCompanyBrand(String? v) => v == null
+      ? _p.remove('wizard.company_brand')
+      : _p.setString('wizard.company_brand', v);
   static bool get compactCatalog =>
       _p.getBool('wizard.compact_catalog') ?? false;
   static Future<void> setCompactCatalog(bool value) =>
@@ -218,6 +225,14 @@ class LocalPrefs {
       _p.getInt('wizard.max_discount_percent') ?? 0;
   static Future<void> setMaxDiscountPercent(int v) =>
       _p.setInt('wizard.max_discount_percent', v);
+
+  /// How the till uses its saved copy: off (server only), caching (server
+  /// first, saved copy when it cannot be reached), full (saved copy first,
+  /// sent in the background). The server's choice, kept for offline starts.
+  static String get offlineMode =>
+      _p.getString('wizard.offline_mode') ?? 'caching';
+  static Future<void> setOfflineMode(String v) =>
+      _p.setString('wizard.offline_mode', v);
 
   static bool? get vatEnabled => _p.getBool('wizard.vat_enabled');
   static Future<void> setVatEnabled(bool v) => _p.setBool('wizard.vat_enabled', v);

@@ -14,6 +14,14 @@ class ThemeService extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The look the company opens in, used until the cashier switches it.
+  void setCompanyDefault(ThemeMode? mode) {
+    if (!LocalPrefs.darkThemeChosen && mode != null && mode != _mode) {
+      _mode = mode;
+      notifyListeners();
+    }
+  }
+
   void toggle() {
     _mode = _mode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
     LocalPrefs.setDarkTheme(_mode == ThemeMode.dark);

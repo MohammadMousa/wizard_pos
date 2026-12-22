@@ -49,7 +49,7 @@ class FakeApi extends ApiClient {
   int getOrderCalls = 0;
 
   @override
-  Future<WahaOrder> getOrder(String orderId) async {
+  Future<WahaOrder> getOrder(String orderId, {String? token}) async {
     getOrderCalls++;
     if (getOrderError != null) throw getOrderError!;
     return WahaOrder.fromJson(orderJson(orderStatus));

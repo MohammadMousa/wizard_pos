@@ -47,7 +47,8 @@ class _OrderDetailPaneState extends State<OrderDetailPane> {
       _order = null;
     });
     try {
-      final o = await context.read<ApiClient>().getOrder(widget.order.orderId);
+      final o = await context.read<ApiClient>().getOrder(widget.order.orderId,
+          token: authService.isLoggedIn ? authService.token : null);
       if (!mounted) return;
       setState(() => _order = o);
       final images = await ProductImages.instance.lookUp(

@@ -2783,7 +2783,7 @@ abstract class AppLocalizations {
   /// No description provided for @offlineWaitingSuffix.
   ///
   /// In en, this message translates to:
-  /// **'offline sales waiting to be sent'**
+  /// **'sales waiting to be sent to the server'**
   String get offlineWaitingSuffix;
 
   /// No description provided for @offlineSalesTitle.
@@ -2845,6 +2845,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Receipt and invoice are available once this sale has been sent to the server'**
   String get printAfterSend;
+
+  /// No description provided for @payEReceiptTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'E-receipt'**
+  String get payEReceiptTitle;
+
+  /// No description provided for @signInInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid username or PIN.'**
+  String get signInInvalid;
+
+  /// No description provided for @signInInvalidLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid username or PIN. Attempts left before the temporary lock: {n}'**
+  String signInInvalidLeft(int n);
+
+  /// No description provided for @signInLockedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Account temporarily locked. Try again in {time}'**
+  String signInLockedIn(String time);
+
+  /// No description provided for @signInLockedLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Account temporarily locked. Try again later.'**
+  String get signInLockedLater;
+
+  /// No description provided for @payEReceiptScan.
+  ///
+  /// In en, this message translates to:
+  /// **'The customer scans this to see the receipt on their phone'**
+  String get payEReceiptScan;
+
+  /// No description provided for @payEReceiptOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open e-receipt'**
+  String get payEReceiptOpen;
+
+  /// No description provided for @payReceiptNotYet.
+  ///
+  /// In en, this message translates to:
+  /// **'This sale has not reached the server yet. Try again in a moment.'**
+  String get payReceiptNotYet;
 
   /// No description provided for @activateTitle.
   ///
@@ -2953,6 +3001,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter your company code.'**
   String get signInCompanyRequired;
+
+  /// No description provided for @poweredByWizard.
+  ///
+  /// In en, this message translates to:
+  /// **'Powered by Wizard'**
+  String get poweredByWizard;
 
   /// No description provided for @signInWelcome.
   ///

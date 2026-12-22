@@ -265,6 +265,36 @@ class LocalOrderService {
   bool _gt(Dec a, Dec b) =>
       (a.toFixed(2) == b.toFixed(2)) ? false : double.parse(a.toFixed(2)) > double.parse(b.toFixed(2));
 
+  /// An unpaid sale with no payment taken, as the server needs it to create
+  /// the same sale under the same id (before a card or link payment). Null
+  /// when part of it was already paid here.
+  Future<LocalSaleForServer?> forServer(String orderId) async {
+    final o = await (db.select(db.localOrders)..where((t) => t.orderId.equals(orderId)))
+        .getSingleOrNull();
+    if (o == null) throw OrderNotFoundException(404, 'Order not found');
+    final pays = await (db.select(db.localPayments)
+          ..where((t) => t.orderId.equals(orderId)))
+        .get();
+    if (pays.isNotEmpty || o.status != 'CREATED') return null;
+    final items = await (db.select(db.localOrderItems)
+          ..where((t) => t.orderId.equals(orderId))
+          ..orderBy([(t) => OrderingTerm.asc(t.lineNo)]))
+        .get();
+    return LocalSaleForServer(
+      storeId: o.storeId,
+      username: o.username,
+      discountPercent: double.tryParse(o.discountPercent ?? ''),
+      items: [
+        for (final i in items)
+          CartItem(
+            productId: i.productId,
+            name: (jsonDecode(i.nameJson ?? '{}') as Map).cast<String, dynamic>(),
+            quantity: double.parse(i.quantity),
+          ),
+      ],
+    );
+  }
+
   /// Cancels a sale that has no payment yet. A sale with a payment stays.
   Future<void> cancel(String orderId) async {
     final o = await (db.select(db.localOrders)..where((t) => t.orderId.equals(orderId)))
@@ -281,4 +311,16 @@ class LocalOrderService {
       await (db.delete(db.localOrders)..where((t) => t.orderId.equals(orderId))).go();
     });
   }
+}
+
+class LocalSaleForServer {
+  final int storeId;
+  final String? username;
+  final double? discountPercent;
+  final List<CartItem> items;
+  LocalSaleForServer(
+      {required this.storeId,
+      required this.username,
+      required this.discountPercent,
+      required this.items});
 }

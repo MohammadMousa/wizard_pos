@@ -79,7 +79,8 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
       _error = null;
     });
     try {
-      final order = await context.read<ApiClient>().getOrder(widget.orderId);
+      final order = await context.read<ApiClient>().getOrder(widget.orderId,
+          token: authService.isLoggedIn ? authService.token : null);
       if (!mounted) return;
       _order = order;
       if (order.status == 'PAID') {
@@ -634,7 +635,7 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
             const SizedBox(height: 8),
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Cancel'),
+              child: Text(AppLocalizations.of(context)!.commonCancel),
             ),
           ],
         ),
@@ -887,7 +888,8 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
               child: Text(l10n.payCheckNow),
             ),
             const SizedBox(height: 8),
-            TextButton(onPressed: _cancelWaiting, child: const Text('Cancel')),
+            TextButton(
+                onPressed: _cancelWaiting, child: Text(l10n.commonCancel)),
           ],
         ),
       ),

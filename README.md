@@ -4,9 +4,9 @@ The cashier till for Wizard, a multi-store retail system. It is a Flutter app
 for web, Android and Linux, in English and Arabic (right to left), and works
 against the [Wizard backend](https://github.com/MohammadMousa/wizard).
 
-[![Watch the Wizard POS demo](https://img.youtube.com/vi/MHzkpqlXWlg/maxresdefault.jpg)](https://youtu.be/MHzkpqlXWlg)
+[![Watch the Wizard video tour](https://img.youtube.com/vi/CQsAerFCw7w/hqdefault.jpg)](https://youtu.be/CQsAerFCw7w)
 
-*Watch the demo.*
+*Watch the video tour.*
 
 | Project | What it is |
 |---|---|
@@ -19,9 +19,6 @@ against the [Wizard backend](https://github.com/MohammadMousa/wizard).
 
 ## Screenshots
 
-These were captured before sales on account, selling by unit, stock warnings
-and exchanges were added, so some screens now have more on them.
-
 ![Sale screen with product photos, categories and a cart with offers applied](docs/screenshots/pos/01-sale.png)
 
 *Selling: scan, search or tap products; offers apply by themselves.*
@@ -30,15 +27,19 @@ and exchanges were added, so some screens now have more on them.
 
 *Taking cash, with the change worked out.*
 
-![Today's orders with the chosen order's items, totals and print buttons](docs/screenshots/pos/03-todays-orders.png)
+![Sale complete with the customer's e-receipt QR code and print buttons](docs/screenshots/pos/03-e-receipt.png)
+
+*After the sale: the customer scans the QR for their e-receipt, or you print it.*
+
+![Today's orders with the chosen order's items, totals and print buttons](docs/screenshots/pos/04-todays-orders.png)
 
 *Today's orders, with reprint and return.*
 
-![Open shift showing the expected drawer cash, cash movements and sales](docs/screenshots/pos/04-shift.png)
+![Open shift showing the expected drawer cash, cash movements and sales](docs/screenshots/pos/05-shift.png)
 
 *The shift: drawer, cash in and out, and sales.*
 
-![Customer return with today's receipts and the items chosen for refund](docs/screenshots/pos/05-return.png)
+![Customer return with today's receipts and the items chosen for refund](docs/screenshots/pos/06-return.png)
 
 *Returning items from a receipt.*
 
@@ -66,9 +67,21 @@ and exchanges were added, so some screens now have more on them.
 - Low-stock and expiry warnings
 
 **Offline (Android and Linux)**
-- When the company turns offline mode on, cash sales continue without a
-  connection and are sent when it returns
+- The company chooses how the till uses its saved copy of the catalogue:
+  off (server only), caching (server first, saved copy when it cannot be
+  reached) or full (saved copy first, sales sent in the background, quick on
+  a slow link)
+- Without a connection only cash can be taken; a banner shows the state and
+  the sales waiting to be sent
+- With a connection, card and QR-link payments work in every mode: the sale
+  is passed to the server first
 - The web till needs a connection
+
+**Planned**
+- Thermal printer and cash drawer drivers
+- A real card terminal (SoftPOS or Mada)
+- Receipts by SMS, email or WhatsApp from the till
+- E-invoicing at the till
 
 **Setup**
 - A terminal is activated with a one-time code or QR scan, if the company

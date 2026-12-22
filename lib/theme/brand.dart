@@ -142,8 +142,8 @@ class Brand {
     );
   }
 
-  static ColorScheme scheme(Brightness b) {
-    final c = b == Brightness.dark ? PosColors.dark : PosColors.light;
+  static ColorScheme scheme(Brightness b, [PosColors? colors]) {
+    final c = colors ?? (b == Brightness.dark ? PosColors.dark : PosColors.light);
     final dark = b == Brightness.dark;
     return ColorScheme.fromSeed(seedColor: PosColors.light.plum2, brightness: b)
         .copyWith(
@@ -171,9 +171,12 @@ class Brand {
   }
 }
 
-ThemeData buildBrandTheme(Brightness brightness, {bool arabic = false}) {
-  final scheme = Brand.scheme(brightness);
-  final c = brightness == Brightness.dark ? PosColors.dark : PosColors.light;
+/// [colors] is a company's own look; null keeps Wizard's.
+ThemeData buildBrandTheme(Brightness brightness,
+    {bool arabic = false, PosColors? colors}) {
+  final c = colors ??
+      (brightness == Brightness.dark ? PosColors.dark : PosColors.light);
+  final scheme = Brand.scheme(brightness, c);
   RoundedRectangleBorder round(double r, [BorderSide side = BorderSide.none]) =>
       RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(r), side: side);

@@ -41,7 +41,7 @@ class _Api extends ApiClient {
       ], 2);
 
   @override
-  Future<WahaOrder> getOrder(String orderId) async => WahaOrder.fromJson({
+  Future<WahaOrder> getOrder(String orderId, {String? token}) async => WahaOrder.fromJson({
         'orderId': orderId,
         'status': 'PAID',
         'subtotal': 24.0,

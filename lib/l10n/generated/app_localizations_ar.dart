@@ -1437,10 +1437,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'لا يوجد اتصال: تُحفظ المبيعات على هذا الجهاز وتُرسل عند عودته';
 
   @override
-  String get offlineWaitingSuffix => 'مبيعات دون اتصال بانتظار الإرسال';
+  String get offlineWaitingSuffix => 'مبيعات بانتظار الإرسال إلى الخادم';
 
   @override
-  String get offlineSalesTitle => 'المبيعات دون اتصال';
+  String get offlineSalesTitle => 'المبيعات المحفوظة على الجهاز';
 
   @override
   String get offlineStateWaiting => 'بانتظار الإرسال';
@@ -1470,6 +1470,35 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get printAfterSend =>
       'الإيصال والفاتورة متاحان بعد إرسال هذا البيع إلى الخادم';
+
+  @override
+  String get payEReceiptTitle => 'الإيصال الإلكتروني';
+
+  @override
+  String get signInInvalid => 'اسم المستخدم أو الرقم السري غير صحيح.';
+
+  @override
+  String signInInvalidLeft(int n) {
+    return 'اسم المستخدم أو الرقم السري غير صحيح. المحاولات المتبقية قبل القفل المؤقت: $n';
+  }
+
+  @override
+  String signInLockedIn(String time) {
+    return 'الحساب مقفل مؤقتاً. حاول بعد $time';
+  }
+
+  @override
+  String get signInLockedLater => 'الحساب مقفل مؤقتاً. حاول لاحقاً.';
+
+  @override
+  String get payEReceiptScan => 'يمسح الزبون الرمز ليرى إيصاله على هاتفه';
+
+  @override
+  String get payEReceiptOpen => 'فتح الإيصال الإلكتروني';
+
+  @override
+  String get payReceiptNotYet =>
+      'لم يصل هذا البيع إلى الخادم بعد. حاول بعد قليل.';
 
   @override
   String get activateTitle => 'تفعيل هذا الجهاز';
@@ -1529,6 +1558,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get signInCompanyRequired => 'أدخل رمز الشركة.';
+
+  @override
+  String get poweredByWizard => 'بدعم من ويزارد';
 
   @override
   String signInWelcome(String company) {

@@ -8,6 +8,7 @@ import '../services/api_client.dart';
 import '../services/api_exceptions.dart';
 import '../services/device_info_service.dart';
 import '../services/local_prefs.dart';
+import 'brand_service.dart';
 import 'locale_service.dart';
 import 'permission_service.dart';
 import 'store_config_service.dart';
@@ -152,6 +153,7 @@ class AuthService extends ChangeNotifier {
     _applySession(session, tokenOverride: session.token);
     await LocalPrefs.setAuthToken(session.token!);
     notifyListeners();
+    await brandService.refresh(api);
     await resolveDefaultStore(api);
   }
 
@@ -167,6 +169,7 @@ class AuthService extends ChangeNotifier {
     _clearSessionMemory();
     await LocalPrefs.clearAuthToken();
     await LocalPrefs.clearTerminal();
+    await brandService.clear();
     subscriptionService.apply(null);
     await storeConfigService.resetForServerChange();
     notifyListeners();
@@ -206,6 +209,7 @@ class AuthService extends ChangeNotifier {
   Future<void> resetForServerChange() async {
     _clearSessionMemory();
     subscriptionService.apply(null);
+    await brandService.clear();
     await LocalPrefs.clearAuthToken();
     notifyListeners();
   }

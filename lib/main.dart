@@ -19,6 +19,7 @@ import 'services/app_info.dart';
 import 'services/local_prefs.dart';
 import 'services/trace_log.dart';
 import 'state/auth_service.dart';
+import 'state/brand_service.dart';
 import 'state/locale_service.dart';
 import 'state/order_flow_controller.dart';
 import 'state/permission_service.dart';
@@ -54,6 +55,7 @@ void main() {
     }
     await LocalPrefs.init();
     themeService.load();
+    brandService.load();
     heldSalesService.load();
     subscriptionService.load();
     offlineCatalog.refreshReady();
@@ -91,6 +93,7 @@ void main() {
     unawaited(
       apiClient.getConfig().catchError((_) => <String, String>{}),
     ); // fire-and-forget warm-up — pays the DNS/TCP/TLS cost now, not at checkout
+    unawaited(brandService.refresh(apiClient));
     await _resolveStartupConfig(apiClient);
     runApp(WizardPosApp(apiClient: apiClient));
   }, (error, stack) {
@@ -157,6 +160,7 @@ class WizardPosApp extends StatelessWidget {
         ChangeNotifierProvider.value(value: permissionService),
         ChangeNotifierProvider.value(value: shiftService),
         ChangeNotifierProvider.value(value: themeService),
+        ChangeNotifierProvider.value(value: brandService),
       ],
       // Builder, not MaterialApp directly — MaterialApp needs a context
       // BELOW MultiProvider's providers to `watch` LocaleService for the
@@ -166,11 +170,16 @@ class WizardPosApp extends StatelessWidget {
           final locale = context.watch<LocaleService>().locale;
           final themeMode = context.watch<ThemeService>().mode;
           final arabic = locale.languageCode == 'ar';
+          final brand = context.watch<BrandService>();
+          final look = brand.look;
+          final company = brand.nameIn(locale.languageCode);
           return MaterialApp(
-            title: 'Wizard POS',
+            onGenerateTitle: (_) => company.isEmpty ? 'Wizard POS' : company,
             debugShowCheckedModeBanner: false,
-            theme: buildBrandTheme(Brightness.light, arabic: arabic),
-            darkTheme: buildBrandTheme(Brightness.dark, arabic: arabic),
+            theme: buildBrandTheme(Brightness.light,
+                arabic: arabic, colors: look?.colors(Brightness.light)),
+            darkTheme: buildBrandTheme(Brightness.dark,
+                arabic: arabic, colors: look?.colors(Brightness.dark)),
             themeMode: themeMode,
             locale: locale,
             supportedLocales: const [Locale('en'), Locale('ar')],

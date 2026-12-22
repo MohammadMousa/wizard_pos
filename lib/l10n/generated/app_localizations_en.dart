@@ -1444,7 +1444,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'No connection: sales are saved on this till and sent when it returns';
 
   @override
-  String get offlineWaitingSuffix => 'offline sales waiting to be sent';
+  String get offlineWaitingSuffix => 'sales waiting to be sent to the server';
 
   @override
   String get offlineSalesTitle => 'Offline sales';
@@ -1477,6 +1477,37 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get printAfterSend =>
       'Receipt and invoice are available once this sale has been sent to the server';
+
+  @override
+  String get payEReceiptTitle => 'E-receipt';
+
+  @override
+  String get signInInvalid => 'Invalid username or PIN.';
+
+  @override
+  String signInInvalidLeft(int n) {
+    return 'Invalid username or PIN. Attempts left before the temporary lock: $n';
+  }
+
+  @override
+  String signInLockedIn(String time) {
+    return 'Account temporarily locked. Try again in $time';
+  }
+
+  @override
+  String get signInLockedLater =>
+      'Account temporarily locked. Try again later.';
+
+  @override
+  String get payEReceiptScan =>
+      'The customer scans this to see the receipt on their phone';
+
+  @override
+  String get payEReceiptOpen => 'Open e-receipt';
+
+  @override
+  String get payReceiptNotYet =>
+      'This sale has not reached the server yet. Try again in a moment.';
 
   @override
   String get activateTitle => 'Activate this terminal';
@@ -1537,6 +1568,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get signInCompanyRequired => 'Enter your company code.';
+
+  @override
+  String get poweredByWizard => 'Powered by Wizard';
 
   @override
   String signInWelcome(String company) {

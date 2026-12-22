@@ -8,6 +8,7 @@ import '../models/return_order.dart';
 import '../models/shift.dart';
 import '../models/cart_item.dart';
 import '../models/category.dart';
+import '../models/company_brand.dart';
 import '../models/order.dart';
 import '../models/credit_customer.dart';
 import '../models/pay_result.dart';
@@ -602,7 +603,17 @@ class ApiClient {
   // When the server cannot be reached and the till holds a complete saved
   // copy, answer from it; otherwise the connection error stands.
   Future<T> _orLocal<T>(Future<T> Function() online,
-      Future<T> Function(LocalCatalog c) local) async {
+      Future<T> Function(LocalCatalog c) local,
+      {bool localFirstOk = true}) async {
+    final mode = offlineCatalog.mode;
+    if (mode == 'off') return online();
+    // Full: the saved copy answers first, so the till is quick on any link;
+    // anything it cannot answer goes to the server.
+    if (mode == 'full' && localFirstOk && offlineCatalog.ready) {
+      try {
+        return await local(offlineCatalog.local);
+      } catch (_) {}
+    }
     try {
       final r = await online();
       offlineCatalog.setOffline(false);
@@ -652,6 +663,30 @@ class ApiClient {
     if (resp.statusCode == 404) throw ProductNotFoundException(404, msg);
     if (resp.statusCode == 409) throw ProductNotSellableException(409, msg);
     throw UnknownApiException(resp.statusCode, msg);
+  }
+
+  /// GET /api/public/brand — the company's name in each language, the full
+  /// address of its logo and its chosen look. Null when the call fails.
+  Future<CompanyBrand?> publicBrand(String companyCode) async {
+    if (companyCode.trim().isEmpty) return null;
+    final resp = await _send(() => _http.get(_uri('/api/public/brand')
+        .replace(queryParameters: {'companyCode': companyCode.trim()})));
+    if (resp.statusCode != 200) return null;
+    final body = jsonDecode(resp.body);
+    if (body is! Map) return null;
+    String text(String key) => (body[key] as String?)?.trim() ?? '';
+    final logo = text('logoUrl');
+    return CompanyBrand(
+      code: companyCode.trim(),
+      nameEn: text('nameEn'),
+      nameAr: text('nameAr'),
+      logoUrl: logo.isEmpty
+          ? null
+          : logo.startsWith('http')
+              ? logo
+              : _uri(logo).toString(),
+      themeKey: text('themeKey').isEmpty ? null : text('themeKey'),
+    );
   }
 
   // GET /api/products?storeId=&page=&size=&categoryId=&sort=
@@ -822,7 +857,8 @@ class ApiClient {
           {required String mode, int? storeId, String? token}) =>
       _orLocal(
           () => _getPaymentMethods(mode: mode, storeId: storeId, token: token),
-          (c) => c.cashMethods());
+          (c) => c.cashMethods(),
+          localFirstOk: false);
 
   Future<List<PaymentMethod>> _getPaymentMethods(
       {required String mode, int? storeId, String? token}) async {
@@ -926,7 +962,8 @@ class ApiClient {
               discountPercent: discountPercent,
               username: username),
           (c) => offlineCatalog.orders
-              .quote(items, discountPercent: discountPercent));
+              .quote(items, discountPercent: discountPercent),
+          localFirstOk: couponCode == null);
 
   Future<Quote> _quote(List<CartItem> items,
       {int? storeId,
@@ -978,7 +1015,8 @@ class ApiClient {
               couponCode: couponCode,
               discountPercent: discountPercent),
           (c) => offlineCatalog.orders.createOrder(orderId, items,
-              username: username, discountPercent: discountPercent));
+              username: username, discountPercent: discountPercent),
+          localFirstOk: couponCode == null);
   }
 
   Future<WahaOrder> _createOrder(
@@ -1064,15 +1102,14 @@ class ApiClient {
       int? customerId,
       String? token}) async {
     if (await _isLocalOrder(orderId)) {
-      if (method != null && method != 'cash') {
-        throw UnknownApiException(
-            400, 'Only cash can be taken without a connection');
+      if (method == null || method == 'cash') {
+        final r = await offlineCatalog.orders
+            .payCash(orderId, tendered: tendered, amount: amount);
+        if (r.paid) offlineCatalog.pushNow();
+        offlineCatalog.refreshCounts();
+        return r;
       }
-      final r = await offlineCatalog.orders
-          .payCash(orderId, tendered: tendered, amount: amount);
-      if (r.paid) offlineCatalog.pushNow();
-      offlineCatalog.refreshCounts();
-      return r;
+      await _handOver(orderId, token);
     }
     final resp = await _send(
       () => _http.post(
@@ -1225,6 +1262,31 @@ class ApiClient {
     throw UnknownApiException(resp.statusCode, _extractMessage(resp));
   }
 
+  // A sale saved on the till first must exist on the server before a card or
+  // link payment can start. The server gets the same sale under the same id;
+  // the saved one is removed once the server has it. A sale with a cash part
+  // already taken stays local and must be finished in cash.
+  Future<void> _handOver(String orderId, String? token) async {
+    if (!await _isLocalOrder(orderId)) return;
+    final sale = await offlineCatalog.orders.forServer(orderId);
+    if (sale == null) {
+      throw UnknownApiException(
+          409, 'Part of this sale was paid in cash: finish it in cash');
+    }
+    try {
+      await _createOrder(orderId, sale.items,
+          storeId: sale.storeId,
+          username: sale.username,
+          token: token,
+          discountPercent: sale.discountPercent);
+    } on NetworkException {
+      throw UnknownApiException(
+          503, 'Card payment needs a connection to the server');
+    }
+    await offlineCatalog.orders.cancel(orderId);
+    offlineCatalog.refreshCounts();
+  }
+
   // POST /api/orders/{id}/payment-session
   // providerMode: 'REDIRECT' (browser redirect).
   Future<PaymentSessionResult> createPaymentSession(String orderId,
@@ -1232,6 +1294,7 @@ class ApiClient {
       required String providerMode,
       double? amount,
       String? token}) async {
+    await _handOver(orderId, token);
     final resp = await _send(
       () => _http.post(
         _uri('/api/orders/$orderId/payment-session'),
@@ -1257,6 +1320,7 @@ class ApiClient {
   // (or everything still unpaid when [amount] is null).
   Future<TerminalSession> createTerminalSession(String orderId,
       {double? amount, String? token}) async {
+    await _handOver(orderId, token);
     final resp = await _send(
       () => _http.post(
         _uri('/api/orders/$orderId/terminal-session'),
@@ -1312,12 +1376,13 @@ class ApiClient {
   }
 
   // GET /api/orders/{id}
-  Future<WahaOrder> getOrder(String orderId) async {
+  Future<WahaOrder> getOrder(String orderId, {String? token}) async {
     if (await _isLocalOrder(orderId)) {
       final o = await offlineCatalog.orders.getOrder(orderId);
       if (o != null) return o;
     }
-    final resp = await _send(() => _http.get(_uri('/api/orders/$orderId')));
+    final resp = await _send(() => _http.get(_uri('/api/orders/$orderId'),
+        headers: _headers(token: token)));
     if (resp.statusCode == 200) {
       return WahaOrder.fromJson(jsonDecode(resp.body) as Map<String, dynamic>);
     }

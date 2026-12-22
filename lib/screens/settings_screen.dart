@@ -98,7 +98,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Settings'),
+        title: Text(l10n.navSettings),
         actions: [
           IconButton(
             icon: const Icon(Icons.error_outline),

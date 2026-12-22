@@ -7,6 +7,8 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../config/app_config.dart';
 
+import '../data/offline_catalog.dart';
+import '../data/sync/device_settings.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../models/credit_customer.dart';
 import '../models/order.dart';
@@ -557,14 +559,54 @@ class _PaymentDialogState extends State<_PaymentDialog> {
 
   /// Opens the printable receipt or invoice in a new tab (system browser on
   /// the tills), with the print / PDF / image toolbar.
-  void _openDoc(String kind) {
+  /// True once the server knows this sale (a sale made on the till first is
+  /// sent right after payment; this waits for that when it has not happened).
+  Future<bool> _serverHasSale() async {
+    if (_order.displayId != null || _order.orderReference == null) return true;
+    await offlineCatalog.pushNow(force: true);
+    return offlineCatalog.isSynced(_order.orderId);
+  }
+
+  /// The customer's e-receipt page: the server's own link, or for a sale
+  /// still on the till the same address built from the saved settings.
+  Future<String> _eReceiptUrl() async {
     final lang = localeService.locale.languageCode;
+    var url = _order.invoiceUrl;
+    if (url == null) {
+      var base = AppConfig.apiBaseUrl;
+      if (offlineCatalog.available) {
+        try {
+          final st = await readDeviceSettings(offlineCatalog.db);
+          if ((st?.invoiceBaseUrl ?? '').isNotEmpty) base = st!.invoiceBaseUrl!;
+        } catch (_) {}
+      }
+      url = '$base/api/invoices/${_order.orderId}';
+    }
+    final sep = url.contains('?') ? '&' : '?';
+    // offline=1: the page waits for a sale that is still on its way.
+    return '$url${sep}lang=$lang&offline=1';
+  }
+
+  Future<void> _openDoc(String kind) async {
+    final lang = localeService.locale.languageCode;
+    if (!await _serverHasSale()) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(AppLocalizations.of(context)!.payReceiptNotYet)));
+      }
+      return;
+    }
     final path = kind == 'receipt'
         ? '/api/invoices/${_order.orderId}/receipt'
         : '/api/invoices/${_order.orderId}';
     launchUrl(Uri.parse('${AppConfig.apiBaseUrl}$path?toolbar=1&lang=$lang'),
         webOnlyWindowName: '_blank');
   }
+
+  Future<String>? _urlFuture;
+
+  Future<void> _openEReceipt() async =>
+      launchUrl(Uri.parse(await _eReceiptUrl()), webOnlyWindowName: '_blank');
 
   @override
   Widget build(BuildContext context) {
@@ -969,8 +1011,6 @@ class _PaymentDialogState extends State<_PaymentDialog> {
 
   Widget _paidBody(AppLocalizations l10n, ColorScheme scheme) {
     final change = _changeGiven ?? 0;
-    // A sale the server has not numbered yet is not there to print from.
-    final canPrint = _order.displayId != null || _order.orderReference == null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1031,32 +1071,68 @@ class _PaymentDialogState extends State<_PaymentDialog> {
           ),
         ],
         const SizedBox(height: 20),
-        if (canPrint)
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => _openDoc('receipt'),
-                  style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
-                  icon: const Icon(Icons.print_outlined),
-                  label: Text(l10n.printReceipt, textAlign: TextAlign.center),
+        FutureBuilder<String>(
+          future: _urlFuture ??= _eReceiptUrl(),
+          builder: (context, snap) => !snap.hasData
+              ? const SizedBox.shrink()
+              : Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    border: Border.all(color: scheme.outlineVariant),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(children: [
+                    Container(
+                      color: Colors.white,
+                      padding: const EdgeInsets.all(6),
+                      child: QrImageView(
+                          data: snap.data!, size: 110, backgroundColor: Colors.white),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(l10n.payEReceiptTitle,
+                              style: const TextStyle(
+                                  fontSize: 16, fontWeight: FontWeight.w800)),
+                          const SizedBox(height: 4),
+                          Text(l10n.payEReceiptScan,
+                              style: TextStyle(color: scheme.outline)),
+                          const SizedBox(height: 8),
+                          OutlinedButton.icon(
+                            onPressed: _openEReceipt,
+                            icon: const Icon(Icons.qr_code_2),
+                            label: Text(l10n.payEReceiptOpen),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ]),
                 ),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () => _openDoc('receipt'),
+                style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
+                icon: const Icon(Icons.print_outlined),
+                label: Text(l10n.printReceipt, textAlign: TextAlign.center),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => _openDoc('invoice'),
-                  style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
-                  icon: const Icon(Icons.description_outlined),
-                  label: Text(l10n.printInvoice, textAlign: TextAlign.center),
-                ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () => _openDoc('invoice'),
+                style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
+                icon: const Icon(Icons.description_outlined),
+                label: Text(l10n.printInvoice, textAlign: TextAlign.center),
               ),
-            ],
-          )
-        else
-          Text(l10n.printAfterSend,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: scheme.outline, fontSize: 12)),
+            ),
+          ],
+        ),
         const SizedBox(height: 12),
         FilledButton.icon(
           onPressed: _newSale,

@@ -447,7 +447,8 @@ class OrderFlowController extends ChangeNotifier {
     if (orderId == null) {
       throw StateError('refreshOrder() called before checkout()');
     }
-    order = await _api.getOrder(orderId!);
+    order = await _api.getOrder(orderId!,
+        token: authService.isLoggedIn ? authService.token : null);
     notifyListeners();
     return order!;
   }

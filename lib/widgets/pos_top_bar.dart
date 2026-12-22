@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/generated/app_localizations.dart';
+import '../state/brand_service.dart';
 import '../theme/brand.dart';
+import 'company_mark.dart';
 
 /// One tool of the top bar. On a narrow screen they move into a menu.
 class TopTool {
@@ -48,7 +50,10 @@ class PosTopBar extends StatelessWidget implements PreferredSizeWidget {
   Size get preferredSize => const Size.fromHeight(56);
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+      listenable: brandService, builder: (context, _) => _bar(context));
+
+  Widget _bar(BuildContext context) {
     final c = PosColors.of(context);
     final l10n = AppLocalizations.of(context)!;
     final soft = Colors.white.withValues(alpha: 0.08);
@@ -66,13 +71,23 @@ class PosTopBar extends StatelessWidget implements PreferredSizeWidget {
               child: Row(
                 children: [
                   const SizedBox(width: 16),
-                  Icon(Icons.auto_awesome, color: c.saffron),
+                  const CompanyLogo(size: 34),
                   if (wide) ...[
-                    const SizedBox(width: 8),
-                    Text('Wizard POS',
-                        textDirection: TextDirection.ltr,
-                        style: Brand.display(context,
-                            size: 18, color: Colors.white)),
+                    const SizedBox(width: 10),
+                    Flexible(
+                      flex: 0,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 220),
+                        child: Text(
+                            brandService.nameIn(l10n.localeName).isEmpty
+                                ? 'Wizard POS'
+                                : brandService.nameIn(l10n.localeName),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Brand.display(context,
+                                size: 18, color: Colors.white)),
+                      ),
+                    ),
                     if (terminalLabel != null) ...[
                       const SizedBox(width: 16),
                       Container(
@@ -186,6 +201,10 @@ class PosTopBar extends StatelessWidget implements PreferredSizeWidget {
                       ),
                     ),
                     ),
+                  ],
+                  if (wide && brandService.brand != null) ...[
+                    const SizedBox(width: 4),
+                    WizardMark(color: c.topbarInk.withValues(alpha: 0.6)),
                   ],
                   IconButton(
                     tooltip: l10n.cashierSignOut,

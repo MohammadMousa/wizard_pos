@@ -12,7 +12,9 @@ import 'package:wizard_pos/services/api_client.dart';
 import 'package:wizard_pos/services/local_prefs.dart';
 import 'package:wizard_pos/state/auth_service.dart';
 import 'package:wizard_pos/state/order_flow_controller.dart';
+import 'package:wizard_pos/models/subscription_notice.dart';
 import 'package:wizard_pos/state/permission_service.dart';
+import 'package:wizard_pos/state/subscription_service.dart';
 import 'package:wizard_pos/state/store_config_service.dart';
 import 'package:wizard_pos/widgets/payment_dialog.dart';
 
@@ -114,6 +116,16 @@ Future<_Api> _open(WidgetTester tester, {required bool allowed}) async {
 void main() {
   testWidgets('on account is offered only with the permission', (tester) async {
     await _open(tester, allowed: false);
+    expect(find.text('Cash'), findsWidgets);
+    expect(find.text('On account'), findsNothing);
+  });
+
+  testWidgets('on account is hidden when the plan lacks it, even if allowed',
+      (tester) async {
+    addTearDown(() => subscriptionService.apply(null));
+    subscriptionService.apply(SubscriptionNotice.fromJson(
+        {'state': 'ACTIVE', 'features': ['REPORTS']}));
+    await _open(tester, allowed: true);
     expect(find.text('Cash'), findsWidgets);
     expect(find.text('On account'), findsNothing);
   });

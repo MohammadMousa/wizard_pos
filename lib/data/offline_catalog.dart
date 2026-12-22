@@ -2,8 +2,10 @@ import 'dart:async';
 
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 
 import '../config/app_config.dart';
+import '../services/local_prefs.dart';
 import '../services/trace_log.dart';
 import '../state/auth_service.dart';
 import '../state/store_config_service.dart';
@@ -24,6 +26,18 @@ class OfflineCatalog extends ChangeNotifier {
   int _products = 0;
 
   bool get available => !kIsWeb;
+
+  /// off, caching or full (see LocalPrefs.offlineMode). Always off in the
+  /// browser, which has no saved copy.
+  String get mode {
+    if (!available) return 'off';
+    try {
+      return LocalPrefs.offlineMode;
+    } catch (_) {
+      return 'caching';
+    }
+  }
+
   bool get running => _running;
   String? get lastError => _lastError;
   DateTime? get lastRun => _lastRun;
@@ -77,6 +91,43 @@ class OfflineCatalog extends ChangeNotifier {
   void startPushTimer() {
     if (!available) return;
     _pushTimer ??= Timer.periodic(const Duration(minutes: 3), (_) => pushNow());
+    _watchTimer ??= Timer.periodic(const Duration(seconds: 15), (_) => checkLink());
+  }
+
+  /// The server has taken this sale from the till.
+  Future<bool> isSynced(String orderId) async {
+    try {
+      final o = await (db.select(db.localOrders)
+            ..where((t) => t.orderId.equals(orderId)))
+          .getSingleOrNull();
+      return o == null || o.syncState == 'SYNCED';
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Timer? _watchTimer;
+  bool _checking = false;
+
+  /// Asks the server for a tiny answer so the offline banner follows the link
+  /// by itself, not only on the next sale. Coming back online also sends the
+  /// waiting sales.
+  Future<void> checkLink() async {
+    if (!available || _checking || mode == 'off') return;
+    _checking = true;
+    try {
+      final r = await http
+          .get(Uri.parse('${AppConfig.apiBaseUrl}/api/config'))
+          .timeout(const Duration(seconds: 4));
+      final up = r.statusCode < 500;
+      final wasOffline = _offline;
+      setOffline(!up);
+      if (up && (wasOffline || _pending > 0)) unawaited(pushNow());
+    } catch (_) {
+      setOffline(true);
+    } finally {
+      _checking = false;
+    }
   }
 
   /// A complete saved copy exists, so reads may fall back to it.
@@ -115,6 +166,10 @@ class OfflineCatalog extends ChangeNotifier {
       await sync.pull();
       final cfg = await fetchDeviceConfig(base, token);
       await saveDeviceSettings(db, cfg);
+      final m = cfg['offlineMode']?.toString();
+      if (m == 'off' || m == 'caching' || m == 'full') {
+        await LocalPrefs.setOfflineMode(m!);
+      }
       storeConfigService.setVatEnabled(cfg['vatEnabled']);
       storeConfigService
           .setMaxDiscountPercent(cfg['maxManualDiscountPercent']);
